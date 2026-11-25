@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Runs the T7UI.Core unit tests on every push. Only Core is built here: the plugin needs the
+# game's interop assemblies, which are generated on a player's machine and never published.
+name: core-tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  core-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up the .NET SDK from global.json
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Restore with the lock files
+        run: dotnet restore tests/T7UI.Core.Tests/T7UI.Core.Tests.csproj --locked-mode
+
+      - name: Test
+        run: dotnet test --project tests/T7UI.Core.Tests/T7UI.Core.Tests.csproj -c Release --no-restore
