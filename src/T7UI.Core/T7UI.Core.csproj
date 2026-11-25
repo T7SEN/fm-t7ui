@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Game-free logic. This project must never reference BepInEx, Unity, Il2CppInterop,
+    HarmonyX or any game assembly; tools/check-boundary.ps1 enforces that.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <!--
+      BepInEx IL2CPP runs plugins on its bundled .NET 6.0.7 runtime, so this assembly must
+      target net6.0. .NET 6 is out of support; this only silences the SDK warning NETSDK1138.
+    -->
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <AssemblyName>T7UI.Core</AssemblyName>
+    <RootNamespace>T7UI.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="T7UI.Core.Tests" />
+  </ItemGroup>
+
+</Project>
