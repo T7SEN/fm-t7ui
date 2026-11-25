@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <!--
+      BepInEx IL2CPP runs plugins on its bundled .NET 6.0.7 runtime, so the plugin must
+      target net6.0. .NET 6 is out of support; this only silences the SDK warning NETSDK1138.
+    -->
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <AssemblyName>T7UI</AssemblyName>
+    <RootNamespace>T7UI</RootNamespace>
+    <BepInExCore>$(FM27Install)\BepInEx\core</BepInExCore>
+    <BepInExInterop>$(FM27Install)\BepInEx\interop</BepInExInterop>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\T7UI.Core\T7UI.Core.csproj" />
+  </ItemGroup>
+
+  <!--
+    The loader and the game interop assemblies come from the local install. BepInEx generates
+    the interop assemblies from the game, so they are never copied to the output, the
+    repository or a release (Private is false).
+  -->
+  <ItemGroup>
+    <Reference Include="BepInEx.Core" HintPath="$(BepInExCore)\BepInEx.Core.dll" Private="false" />
+    <Reference Include="BepInEx.Unity.IL2CPP" HintPath="$(BepInExCore)\BepInEx.Unity.IL2CPP.dll" Private="false" />
+    <Reference Include="Il2CppInterop.Runtime" HintPath="$(BepInExCore)\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BepInExCore)\0Harmony.dll" Private="false" />
+    <Reference Include="Il2Cppmscorlib" HintPath="$(BepInExInterop)\Il2Cppmscorlib.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(BepInExInterop)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.UIElementsModule" HintPath="$(BepInExInterop)\UnityEngine.UIElementsModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextCoreTextEngineModule" HintPath="$(BepInExInterop)\UnityEngine.TextCoreTextEngineModule.dll" Private="false" />
+    <Reference Include="Unity.InputSystem" HintPath="$(BepInExInterop)\Unity.InputSystem.dll" Private="false" />
+    <Reference Include="FM.UI" HintPath="$(BepInExInterop)\FM.UI.dll" Private="false" />
+    <Reference Include="SI.UI" HintPath="$(BepInExInterop)\SI.UI.dll" Private="false" />
+    <Reference Include="SI.Core" HintPath="$(BepInExInterop)\SI.Core.dll" Private="false" />
+    <Reference Include="SI.Bindable" HintPath="$(BepInExInterop)\SI.Bindable.dll" Private="false" />
+    <Reference Include="SI.Bindable.Reference.Core" HintPath="$(BepInExInterop)\SI.Bindable.Reference.Core.dll" Private="false" />
+  </ItemGroup>
+
+  <!-- The plugin attribute needs the version as a constant; this keeps it equal to Version. -->
+  <Target Name="T7UICheckVersion" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <T7UIPluginSource>$([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\Plugin.cs'))</T7UIPluginSource>
+      <T7UIVersionLine>internal const string Version = "$(Version)";</T7UIVersionLine>
+    </PropertyGroup>
+    <Error Condition="!$(T7UIPluginSource.Contains('$(T7UIVersionLine)'))" Text="Plugin.Version in Plugin.cs must equal Version $(Version) in Directory.Build.props." />
+  </Target>
+
+  <!-- A clear message when the install path is wrong, instead of many missing-type errors. -->
+  <Target Name="T7UICheckInstall" BeforeTargets="ResolveAssemblyReferences" Condition="!Exists('$(BepInExCore)\BepInEx.Unity.IL2CPP.dll') or !Exists('$(BepInExInterop)\FM.UI.dll')">
+    <Error Text="BepInEx 6 IL2CPP with generated interop assemblies was not found under FM27Install ($(FM27Install)). Launch the game once with BepInEx installed, or set the environment variable FM27_INSTALL to the game's install folder." />
+  </Target>
+
+</Project>

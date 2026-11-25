@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net6.0": {
+      "t7ui.core": {
+        "type": "Project"
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/T7UI.Core/T7UI.Core.csproj" />
+    <Project Path="src/T7UI/T7UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/T7UI.Core.Tests/T7UI.Core.Tests.csproj" />
+  </Folder>
+</Solution>
