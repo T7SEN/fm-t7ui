@@ -30,6 +30,7 @@
     <Reference Include="Il2Cppmscorlib" HintPath="$(BepInExInterop)\Il2Cppmscorlib.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(BepInExInterop)\UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="UnityEngine.UIElementsModule" HintPath="$(BepInExInterop)\UnityEngine.UIElementsModule.dll" Private="false" />
+    <Reference Include="UnityEngine.IMGUIModule" HintPath="$(BepInExInterop)\UnityEngine.IMGUIModule.dll" Private="false" />
     <Reference Include="UnityEngine.TextCoreTextEngineModule" HintPath="$(BepInExInterop)\UnityEngine.TextCoreTextEngineModule.dll" Private="false" />
     <Reference Include="Unity.InputSystem" HintPath="$(BepInExInterop)\Unity.InputSystem.dll" Private="false" />
     <Reference Include="FM.UI" HintPath="$(BepInExInterop)\FM.UI.dll" Private="false" />

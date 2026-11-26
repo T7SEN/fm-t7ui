@@ -2,6 +2,7 @@
 using HarmonyLib;
 
 using T7UI.Dev.Proofs;
+using T7UI.Features;
 using T7UI.Guard;
 
 namespace T7UI.Dev;
@@ -48,25 +49,37 @@ internal static class ProofHost
         }
     }
 
-    // Install never throws; it logs its own ready or not-available line and is tried once.
+    // Install never throws; it logs its own ready or not-available line and is tried once. A
+    // proof that cannot install shows as disabled with a reason, never as "not checked yet".
     private static void InstallSwitchedOn()
     {
-        if (!s_profileTried && DevSettings.ProofStaffProfile.Value)
+        if (!s_profileTried && DevSettings.StaffProfileOn)
         {
             s_profileTried = true;
             s_profileReady = StaffProfileProof.Install(Harmony());
+            ReportInstall(FeatureTable.ProofStaffProfile, s_profileReady);
         }
 
-        if (!s_tableTried && DevSettings.ProofStaffTable.Value)
+        if (!s_tableTried && DevSettings.StaffTableOn)
         {
             s_tableTried = true;
             s_tableReady = StaffTableProof.Install(Harmony());
+            ReportInstall(FeatureTable.ProofStaffTable, s_tableReady);
         }
 
-        if (!s_jadednessTried && DevSettings.ProofJadedness.Value)
+        if (!s_jadednessTried && DevSettings.JadednessOn)
         {
             s_jadednessTried = true;
             s_jadednessReady = JadednessProof.Install(Harmony());
+            ReportInstall(FeatureTable.ProofJadedness, s_jadednessReady);
+        }
+    }
+
+    private static void ReportInstall(string id, bool ready)
+    {
+        if (!ready)
+        {
+            FeatureTable.ResolveFailed(id, "its game anchors were not found (see the not-available line above)");
         }
     }
 

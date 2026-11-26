@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Reflection;
 using System.Runtime.CompilerServices;
 
 using BepInEx;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 
+using T7UI.Badge;
 using T7UI.Core;
+using T7UI.Core.Health;
 using T7UI.Dev;
+using T7UI.Features;
+using T7UI.Health;
+using T7UI.Settings;
 
 namespace T7UI;
 
@@ -25,6 +31,9 @@ public sealed class Plugin : BasePlugin
 
     /// <summary>The game build, read in Load. Null until then, and after a failed start.</summary>
     internal static BuildId? Build { get; private set; }
+
+    /// <summary>The BepInEx build, for example "6.0.0-be.755+3fab71a"; "unknown" until read.</summary>
+    internal static string BepInExVersion { get; private set; } = "unknown";
 
     public override void Load()
     {
@@ -48,14 +57,41 @@ public sealed class Plugin : BasePlugin
     {
         BuildId build = GameBuildReader.Read(Paths.GameRootPath);
         Build = build;
+        BepInExVersion = HealthText.ShortVersion(
+            typeof(Paths).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion);
 
-        // Dev tools (M0): switches are all off by default; the behaviour only reacts to them.
+        // Binding writes any missing key with its comment, so the file is complete after the
+        // first start. Dev switches are all off by default.
+        T7UISettings.Bind(Config);
         DevSettings.Bind(Config);
+
         // Reload must not write the file back, or every reload would trigger the watcher again.
         Config.SaveOnConfigSet = false;
-        DevBehaviour.UseWatcher(new DevConfigWatcher(Config));
-        _ = AddComponent<DevBehaviour>();
+        T7UISettings.Validate();
+
+        FeatureTable.RegisterAll();
+        SelfCheckWriter.Start(Paths.BepInExRootPath, build);
+        StartWatcher();
+
+        // The badge's frame step and the removal the fail-safe runs if the badge itself fails.
+        PluginBehaviour.UseBadge(BadgeHost.Tick);
+        FeatureTable.SetRemover(FeatureTable.Badge, BadgeHost.RemoveAll);
+        _ = AddComponent<PluginBehaviour>();
 
         L.LogInfo($"T7UI {Version} loaded on {build.Product} ({build.Store})");
+    }
+
+    // Without a file watcher, settings apply at the next start instead of live; the badge, the
+    // report and every feature still start.
+    private void StartWatcher()
+    {
+        try
+        {
+            PluginBehaviour.UseWatcher(new SettingsWatcher(Config));
+        }
+        catch (Exception ex)
+        {
+            L.LogWarning($"T7UI settings will not reload live: {LogText.OneLine(ex.Message)}");
+        }
     }
 }

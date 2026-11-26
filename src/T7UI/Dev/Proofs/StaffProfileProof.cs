@@ -9,6 +9,7 @@ using SI.Bindable;
 
 using T7UI.Core;
 using T7UI.Core.StaffNumbers;
+using T7UI.Features;
 using T7UI.Guard;
 
 using UnityEngine;
@@ -26,7 +27,7 @@ namespace T7UI.Dev.Proofs;
 /// </summary>
 internal static class StaffProfileProof
 {
-    internal const string Feature = "staff-profile";
+    internal const string Feature = FeatureTable.ProofStaffProfile;
 
     // The guard id of the restore that runs after the fail-safe has switched the proof off, so the
     // screen goes back to the game's own words even then.
@@ -127,7 +128,7 @@ internal static class StaffProfileProof
             return;
         }
 
-        if (!DevSettings.ProofStaffProfile.Value)
+        if (!DevSettings.StaffProfileOn)
         {
             // Turning the switch off applies live: retargeted cells go back to the word. Restore
             // and reports run as tools, so the forced-error switch only throws inside the patch.
@@ -144,7 +145,7 @@ internal static class StaffProfileProof
     // Harmony prefix: returns void, so the game's BindToData always runs.
     private static void BindToDataPrefix(SIText __instance)
     {
-        if (!DevSettings.ProofStaffProfile.Value)
+        if (!DevSettings.StaffProfileOn)
         {
             return;
         }
@@ -244,6 +245,9 @@ internal static class StaffProfileProof
         s_periodRetargeted++;
         s_sessionRetargeted++;
         MarkActivity();
+
+        // The proof applied: the health panel shows it as OK until it is switched off again.
+        FeatureTable.MarkOk(Feature);
     }
 
     private static void MarkActivity()

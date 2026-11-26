@@ -3,14 +3,15 @@ using BepInEx.Configuration;
 
 using T7UI.Core;
 
-namespace T7UI.Dev;
+namespace T7UI.Settings;
 
 /// <summary>
-/// Reloads t7sen.fm27.ui.cfg after it is saved, so the Dev switches change without restarting
-/// the game. The file watcher only records the time; the reload itself runs on the main thread
-/// from the dev behaviour's Update. P2 replaces this with live reload for every section.
+/// Reads t7sen.fm27.ui.cfg again after it is saved, so every section applies live (REQ-SET-02,
+/// decision D-015 replaced). The file watcher only records the time on a thread-pool thread;
+/// the reload itself runs on the main thread from the plugin behaviour, half a second after the
+/// last write, because editors save a file in several writes.
 /// </summary>
-internal sealed class DevConfigWatcher : IDisposable
+internal sealed class SettingsWatcher : IDisposable
 {
     private const long QuietMs = 500;
 
@@ -18,7 +19,7 @@ internal sealed class DevConfigWatcher : IDisposable
     private readonly FileSystemWatcher _watcher;
     private readonly QuietPeriod _quiet = new(QuietMs);
 
-    internal DevConfigWatcher(ConfigFile config)
+    internal SettingsWatcher(ConfigFile config)
     {
         _config = config;
         string path = config.ConfigFilePath;
@@ -32,13 +33,16 @@ internal sealed class DevConfigWatcher : IDisposable
         _watcher.EnableRaisingEvents = true;
     }
 
-    /// <summary>Main thread only. Reloads once the file has been quiet for half a second.</summary>
-    internal void Tick()
+    /// <summary>
+    /// Main thread only. Returns true when the file was read again; the caller then checks the
+    /// values and applies them. A value BepInEx cannot parse keeps its last value (BepInEx logs it).
+    /// </summary>
+    internal bool Tick()
     {
         long now = Environment.TickCount64;
         if (!_quiet.TakeIfDue(now))
         {
-            return;
+            return false;
         }
 
         try
@@ -50,10 +54,10 @@ internal sealed class DevConfigWatcher : IDisposable
             // An editor or a scanner can still hold the file; try again after the next quiet time
             // instead of letting the fail-safe switch reloading off for the session.
             _quiet.Mark(now);
-            return;
+            return false;
         }
 
-        Plugin.L.LogInfo("T7UI dev settings reloaded");
+        return true;
     }
 
     public void Dispose()

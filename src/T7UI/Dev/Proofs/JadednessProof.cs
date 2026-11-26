@@ -13,6 +13,7 @@ using SI.Core;
 using SI.Interop;
 
 using T7UI.Core.Jadedness;
+using T7UI.Features;
 using T7UI.Guard;
 
 using UnityEngine.UIElements;
@@ -27,7 +28,7 @@ namespace T7UI.Dev.Proofs;
 /// </summary>
 internal static class JadednessProof
 {
-    internal const string Feature = "jadedness";
+    internal const string Feature = FeatureTable.ProofJadedness;
 
     // The squad screen's table binds this list (in-game UI dump, 2026-11-26). An anchor by
     // binding name, not by displayed text.
@@ -120,7 +121,7 @@ internal static class JadednessProof
             return;
         }
 
-        if (!DevSettings.ProofJadedness.Value || SafeHook.IsDisabled(Feature))
+        if (!DevSettings.JadednessOn || SafeHook.IsDisabled(Feature))
         {
             // Switched off live or by the fail-safe: release everything this proof bound.
             _ = SafeHook.RunTool(CleanupTool, static () => CloseScreen(logClose: false));
@@ -139,7 +140,7 @@ internal static class JadednessProof
 
     private static void BindItemPostfix(StreamedTable __instance, VisualElement element, int index)
     {
-        if (!DevSettings.ProofJadedness.Value)
+        if (!DevSettings.JadednessOn)
         {
             return;
         }
@@ -149,7 +150,7 @@ internal static class JadednessProof
 
     private static void UnbindItemPrefix(StreamedTable __instance, VisualElement element)
     {
-        if (!DevSettings.ProofJadedness.Value)
+        if (!DevSettings.JadednessOn)
         {
             return;
         }
@@ -159,7 +160,7 @@ internal static class JadednessProof
 
     private static void DetachPostfix(StreamedTable __instance)
     {
-        if (!DevSettings.ProofJadedness.Value)
+        if (!DevSettings.JadednessOn)
         {
             return;
         }
@@ -169,7 +170,7 @@ internal static class JadednessProof
 
     private static void SetListPostfix(StreamedTable __instance, Il2CppSystem.Collections.IList items)
     {
-        if (!DevSettings.ProofJadedness.Value)
+        if (!DevSettings.JadednessOn)
         {
             return;
         }
@@ -180,7 +181,7 @@ internal static class JadednessProof
     // The game's value callback. It only stores the value; Tick does the rest.
     private static void OnValue(Bindings.Key key, TypedValue value)
     {
-        if (!DevSettings.ProofJadedness.Value)
+        if (!DevSettings.JadednessOn)
         {
             return;
         }
@@ -300,6 +301,9 @@ internal static class JadednessProof
             {
                 Plugin.L.LogInfo(reading.FormatLine());
                 LogValueKindsOnce();
+
+                // The proof applied: the health panel shows it as OK until it is switched off again.
+                FeatureTable.MarkOk(Feature);
             }
 
             reading.Release();

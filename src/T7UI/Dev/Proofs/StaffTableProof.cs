@@ -10,6 +10,7 @@ using SI.Bindable;
 
 using T7UI.Core;
 using T7UI.Core.StaffTable;
+using T7UI.Features;
 using T7UI.Guard;
 
 using UnityEngine.UIElements;
@@ -36,7 +37,7 @@ namespace T7UI.Dev.Proofs;
 /// </summary>
 internal static class StaffTableProof
 {
-    internal const string Feature = "staff-table";
+    internal const string Feature = FeatureTable.ProofStaffTable;
 
     // Anchors by name from the game's templates on 27.1.1.
     private const string StaffSearchTableName = "nonplayertable";
@@ -105,7 +106,7 @@ internal static class StaffTableProof
     }
 
     /// <summary>
-    /// Called by the dev behaviour every frame on the main thread. While the switch is off and no
+    /// Called by the dev tools every frame on the main thread. While the switch is off and no
     /// cell is changed it costs three reads. It puts the words back once when the switch goes off
     /// or the fail-safe stops the proof, and while the switch is on it writes due summary and
     /// sample lines about once a second.
@@ -117,7 +118,7 @@ internal static class StaffTableProof
             return;
         }
 
-        bool on = DevSettings.ProofStaffTable.Value;
+        bool on = DevSettings.StaffTableOn;
         if (Changed.Count > 0)
         {
             if (SafeHook.IsDisabled(Feature))
@@ -253,7 +254,7 @@ internal static class StaffTableProof
     // The parameter names must match the game method's own names.
     private static void CreateRowCellPostfix(StreamedTable __instance, string columnID, StreamedTable.Cell __result)
     {
-        if (!s_ready || !DevSettings.ProofStaffTable.Value)
+        if (!s_ready || !DevSettings.StaffTableOn)
         {
             return;
         }
@@ -263,7 +264,7 @@ internal static class StaffTableProof
 
     private static void OnBindItemPostfix(StreamedTable __instance, VisualElement element)
     {
-        if (!s_ready || !DevSettings.ProofStaffTable.Value)
+        if (!s_ready || !DevSettings.StaffTableOn)
         {
             return;
         }
@@ -273,7 +274,7 @@ internal static class StaffTableProof
 
     private static void OnRebindItemPostfix(StreamedTable __instance, VisualElement element)
     {
-        if (!s_ready || !DevSettings.ProofStaffTable.Value)
+        if (!s_ready || !DevSettings.StaffTableOn)
         {
             return;
         }
@@ -283,7 +284,7 @@ internal static class StaffTableProof
 
     private static void OnUnbindItemPostfix(StreamedTable __instance, VisualElement element)
     {
-        if (!s_ready || !DevSettings.ProofStaffTable.Value)
+        if (!s_ready || !DevSettings.StaffTableOn)
         {
             return;
         }
@@ -422,6 +423,9 @@ internal static class StaffTableProof
 
         Tally.CellSet();
         table.Numbers++;
+
+        // The proof applied: the health panel shows it as OK until it is switched off again.
+        FeatureTable.MarkOk(Feature);
         if (takeSample)
         {
             table.Samples++;

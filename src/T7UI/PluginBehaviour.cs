@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: GPL-3.0-only
+using T7UI.Core.Settings;
+using T7UI.Dev;
+using T7UI.Features;
+using T7UI.Guard;
+using T7UI.Health;
+using T7UI.Settings;
+
+using UnityEngine;
+
+namespace T7UI;
+
+/// <summary>
+/// T7UI's one frame hook, injected into the game once at start. Each frame, on the main thread
+/// and each in its own fail-safe: the settings reload (REQ-SET-02), the self-check report
+/// (REQ-HEALTH-01), the badge (REQ-HEALTH-02, REQ-HEALTH-03) and the dev tools.
+/// </summary>
+internal sealed class PluginBehaviour : MonoBehaviour
+{
+    // Method groups make a new delegate on every use in C# 10, so the per-frame ones are made once.
+    private static readonly Action ReloadTick = ReloadIfSaved;
+    private static readonly Action SelfCheckTick = SelfCheckWriter.Tick;
+
+    private static SettingsWatcher? s_watcher;
+    private static Action? s_badgeTick;
+
+    // Il2CppInterop creates the managed side of an injected component through this constructor.
+    public PluginBehaviour(IntPtr ptr)
+        : base(ptr)
+    {
+    }
+
+    internal static void UseWatcher(SettingsWatcher watcher)
+    {
+        s_watcher = watcher;
+    }
+
+    /// <summary>The badge's frame step; it runs as a tool, so Dev.ThrowInHook leaves it on screen (D-017).</summary>
+    internal static void UseBadge(Action tick)
+    {
+        s_badgeTick = tick;
+    }
+
+    // Called by Unity every frame on the main thread, so it must stay an instance method.
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Unity calls Update on the component instance.")]
+    public void Update()
+    {
+        _ = SafeHook.RunTool("settings-reload", ReloadTick);
+        _ = SafeHook.RunTool("self-check", SelfCheckTick);
+
+        Action? badgeTick = s_badgeTick;
+        if (badgeTick is not null)
+        {
+            _ = SafeHook.RunTool(FeatureTable.Badge, badgeTick);
+        }
+
+        DevTools.Tick();
+    }
+
+    private static void ReloadIfSaved()
+    {
+        if (s_watcher is null || !s_watcher.Tick())
+        {
+            return;
+        }
+
+        T7UISettings.Validate();
+        FeatureTable.ApplySettings();
+        Plugin.L.LogInfo(SettingsText.Reloaded);
+    }
+}

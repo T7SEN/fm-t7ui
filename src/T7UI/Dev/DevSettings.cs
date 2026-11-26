@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using BepInEx.Configuration;
 
+using T7UI.Settings;
+
 namespace T7UI.Dev;
 
 /// <summary>
@@ -23,8 +25,19 @@ internal static class DevSettings
 
     internal static ConfigEntry<bool> FrameTimer { get; private set; } = null!;
 
+    internal static ConfigEntry<bool> SimulateAllDisabled { get; private set; } = null!;
+
     /// <summary>True once Bind has run; the guard reads ThrowInHook only after that.</summary>
     internal static bool IsBound { get; private set; }
+
+    /// <summary>Proof A runs only while General.Enabled and its own switch are both on.</summary>
+    internal static bool StaffProfileOn => T7UISettings.Enabled.Value && ProofStaffProfile.Value;
+
+    /// <summary>Proof B runs only while General.Enabled and its own switch are both on.</summary>
+    internal static bool StaffTableOn => T7UISettings.Enabled.Value && ProofStaffTable.Value;
+
+    /// <summary>Proof C runs only while General.Enabled and its own switch are both on.</summary>
+    internal static bool JadednessOn => T7UISettings.Enabled.Value && ProofJadedness.Value;
 
     internal static void Bind(ConfigFile config)
     {
@@ -40,6 +53,8 @@ internal static class DevSettings
             "For diagnostics only. Makes every guarded hook throw a test error, to check that the fail-safe switches the feature off.");
         FrameTimer = config.Bind(Section, "FrameTimer", false,
             "For diagnostics only. Logs the average and worst frame time every 600 frames.");
+        SimulateAllDisabled = config.Bind(Section, "SimulateAllDisabled", false,
+            "For diagnostics only. Shows every switched-on feature as disabled on the badge, the panel and the report, to check the red badge. Changes nothing in the game.");
         IsBound = true;
     }
 }

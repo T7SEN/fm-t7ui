@@ -7,7 +7,7 @@ namespace T7UI.Dev;
 
 /// <summary>
 /// Logs the average and worst frame time every 600 frames while Dev.FrameTimer is on, for the
-/// frame-time check (REQ-PERF-01). Runs from the dev behaviour's Update on the main thread.
+/// frame-time check (REQ-PERF-01). Runs from the dev tools' frame step on the main thread.
 /// </summary>
 internal static class FrameTimer
 {
