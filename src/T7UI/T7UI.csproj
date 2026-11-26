@@ -37,6 +37,7 @@
     <Reference Include="SI.Core" HintPath="$(BepInExInterop)\SI.Core.dll" Private="false" />
     <Reference Include="SI.Bindable" HintPath="$(BepInExInterop)\SI.Bindable.dll" Private="false" />
     <Reference Include="SI.Bindable.Reference.Core" HintPath="$(BepInExInterop)\SI.Bindable.Reference.Core.dll" Private="false" />
+    <Reference Include="SI.Interop" HintPath="$(BepInExInterop)\SI.Interop.dll" Private="false" />
   </ItemGroup>
 
   <!-- The plugin attribute needs the version as a constant; this keeps it equal to Version. -->

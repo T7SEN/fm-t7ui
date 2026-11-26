@@ -6,6 +6,7 @@ using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
 
 using T7UI.Core;
+using T7UI.Dev;
 
 namespace T7UI;
 
@@ -43,10 +44,18 @@ public sealed class Plugin : BasePlugin
     // T7UI.Core.dll is missing, the error then appears when this method is compiled, inside the
     // try above, instead of before Load runs. NoInlining keeps it a separate method.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void Start()
+    private void Start()
     {
         BuildId build = GameBuildReader.Read(Paths.GameRootPath);
         Build = build;
+
+        // Dev tools (M0): switches are all off by default; the behaviour only reacts to them.
+        DevSettings.Bind(Config);
+        // Reload must not write the file back, or every reload would trigger the watcher again.
+        Config.SaveOnConfigSet = false;
+        DevBehaviour.UseWatcher(new DevConfigWatcher(Config));
+        _ = AddComponent<DevBehaviour>();
+
         L.LogInfo($"T7UI {Version} loaded on {build.Product} ({build.Store})");
     }
 }

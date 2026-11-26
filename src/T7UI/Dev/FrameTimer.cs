@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: GPL-3.0-only
+using T7UI.Core;
+
+using UnityEngine;
+
+namespace T7UI.Dev;
+
+/// <summary>
+/// Logs the average and worst frame time every 600 frames while Dev.FrameTimer is on, for the
+/// frame-time check (REQ-PERF-01). Runs from the dev behaviour's Update on the main thread.
+/// </summary>
+internal static class FrameTimer
+{
+    private const int WindowFrames = 600;
+
+    private static readonly FrameWindow Window = new(WindowFrames);
+    private static bool s_wasOn;
+
+    internal static void Tick()
+    {
+        bool on = DevSettings.FrameTimer.Value;
+        if (!on)
+        {
+            if (s_wasOn)
+            {
+                Window.Reset();
+                s_wasOn = false;
+            }
+
+            return;
+        }
+
+        if (!s_wasOn)
+        {
+            // The first frame after switching on can include the time spent while it was off.
+            s_wasOn = true;
+            return;
+        }
+
+        string? line = Window.Add(Time.unscaledDeltaTime * 1000.0);
+        if (line is not null)
+        {
+            Plugin.L.LogInfo(line);
+        }
+    }
+}
