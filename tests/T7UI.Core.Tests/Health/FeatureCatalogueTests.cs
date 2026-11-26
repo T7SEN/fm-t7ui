@@ -14,7 +14,7 @@ public sealed class FeatureCatalogueTests
         IReadOnlyList<CatalogueEntry> entries = FeatureCatalogue.Switchable;
 
         Assert.Equal(7, entries.Count);
-        Assert.Equal(new CatalogueEntry("staff-numbers", "Staff numbers", "StaffNumbers", "Staff attributes as numbers (1 to 20) in the staff profile, Training, Coach Assignments and the staff recruitment tables."), entries[0]);
+        Assert.Equal(new CatalogueEntry("staff-numbers", "Staff numbers", "StaffNumbers", "Staff attributes as numbers (1 to 20) outside staff search: the staff profile, Coach Assignments, club staff and recruitment tables, Scouting Assignments, set-piece coaches and manager creation."), entries[0]);
         Assert.Equal(new CatalogueEntry("staff-search", "Staff search numbers", "StaffSearch", "Staff attributes as numbers in staff search, in the result cells and the filters."), entries[1]);
         Assert.Equal(new CatalogueEntry("squad-condition", "Squad condition", "SquadCondition", "Condition and Match Sharpness as coloured %, an injury icon, the Morale icon with the game's wording, and full column headers in the Squad and Tactics tables."), entries[2]);
         Assert.Equal(new CatalogueEntry("jadedness", "Jadedness", "Jadedness", "Jadedness as a number in the squad table."), entries[3]);

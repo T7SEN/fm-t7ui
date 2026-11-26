@@ -22,7 +22,7 @@ public static class FeatureCatalogue
             "staff-numbers",
             "Staff numbers",
             "StaffNumbers",
-            "Staff attributes as numbers (1 to 20) in the staff profile, Training, Coach Assignments and the staff recruitment tables."),
+            "Staff attributes as numbers (1 to 20) outside staff search: the staff profile, Coach Assignments, club staff and recruitment tables, Scouting Assignments, set-piece coaches and manager creation."),
         new CatalogueEntry(
             "staff-search",
             "Staff search numbers",
