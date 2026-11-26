@@ -172,3 +172,56 @@ Every departure from the project brief, and every choice later work depends on, 
 
 - **Decision:** the panel is inserted into the game's UI root just before the game's `Overlay` layer instead of as its last child, so the game's menus, dialogs and loading screens draw over it.
 - **Why:** as the last child it stayed on top of the game's "Saving Game" screen and its menu during the P2 in-game check. If a patch renames that layer, the panel goes last as before.
+
+## D-031 One cell engine serves staff numbers and staff search; tables are split by their list (2026-11-26)
+
+- **Decision:** the staff-numbers feature (feature 1) and the staff-search feature (feature 5) share one engine in `src/T7UI/Features/StaffCells/`. A staff table whose list binding ends with `personsearch.PersonList` (staff search, also the staff shortlist, which shows the same search results block) belongs to staff-search; every other staff table (club staff, job applicants, the recruitment focus scouts and analysts) and every profile-style cell belongs to staff-numbers. A table is classified once and the result is kept with it. The classification runs inside the staff-numbers fail-safe, so if staff-numbers is switched off by the fail-safe, new staff search tables keep the game's words for the session.
+- **Plan said:** a feature module per folder (`Features/StaffNumbers`).
+- **Why:** both features change the same two kinds of cell through the same game hooks. Two engines would patch the same methods twice. The list binding comes from the game's templates and is the most reliable name a table carries; the table's element name is shared by unrelated tables (P3 recon).
+
+## D-032 A number only for a whole 1 to 20; any other value keeps the game's word (2026-11-26)
+
+- **Decision:** a staff cell shows a number only when the bound value is a whole number from 1 to 20. For any other value (0 or below, above 20, a fraction, not a number) it shows the game's own word, read from the game's data: the data collection `NonPlayerAttributeDataCollection`, its band for the value, and its translation column `TranslationNonGendered`. If that word cannot be read, the cell goes back to the game's own word binding at the next frame. A missing value leaves the cell as the game shows it. The check runs in a postfix on the game's callback that passes a direct-bound value to its text, the only place the value can be seen; for every text that is not a T7UI cell it does one lookup and returns. A feature shows OK once a real number has shown, not when a cell was first changed.
+- **Plan said:** D-016 noted that a value in the lowest band would show as 0 and that P3 must keep the word for it (rule A11).
+- **Why:** pointing a cell at the number removes the game's mapping to a word, so the guard puts the word back only where the number would mislead. The callback runs for every direct-bound text in the game, so its cost is measured in game (staff search scroll in P3; the match screen in P5).
+- **Effect:** if the callback cannot be found after a game patch, both staff features stay off with that reason, because without it a 0 could show.
+
+## D-033 Live switches without a list of every changed cell (2026-11-26)
+
+- **Decision:** T7UI keeps one saved copy of the game's word binding per cell shape, not one per cell. It tracks the staff tables that are live and drops each one when the game detaches it. When a staff feature is switched off or on, or the fail-safe stops it, one walk sets every cell of that feature's tracked tables (pooled rows included) and, for staff-numbers, the profile-style cells in the live panels. A profile-style cell also takes the current state each time it binds. A removal that starts inside a game method waits for the next frame, so no binding changes inside a game callback.
+- **Plan said:** the M0 proofs kept every changed cell until switch-off (bounded at 4,096 and 10,000 cells; flagged for P3).
+- **Why:** the per-cell lists held cells of closed screens for the whole session. A table word cell's original binding has only fixed arguments (its column enters through the table), so one saved copy restores any cell of that shape.
+
+## D-034 The staff proofs are removed (2026-11-26)
+
+- **Decision:** `src/T7UI/Dev/Proofs/StaffProfileProof.cs` and `StaffTableProof.cs` and their Dev switches `ProofStaffProfile` and `ProofStaffTable` are removed; the staff features replace them. The jadedness proof stays until P4. Decided by T7SEN.
+- **Effect:** an existing cfg keeps the two old lines, which nothing reads. The Core helpers the proofs used stay: `StaffWordColumns`, `StaffAttributeBinding` and `CoachingRatingBands` serve the features; `RowTally` and `CoachingRatingBands.Check` are now used only by their tests and stay until T7SEN decides whether to remove them.
+
+## D-035 Staff levels beyond the brief's list are covered (2026-11-26)
+
+- **Decision:** staff-numbers also covers the staff levels P3 recon found outside the brief's list: Recruitment, Scouting Assignments (a scout's judging ability and potential), Tactics, Set Pieces, Responsibilities, and the new-career manager creation and persona screens (REQ-STAFF-07). Decided by T7SEN ("Include now"). These cells use shapes P1 never tested, so they are optional: T7UI recognises them by the cell's own visual function and its data collection (read through the interop references `SI.VisualScripting` and `Unity.Addressables`), never by a column id alone, because the id `ability` is also used by unrelated tables. If they cannot be recognised after a patch, those places keep the game's words with one warning line and the rest of the feature runs.
+- **Effect:** on Scouting Assignments the game's function also sets the text colour class; with the number bound directly that class is not set. In game (2026-11-27) the two values show light text inside the game's coloured badge; the look goes to the design review. The set-piece coach block was not found on the test save.
+
+## D-036 A feature's game patches are installed when it is first switched on (2026-11-26)
+
+- **Decision:** `src/T7UI/Features/FeatureHost.cs` installs the staff cell engine's patches the first time staff-numbers or staff-search is switched on, from T7UI's frame step, not in `Load()`. Patches stay installed after a switch-off; every patch body checks its feature's switch first. A failed install switches both staff features off with its reason.
+- **Why:** with every feature switched off from the start nothing in the game is patched, so the frame-time run "without T7UI" is the game's own (performance budgets section 2), and `Load()` stays short.
+
+## D-037 Staff search filter levels show number ranges (2026-11-26)
+
+- **Decision:** in the staff search filter editor (the attribute rules of Edit Search and the Pick Attributes tab), each staff attribute level shows its range from the game's band table instead of its word: 1-3, 4-6, 7-9, 10-11, 12-14, 15-17, 18-19 and 20. The user still chooses in the game's own dropdown; T7UI changes only the text shown and never the filter's selection, choices or stored value. A level's band comes from matching its word, exactly, against the game's own band words read at runtime from its data collection in both translation columns, so the match works in any game language; a word that matches no band, or more than one, keeps the game's word. The ranges are built at runtime from the game's own bands (its data collection's `Quantise` for every value from 1 to 20); the band table copied in Core is only a cross-check that logs one line if the game's bands differ. Bands that do not form unbroken runs keep every level's word. Decided by T7SEN ("Number ranges").
+- **Plan said:** REQ-STAFF-05, staff search filters show and accept numbers.
+- **Why:** the P3 dump round showed that FM27 offers a staff level only as one of 8 bands in a dropdown, with no number field, and stores the band. Accepting a typed number would mean T7UI choosing a band in the game's filter itself, which the read-only pillar forbids.
+- **Effect:** REQ-STAFF-05 is amended. Only dropdowns whose own selection binding is a staff level (the rule rows under `Filter.AttributeRules`, and `personsearch.AttributesMinValue` and `AttributesMaxValue`) and the rows of their open lists are changed; the compare, role, employment and reputation dropdowns keep their words.
+
+## D-038 One interop getter is not used: value-type fields of generic classes (2026-11-26)
+
+- **Decision:** T7UI never reads a value-type field of a generic game class through its generated interop getter. Such a value is boxed once from the field's own offset instead.
+- **Why:** in the dump round the staff-search feature switched itself off with "Length cannot be less than zero". The bundled Il2CppInterop 1.5.1 getter calls `PointerToValueGeneric` with a field pointer and no boxed value, which boxes the struct twice, so the `BindingPath` inside a visual function argument was read from the first box's header. The fail-safe did its job: three errors, the feature off with its reason, the game's words back.
+- **Effect:** the optional visual function reads also stop after their first failure and log one line, so an unreadable argument never costs a feature.
+
+## D-039 Fixes from the P3 review (2026-11-26)
+
+- **Decision:** the fail-safe itself knows when it runs inside a game method: `SafeHook.Run` raises a depth counter for the whole call, its error handling included, and `SafeHook.RunTool` does not. A staff feature switched off by the fail-safe from inside any game method, the filter hooks included, puts its words back at the next frame step instead of inside the game's callback (D-033). Table bookkeeping (forgetting a table that leaves the screen, tracking one that returns) runs as a tool whatever the feature's state, a returning table that needs changes is walked at the next frame step, and a new table of a feature already switched off by the fail-safe is not tracked. Data-table word bindings are saved per binding path. A cell whose word cannot be read yet shows nothing for that frame instead of the raw value. The search for the game's word table backs off after failures (from every 2 seconds to about every 2 minutes) instead of retrying every 2 seconds for the session.
+- **Why:** the P3 gate review found that a fail-safe stop inside a filter hook would have changed bindings inside the game's own callback, and that table tracking depended on the fail-safe state in ways that could keep closed tables alive or leave a returning table unguarded.
+- **Effect:** the deferral no longer depends on each feature marking its own hooks.
