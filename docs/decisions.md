@@ -75,3 +75,29 @@ Every departure from the project brief, and every choice later work depends on, 
 
 - **Decision:** the store is "Steam/Epic" only when the game folder has no `appxmanifest.xml`. When the manifest exists but cannot be read or has no version, the store is "GamePass unknown". Before the plugin has read the build, it holds no build at all instead of a default.
 - **Why:** a failed read must show "unknown", never a wrong value (REQ-CORE-02).
+
+## D-014 The frame timer has its own Dev switch (2026-11-26)
+
+- **Decision:** `Dev.FrameTimer` (bool, default false) switches the frame-time log on and off on its own. The M0 plan first said the timer logs "while a proof is on".
+- **Why:** the frame-time check compares the same scroll with the proof on and with it off (REQ-PERF-01). A timer tied to the proof could not measure the off run. The settings plan (Dev section) already listed `FrameTimer` as its own switch.
+- **Effect:** `docs/plans/m0.md` Tasks 4 and 6 are corrected to match; `FrameTimer.cs` arrives with the dev tools in Task 4 instead of with proof B.
+
+## D-015 Dev switches reload when the settings file is saved, from P1 (2026-11-26)
+
+- **Decision:** in P1 the plugin watches `t7sen.fm27.ui.cfg` and reloads it on the main thread half a second after the last write, so the Dev switches (proofs, the forced-error switch, the frame timer, the dump key) change without restarting the game.
+- **Why:** the M0 checks switch proofs on and off several times (the frame-time check needs the same scroll with the proof on and off). FM27 takes minutes to start and load a save, so a restart per switch costs a lot of test time and adds nothing to the result.
+- **Effect:** this is a small, Dev-only part of REQ-SET-02. P2 builds live reload for every section and replaces it. A feature switched off by the fail-safe stays off for the session even if `ThrowInHook` is set back to false; a restart brings it back.
+
+## D-016 The M0 proofs reuse the game's own bindings (2026-11-26)
+
+- **Decision:** proofs A and B do not write numbers into the staff cells on each row bind. They point each staff word cell's text binding at the game's own number before the cell binds: the profile cell from `attributebind.DisplayString` to `attributebind.PropertyValue`, the table cell from the word visual function to the direct path `binding`. The game then binds, updates and recycles the number itself. Each proof installs its patches the first time its Dev switch is on, so with every switch off nothing in the game is patched.
+- **Plan said:** set the number when a row is bound to a person and reset it when the row is rebound (M0 Task 6, coding patterns section 4).
+- **Why:** the number is already bound next to the word in the same cell, and the game has cells of the same shape that show a plain number (`AttributesValueCell`, `WhiteTextCell`). Reusing the game's binding means no per-person state in T7UI, so a recycled row cannot keep another person's number, and no per-row work while scrolling. Swapping column ids for the game's `-number` columns was rejected, because the table saves custom views and the interop cannot show those ids are never saved.
+- **Effect:** row-recycling correctness rests on the game's rebinding, and the spot-check after scrolling is the evidence. A value in the game's lowest band would show as 0 instead of its word; proof A counts such cells, and P3 must keep the word for that band. P3 plans its features from the in-game results.
+
+## D-017 The forced-error switch applies to patched game methods only (2026-11-26)
+
+- **Decision:** `Dev.ThrowInHook` throws only inside guarded bodies that run from patched game methods (`SafeHook.Run`). T7UI's own tools, diagnostics and restores (settings reload, frame timer, dump key, dumps, proof reports and restores) run in the same fail-safe through `SafeHook.RunTool`, which does not take the test throw. The "disabled" line is logged at Info level, as the coding patterns list it.
+- **Plan said:** the switch throws at the start of the guarded body (coding patterns section 3), without separating tools from hooks.
+- **Why:** with one switch for everything, turning it on would also stop the reload that turns it off again, add "disabled" lines for tools, and could trip a proof from its own per-frame report before any game method ran, so the test would pass without throwing inside game code.
+- **Effect:** the forced-error test gives exactly one "disabled" line per proof that is on, and that line comes from inside a game callback.
