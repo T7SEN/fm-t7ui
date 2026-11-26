@@ -82,7 +82,7 @@ Every departure from the project brief, and every choice later work depends on, 
 - **Why:** the frame-time check compares the same scroll with the proof on and with it off (REQ-PERF-01). A timer tied to the proof could not measure the off run. The settings plan (Dev section) already listed `FrameTimer` as its own switch.
 - **Effect:** `docs/plans/m0.md` Tasks 4 and 6 are corrected to match; `FrameTimer.cs` arrives with the dev tools in Task 4 instead of with proof B.
 
-## D-015 Dev switches reload when the settings file is saved, from P1 (2026-11-26)
+## D-015 Dev switches reload when the settings file is saved, from P1 (2026-11-26, replaced by D-025)
 
 - **Decision:** in P1 the plugin watches `t7sen.fm27.ui.cfg` and reloads it on the main thread half a second after the last write, so the Dev switches (proofs, the forced-error switch, the frame timer, the dump key) change without restarting the game.
 - **Why:** the M0 checks switch proofs on and off several times (the frame-time check needs the same scroll with the proof on and off). FM27 takes minutes to start and load a save, so a restart per switch costs a lot of test time and adds nothing to the result.
@@ -101,3 +101,74 @@ Every departure from the project brief, and every choice later work depends on, 
 - **Plan said:** the switch throws at the start of the guarded body (coding patterns section 3), without separating tools from hooks.
 - **Why:** with one switch for everything, turning it on would also stop the reload that turns it off again, add "disabled" lines for tools, and could trip a proof from its own per-frame report before any game method ran, so the test would pass without throwing inside game code.
 - **Effect:** the forced-error test gives exactly one "disabled" line per proof that is on, and that line comes from inside a game callback.
+
+## D-018 Three errors in a session switch a feature off (2026-11-26)
+
+- **Decision:** the fail-safe counts each feature's errors per session. The first error logs one line, `T7UI <feature> error: <type>: <message>` (warning). The third switches the feature off for the session, logs `T7UI <feature> disabled: <type>: <message>` (info), shows the reason in the health panel and takes the feature's changes out where it safely can. Errors after that are not counted. Decided by T7SEN.
+- **Plan said:** the threshold is decided in P2 (coding patterns section 3). In P1 the first error switched a proof off.
+- **Why:** a real break (an error on every row bind) still reaches three errors within milliseconds, while one rare event, such as a row detached during a bind, does not cost the feature for the session.
+- **Effect:** the forced-error test now gives two lines per feature: one error line, then one disabled line.
+
+## D-019 A feature counts as working on the badge until it fails (2026-11-26)
+
+- **Decision:** the badge count is the switched-on features that have not failed (OK or not checked yet) over the switched-on features. The badge shows ✓ when none has failed, ⚠ when some have and ✗ when all have. The health panel and the self-check report show each feature's own state, including "not checked yet" for a feature whose screen has not opened. Decided by T7SEN.
+- **Rule A11 says:** unverified is never shown as OK.
+- **Why:** a feature is OK only after it applied once, and most features apply only when their screen opens. Counting only proven features would keep the badge yellow nearly all the time, so yellow would stop meaning that something broke. The badge's ✓ therefore means "nothing has failed", and the panel and report never call an unchecked feature OK.
+
+## D-020 Every settings key is bound from P2 (2026-11-26)
+
+- **Decision:** P2 binds every key of the General (Enabled, Preset), Features (all seven switches), Colours (thresholds and colours for attributes, Condition, Sharpness and Jadedness) and Badge sections, as the build plan says. Screens and General.DebugLog arrive in P6. Decided by T7SEN.
+- **Effect:** the switches and colour keys of features built later are in the file but have no effect until their phase. A feature joins the feature table, the badge count and the report only in the phase that builds it. The Colours keys are empty by default, meaning "use the preset"; a value that fails the check keeps the last good value and logs one line naming the key.
+
+## D-021 The P2 feature table: the health badge, and the M0 proofs while their Dev switch is on (2026-11-26)
+
+- **Decision:** in P2 the feature table holds the health badge (`badge`) and the three M0 proofs as Dev entries (`proof-staff-profile`, `proof-staff-table`, `proof-jadedness`). A Dev entry is listed on the badge, the panel and the report only while its Dev switch is on. The proofs' fail-safe ids changed from `staff-profile`, `staff-table` and `jadedness` to these names, because `jadedness` is the id of the P4 feature. The proofs also follow General.Enabled now.
+- **Why:** P2 builds no user feature yet. Listing the proofs while they are on gives the badge real game hooks to fail in the forced-error test, so the yellow and red badge and their reasons come from a real error inside a game method, not a simulation.
+
+## D-022 The self-check report is written in the first session on a new game build (2026-11-26)
+
+- **Decision:** when `BepInEx\T7UI\selfcheck-<build>.txt` does not exist at start, that session writes it and keeps it current: it is written again after each health change, at most every two seconds, through a temporary file moved over the report. The summary line goes to the log once, with the first write. A later session on the same build leaves the file alone. If the folder cannot be written, one warning line is logged and the session stops trying.
+- **Why:** REQ-HEALTH-01 asks for the report on the first start on a new build. Written only at start, it would list every feature as not checked yet; kept current through that first session, it shows what each screen did on patch day.
+
+## D-023 The badge runs as a tool in the fail-safe (2026-11-26)
+
+- **Decision:** the badge's frame step and its click callbacks run through `SafeHook.RunTool("badge", ...)`: they are caught, counted and switched off at the threshold like every feature, and the badge's removal runs when that happens, but `Dev.ThrowInHook` does not throw inside them. This extends D-017.
+- **Why:** the forced-error test must show its result on the badge. If the test switch also threw inside the badge, the badge would remove itself and the yellow state could not be seen. The badge's own failure still shows in the report and the log.
+
+## D-024 Escape closes the health panel without taking the key from the game (2026-11-26)
+
+- **Decision:** the panel closes on a second click on the badge, on its Close button, and when Escape is pressed. T7UI only reads Escape; the game still receives it.
+- **Plan said:** Escape is left to the game unless the panel can own it safely, decided in P2.
+- **Why:** reading the key cannot block the game or ManagerLife, which also reacts to Escape. Owning it would mean stopping the game's own Escape action, which is not safe to do from a plugin.
+
+## D-025 One settings reload for every section, and one frame hook (2026-11-26)
+
+- **Decision:** `Settings/SettingsWatcher.cs` reloads the whole settings file on the main thread half a second after the last write, then checks the values (`T7UISettings.Validate`) and applies the switches (`FeatureTable.ApplySettings`). `PluginBehaviour` is T7UI's one injected MonoBehaviour: each frame it runs the reload, the self-check report, the badge and the dev tools, each in its own fail-safe. The P1 files `Dev/DevConfigWatcher.cs` and `Dev/DevBehaviour.cs` are removed; the dev tools' frame step is the static `Dev/DevTools.cs`. T7SEN agreed to the removal.
+- **Replaces:** D-015, which reloaded only the Dev switches.
+
+## D-026 The health panel copies its text to the clipboard only on a click (2026-11-26)
+
+- **Decision:** the health panel shows the version and build block as selectable text and has a Copy button that puts the same text on the Windows clipboard. Nothing else is written. Decided by T7SEN.
+- **Why:** the block goes into the GitHub issue form; a button is the quickest way, and it writes only the clipboard, only when the user clicks it. It is not game data, a save or a file.
+
+## D-027 The badge does not count itself (2026-11-26)
+
+- **Decision:** the health badge is listed in the health panel and the self-check report with its own state, but its count covers only the other features. With no other feature switched on it reads 0/0 with a tick. Decided by T7SEN after the P2 review.
+- **Why:** a badge on screen is itself working, so counting it kept the count at 1 or more: a real failure of every other feature could only show yellow, never red, and the one pulse on red could come only from the Dev simulation. Leaving it out lets real failures turn the badge red (REQ-HEALTH-02, REQ-HEALTH-04).
+- **Effect:** in P2, with one M0 proof switched on and failing, the badge reads red 0/1 and pulses once. From P3 the count is the user features.
+
+## D-028 On the main menu the badge floats just right of the header buttons (2026-11-26)
+
+- **Decision:** on the main menu the badge is the last child of the game's header button row but has absolute position, just past the row's right edge and level with it. It takes no space in the row. Decided by T7SEN after the P2 in-game check.
+- **Why:** the header row is only as wide as the left column of cards. With the badge inside the row, the game's own buttons were cut short ("What's Ne...", "Preferenc...", "Q..."); without it they show in full. To the right of the row there is only scenery at every text size.
+
+## D-029 The badge takes the look of the game's buttons next to it (2026-11-26)
+
+- **Decision:** in the top bar the badge uses the game's own top bar button classes (`nonDiegeticButton`, text `nd-flat-black`), like Search: no surface or border of its own, the bar's hover, and text that follows the bar's light or dark club colours. On the main menu it uses the header buttons' classes (`buttons-button-base-default`, `button-size-medium`, text `global-text-primary`). Only the icon keeps its state colour (green, yellow or red). Decided by T7SEN ("Only the icon coloured").
+- **Replaces:** the first P2 look, a dark midnight pill with a border, which T7SEN found too prominent on the bar.
+- **Effect:** on a club colour close to a state colour the icon can blend in; its shape and the count still carry the state (REQ-HEALTH-07).
+
+## D-030 The health panel sits below the game's overlays (2026-11-26)
+
+- **Decision:** the panel is inserted into the game's UI root just before the game's `Overlay` layer instead of as its last child, so the game's menus, dialogs and loading screens draw over it.
+- **Why:** as the last child it stayed on top of the game's "Saving Game" screen and its menu during the P2 in-game check. If a patch renames that layer, the panel goes last as before.
