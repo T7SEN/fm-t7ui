@@ -8,23 +8,17 @@ using T7UI.Guard;
 namespace T7UI.Dev;
 
 /// <summary>
-/// Installs each M0 proof the first time its Dev switch is on, then runs its per-frame tick.
-/// While every proof switch stays off, no game method is patched at all, so the game runs as
-/// it does without T7UI and the frame-time baseline is honest.
+/// Installs the M0 jadedness proof the first time its Dev switch is on, then runs its per-frame
+/// tick. While the switch stays off, the proof patches no game method. The staff proofs were
+/// replaced by the staff features in P3.
 /// </summary>
 internal static class ProofHost
 {
     // Made once: a method group makes a new delegate on every use in C# 10.
     private static readonly Action InstallTick = InstallSwitchedOn;
-    private static readonly Action ProfileTick = StaffProfileProof.Tick;
-    private static readonly Action TableTick = StaffTableProof.Tick;
     private static readonly Action JadednessTick = JadednessProof.Tick;
 
     private static Harmony? s_harmony;
-    private static bool s_profileTried;
-    private static bool s_profileReady;
-    private static bool s_tableTried;
-    private static bool s_tableReady;
     private static bool s_jadednessTried;
     private static bool s_jadednessReady;
 
@@ -32,16 +26,6 @@ internal static class ProofHost
     internal static void Tick()
     {
         _ = SafeHook.RunTool("proof-install", InstallTick);
-
-        if (s_profileReady)
-        {
-            _ = SafeHook.RunTool("staff-profile-tick", ProfileTick);
-        }
-
-        if (s_tableReady)
-        {
-            _ = SafeHook.RunTool("staff-table-tick", TableTick);
-        }
 
         if (s_jadednessReady)
         {
@@ -53,20 +37,6 @@ internal static class ProofHost
     // proof that cannot install shows as disabled with a reason, never as "not checked yet".
     private static void InstallSwitchedOn()
     {
-        if (!s_profileTried && DevSettings.StaffProfileOn)
-        {
-            s_profileTried = true;
-            s_profileReady = StaffProfileProof.Install(Harmony());
-            ReportInstall(FeatureTable.ProofStaffProfile, s_profileReady);
-        }
-
-        if (!s_tableTried && DevSettings.StaffTableOn)
-        {
-            s_tableTried = true;
-            s_tableReady = StaffTableProof.Install(Harmony());
-            ReportInstall(FeatureTable.ProofStaffTable, s_tableReady);
-        }
-
         if (!s_jadednessTried && DevSettings.JadednessOn)
         {
             s_jadednessTried = true;

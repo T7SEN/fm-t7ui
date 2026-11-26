@@ -8,20 +8,21 @@ namespace T7UI.Features;
 
 /// <summary>
 /// The features in this build, their switches and their health (coding patterns section 2,
-/// REQ-SET-03, REQ-HEALTH-01). A feature joins the table in the phase that builds it. P2 has
-/// the health badge and, while their Dev switches are on, the three M0 proofs (decision D-021).
-/// The table is changed on the main thread only; the health book itself is thread-safe.
+/// REQ-SET-03, REQ-HEALTH-01). A feature joins the table in the phase that builds it: the
+/// health badge in P2, the staff numbers and staff search numbers in P3, and the M0 jadedness
+/// proof while its Dev switch is on (decision D-021). The table is changed on the main thread
+/// only; the health book itself is thread-safe.
 /// </summary>
 internal static class FeatureTable
 {
     /// <summary>The health badge and panel.</summary>
     internal const string Badge = FeatureCatalogue.Badge;
 
-    /// <summary>M0 proof A, staff profile numbers (Dev).</summary>
-    internal const string ProofStaffProfile = "proof-staff-profile";
+    /// <summary>Feature 1: staff attributes as numbers outside staff search (REQ-STAFF-01 to REQ-STAFF-03).</summary>
+    internal const string StaffNumbers = "staff-numbers";
 
-    /// <summary>M0 proof B, staff table numbers (Dev).</summary>
-    internal const string ProofStaffTable = "proof-staff-table";
+    /// <summary>Feature 5: staff attributes as numbers in staff search, cells and filters (REQ-STAFF-04, REQ-STAFF-05).</summary>
+    internal const string StaffSearch = "staff-search";
 
     /// <summary>M0 proof C, jadedness log lines (Dev).</summary>
     internal const string ProofJadedness = "proof-jadedness";
@@ -38,8 +39,8 @@ internal static class FeatureTable
     {
         // The badge is listed but not counted on itself, so a real failure of everything else shows red (D-027).
         Add(new FeatureInfo(Badge, "Health badge", IsDev: false, CountsOnBadge: false), static () => T7UISettings.IsSwitchOn("HealthBadge"));
-        Add(new FeatureInfo(ProofStaffProfile, "Staff profile proof", IsDev: true), static () => DevSettings.ProofStaffProfile.Value);
-        Add(new FeatureInfo(ProofStaffTable, "Staff table proof", IsDev: true), static () => DevSettings.ProofStaffTable.Value);
+        AddUserFeature(StaffNumbers);
+        AddUserFeature(StaffSearch);
         Add(new FeatureInfo(ProofJadedness, "Jadedness proof", IsDev: true), static () => DevSettings.ProofJadedness.Value);
         ApplySettings();
     }
@@ -105,6 +106,15 @@ internal static class FeatureTable
     {
         _ = Health.Disable(id, reason);
         RunRemover(id);
+    }
+
+    // A user feature takes its name and Features switch key from the catalogue (decision D-020).
+    private static void AddUserFeature(string id)
+    {
+        CatalogueEntry entry = FeatureCatalogue.Find(id)
+            ?? throw new InvalidOperationException("feature " + id + " is not in the catalogue");
+        string switchKey = entry.SwitchKey;
+        Add(new FeatureInfo(entry.Id, entry.Name, IsDev: false), () => T7UISettings.IsSwitchOn(switchKey));
     }
 
     private static void Add(FeatureInfo info, Func<bool> isSwitchedOn)

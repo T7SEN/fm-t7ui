@@ -16,11 +16,24 @@ internal static class SafeHook
 
     private static readonly FeatureGuard Guard = new(FeatureGuard.DefaultThreshold);
 
+    // How many Run calls are on the stack. Patch bodies run through Run, so above 0 T7UI code is
+    // taken to be inside a game method. The Jadedness dev proof's frame step uses Run too, which
+    // at worst moves a removal to the next frame step. Main thread only, like every patch.
+    private static int s_gameDepth;
+
     /// <summary>True once the fail-safe has switched the feature off.</summary>
     internal static bool IsDisabled(string feature)
     {
         return Guard.IsDisabled(feature);
     }
+
+    /// <summary>
+    /// True while a feature body runs through <see cref="Run(string, Action)"/>, its catch and
+    /// its report included: T7UI is inside a game method, so a remover the fail-safe calls from
+    /// there must leave binding changes to the next frame step. <see cref="RunTool"/> does not
+    /// count.
+    /// </summary>
+    internal static bool InGameMethod => s_gameDepth > 0;
 
     /// <summary>Switches the feature off without an error (a failed resolve). True when it was on.</summary>
     internal static bool Disable(string feature)
@@ -29,9 +42,10 @@ internal static class SafeHook
     }
 
     /// <summary>
-    /// Runs the body for a feature. Returns true when it completed, false when the feature is
-    /// switched off or the body failed. Callers check their own switch first, so a feature that
-    /// is not on never runs and never fails.
+    /// Runs the body for a feature from a patch body inside a game method. Returns true when it
+    /// completed, false when the feature is switched off or the body failed. Callers check their
+    /// own switch first, so a feature that is not on never runs and never fails. While it runs,
+    /// <see cref="InGameMethod"/> is true.
     /// </summary>
     internal static bool Run(string feature, Action body)
     {
@@ -40,6 +54,7 @@ internal static class SafeHook
             return false;
         }
 
+        s_gameDepth++;
         try
         {
             ThrowIfTesting();
@@ -50,6 +65,10 @@ internal static class SafeHook
         {
             Report(feature, ex);
             return false;
+        }
+        finally
+        {
+            s_gameDepth--;
         }
     }
 
@@ -89,6 +108,7 @@ internal static class SafeHook
             return false;
         }
 
+        s_gameDepth++;
         try
         {
             ThrowIfTesting();
@@ -99,6 +119,10 @@ internal static class SafeHook
         {
             Report(feature, ex);
             return false;
+        }
+        finally
+        {
+            s_gameDepth--;
         }
     }
 

@@ -13,7 +13,7 @@ namespace T7UI;
 /// <summary>
 /// T7UI's one frame hook, injected into the game once at start. Each frame, on the main thread
 /// and each in its own fail-safe: the settings reload (REQ-SET-02), the self-check report
-/// (REQ-HEALTH-01), the badge (REQ-HEALTH-02, REQ-HEALTH-03) and the dev tools.
+/// (REQ-HEALTH-01), the badge (REQ-HEALTH-02, REQ-HEALTH-03), the user features and the dev tools.
 /// </summary>
 internal sealed class PluginBehaviour : MonoBehaviour
 {
@@ -53,6 +53,9 @@ internal sealed class PluginBehaviour : MonoBehaviour
         {
             _ = SafeHook.RunTool(FeatureTable.Badge, badgeTick);
         }
+
+        // The user features: patches on first switch-on, then their frame step (P3).
+        FeatureHost.Tick();
 
         DevTools.Tick();
     }

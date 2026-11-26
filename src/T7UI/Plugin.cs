@@ -11,6 +11,8 @@ using T7UI.Core;
 using T7UI.Core.Health;
 using T7UI.Dev;
 using T7UI.Features;
+using T7UI.Features.StaffCells;
+using T7UI.Features.StaffSearch;
 using T7UI.Health;
 using T7UI.Settings;
 
@@ -73,9 +75,16 @@ public sealed class Plugin : BasePlugin
         SelfCheckWriter.Start(Paths.BepInExRootPath, build);
         StartWatcher();
 
-        // The badge's frame step and the removal the fail-safe runs if the badge itself fails.
+        // The badge's frame step, and the removal the fail-safe runs when the badge or a staff
+        // feature fails.
         PluginBehaviour.UseBadge(BadgeHost.Tick);
         FeatureTable.SetRemover(FeatureTable.Badge, BadgeHost.RemoveAll);
+        FeatureTable.SetRemover(FeatureTable.StaffNumbers, static () => StaffCellEngine.Remove(FeatureTable.StaffNumbers));
+        FeatureTable.SetRemover(FeatureTable.StaffSearch, static () =>
+        {
+            StaffCellEngine.Remove(FeatureTable.StaffSearch);
+            StaffSearchFilters.Remove();
+        });
         _ = AddComponent<PluginBehaviour>();
 
         L.LogInfo($"T7UI {Version} loaded on {build.Product} ({build.Store})");
