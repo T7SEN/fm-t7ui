@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: GPL-3.0-only
+using System.Collections.ObjectModel;
+
+namespace T7UI.Core.Health;
+
+/// <summary>
+/// Every v1 feature with a switch in the Features section of the settings, in this order:
+/// staff-numbers StaffNumbers, staff-search StaffSearch, squad-condition SquadCondition,
+/// jadedness Jadedness, merged-technicals MergedTechnicals, match-tiles MatchTiles,
+/// badge HealthBadge. Every switch defaults to true. A feature joins the feature table only in
+/// the phase that builds it; its switch is in the settings from P2 (decision D-020).
+/// </summary>
+public static class FeatureCatalogue
+{
+    /// <summary>The id of the health badge, the only switchable feature built in P2.</summary>
+    public const string Badge = "badge";
+
+    // Read only, so a caller cannot change the shared list through a cast.
+    private static readonly ReadOnlyCollection<CatalogueEntry> Entries = Array.AsReadOnly(new[]
+    {
+        new CatalogueEntry(
+            "staff-numbers",
+            "Staff numbers",
+            "StaffNumbers",
+            "Staff attributes as numbers (1 to 20) in the staff profile, Training, Coach Assignments and the staff recruitment tables."),
+        new CatalogueEntry(
+            "staff-search",
+            "Staff search numbers",
+            "StaffSearch",
+            "Staff attributes as numbers in staff search, in the result cells and the filters."),
+        new CatalogueEntry(
+            "squad-condition",
+            "Squad condition",
+            "SquadCondition",
+            "Condition and Match Sharpness as coloured %, an injury icon, the Morale icon with the game's wording, and full column headers in the Squad and Tactics tables."),
+        new CatalogueEntry(
+            "jadedness",
+            "Jadedness",
+            "Jadedness",
+            "Jadedness as a number in the squad table."),
+        new CatalogueEntry(
+            "merged-technicals",
+            "Merged technicals",
+            "MergedTechnicals",
+            "Technical and Set Pieces as one alphabetical list for outfield players, in the player profile and the Tactics player panel."),
+        new CatalogueEntry(
+            "match-tiles",
+            "Match tiles",
+            "MatchTiles",
+            "Match screen squad tiles with name, rating, Condition % and mood."),
+        new CatalogueEntry(
+            Badge,
+            "Health badge",
+            "HealthBadge",
+            "The T7UI badge on the main menu and in the game's top bar. Click it to see which features work."),
+    });
+
+    /// <summary>The seven entries in the order above.</summary>
+    public static IReadOnlyList<CatalogueEntry> Switchable => Entries;
+
+    /// <summary>The entry with this id, or null.</summary>
+    public static CatalogueEntry? Find(string id)
+    {
+        for (int i = 0; i < Entries.Count; i++)
+        {
+            if (string.Equals(Entries[i].Id, id, StringComparison.Ordinal))
+            {
+                return Entries[i];
+            }
+        }
+
+        return null;
+    }
+}

@@ -8,55 +8,237 @@ namespace T7UI.Core.Tests;
 public sealed class FeatureGuardTests
 {
     [Fact]
-    [Trait("req", "REQ-CORE-03")]
-    public void NewFeatureIsNotDisabled()
+    [Trait("req", "REQ-CORE-04")]
+    public void DefaultThresholdIsThreeErrors()
     {
-        FeatureGuard guard = new();
-
-        Assert.False(guard.IsDisabled("staff-profile"));
+        Assert.Equal(3, FeatureGuard.DefaultThreshold);
+        Assert.Equal(3, new FeatureGuard().Threshold);
+        Assert.Equal(5, new FeatureGuard(5).Threshold);
     }
 
-    [Fact]
+    [Theory]
     [Trait("req", "REQ-CORE-04")]
-    public void FirstFailureDisablesTheFeatureAndGivesTheDisabledLine()
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void ThresholdBelowOneIsRefused(int threshold)
     {
-        FeatureGuard guard = new();
-
-        string? line = guard.RecordFailure("staff-profile", "InvalidOperationException", "T7UI test throw");
-
-        Assert.True(guard.IsDisabled("staff-profile"));
-        Assert.Equal("T7UI staff-profile disabled: InvalidOperationException: T7UI test throw", line);
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => new FeatureGuard(threshold));
     }
 
     [Fact]
     [Trait("req", "REQ-CORE-03")]
-    public void LaterFailuresOfTheSameFeatureGiveNoLine()
+    public void NewFeatureIsOnWithNoErrors()
     {
         FeatureGuard guard = new();
-        _ = guard.RecordFailure("staff-table", "InvalidOperationException", "first");
 
-        Assert.Null(guard.RecordFailure("staff-table", "NullReferenceException", "second"));
+        Assert.False(guard.IsDisabled("staff-numbers"));
+        Assert.Equal(0, guard.FailureCount("staff-numbers"));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-CORE-03")]
+    public void FirstErrorGivesOnlyTheErrorLine()
+    {
+        FeatureGuard guard = new();
+
+        GuardOutcome outcome = guard.RecordFailure("staff-numbers", "InvalidOperationException", "T7UI test throw");
+
+        Assert.Equal("T7UI staff-numbers error: InvalidOperationException: T7UI test throw", outcome.ErrorLine);
+        Assert.Null(outcome.DisabledLine);
+        Assert.Null(outcome.Reason);
+        Assert.False(outcome.JustDisabled);
+        Assert.False(guard.IsDisabled("staff-numbers"));
+        Assert.Equal(1, guard.FailureCount("staff-numbers"));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-CORE-03")]
+    public void ErrorsBetweenTheFirstAndTheThresholdGiveNothing()
+    {
+        FeatureGuard guard = new(4);
+        _ = guard.RecordFailure("staff-numbers", "InvalidOperationException", "first");
+
+        GuardOutcome second = guard.RecordFailure("staff-numbers", "InvalidOperationException", "second");
+        GuardOutcome third = guard.RecordFailure("staff-numbers", "InvalidOperationException", "third");
+
+        Assert.Equal(default, second);
+        Assert.Equal(default, third);
+        Assert.False(guard.IsDisabled("staff-numbers"));
+        Assert.Equal(3, guard.FailureCount("staff-numbers"));
     }
 
     [Fact]
     [Trait("req", "REQ-CORE-04")]
-    public void FailureOfOneFeatureLeavesTheOthersOn()
+    public void ErrorThatReachesTheThresholdSwitchesTheFeatureOff()
     {
         FeatureGuard guard = new();
-        _ = guard.RecordFailure("staff-table", "InvalidOperationException", "T7UI test throw");
+        _ = guard.RecordFailure("staff-numbers", "InvalidOperationException", "first");
+        _ = guard.RecordFailure("staff-numbers", "InvalidOperationException", "second");
 
-        Assert.False(guard.IsDisabled("staff-profile"));
+        GuardOutcome outcome = guard.RecordFailure("staff-numbers", "NullReferenceException", "third");
+
+        Assert.Null(outcome.ErrorLine);
+        Assert.Equal("T7UI staff-numbers disabled: NullReferenceException: third", outcome.DisabledLine);
+        Assert.Equal("NullReferenceException: third", outcome.Reason);
+        Assert.True(outcome.JustDisabled);
+        Assert.True(guard.IsDisabled("staff-numbers"));
+        Assert.Equal(3, guard.FailureCount("staff-numbers"));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-CORE-04")]
+    public void ThresholdOfOneGivesOnlyTheDisabledLine()
+    {
+        FeatureGuard guard = new(1);
+
+        GuardOutcome outcome = guard.RecordFailure("badge", "InvalidOperationException", "T7UI test throw");
+
+        Assert.Null(outcome.ErrorLine);
+        Assert.Equal("T7UI badge disabled: InvalidOperationException: T7UI test throw", outcome.DisabledLine);
+        Assert.Equal("InvalidOperationException: T7UI test throw", outcome.Reason);
+        Assert.True(guard.IsDisabled("badge"));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-CORE-03")]
+    public void ErrorsAfterTheSwitchOffGiveNothingAndAreNotCounted()
+    {
+        FeatureGuard guard = new(2);
+        _ = guard.RecordFailure("badge", "InvalidOperationException", "first");
+        _ = guard.RecordFailure("badge", "InvalidOperationException", "second");
+
+        GuardOutcome later = guard.RecordFailure("badge", "InvalidOperationException", "third");
+
+        Assert.Equal(default, later);
+        Assert.Equal(2, guard.FailureCount("badge"));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-CORE-04")]
+    public void ErrorsOfOneFeatureLeaveTheOthersOn()
+    {
+        FeatureGuard guard = new(1);
+        _ = guard.RecordFailure("staff-numbers", "InvalidOperationException", "T7UI test throw");
+
+        Assert.False(guard.IsDisabled("staff-search"));
+        Assert.False(guard.IsDisabled("jadedness"));
+        Assert.Equal(0, guard.FailureCount("staff-search"));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-CORE-04")]
+    public void EachFeatureCountsItsOwnErrors()
+    {
+        FeatureGuard guard = new(2);
+        _ = guard.RecordFailure("staff-numbers", "InvalidOperationException", "a");
+
+        GuardOutcome other = guard.RecordFailure("jadedness", "InvalidOperationException", "b");
+
+        Assert.NotNull(other.ErrorLine);
+        Assert.False(guard.IsDisabled("staff-numbers"));
         Assert.False(guard.IsDisabled("jadedness"));
     }
 
     [Fact]
     [Trait("req", "REQ-CORE-03")]
-    public void MultiLineMessageBecomesOneLogLine()
+    public void MultiLineMessageBecomesOneLine()
+    {
+        FeatureGuard guard = new(1);
+
+        GuardOutcome outcome = guard.RecordFailure("dump", "Il2CppException", "first line\r\n  at Some.Frame()\n  at Other.Frame()");
+
+        Assert.Equal("T7UI dump disabled: Il2CppException: first line at Some.Frame() at Other.Frame()", outcome.DisabledLine);
+        Assert.Equal("Il2CppException: first line at Some.Frame() at Other.Frame()", outcome.Reason);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-CORE-03")]
+    public void MultiLineMessageInTheErrorLineBecomesOneLine()
     {
         FeatureGuard guard = new();
 
-        string? line = guard.RecordFailure("dump", "Il2CppException", "first line\r\n  at Some.Frame()\n  at Other.Frame()");
+        GuardOutcome outcome = guard.RecordFailure("dump", "Il2CppException", "first line\n\tat Some.Frame()");
 
-        Assert.Equal("T7UI dump disabled: Il2CppException: first line at Some.Frame() at Other.Frame()", line);
+        Assert.Equal("T7UI dump error: Il2CppException: first line at Some.Frame()", outcome.ErrorLine);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-CORE-03")]
+    public void NullMessageIsAccepted()
+    {
+        FeatureGuard guard = new();
+
+        GuardOutcome outcome = guard.RecordFailure("dump", "Il2CppException", null);
+
+        Assert.NotNull(outcome.ErrorLine);
+        Assert.StartsWith("T7UI dump error: Il2CppException:", outcome.ErrorLine, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-CORE-04")]
+    public void DisableSwitchesTheFeatureOffWithoutAnError()
+    {
+        FeatureGuard guard = new();
+
+        Assert.True(guard.Disable("staff-search"));
+        Assert.True(guard.IsDisabled("staff-search"));
+        Assert.Equal(0, guard.FailureCount("staff-search"));
+        Assert.False(guard.IsDisabled("staff-numbers"));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-CORE-04")]
+    public void DisableOfADisabledFeatureReturnsFalse()
+    {
+        FeatureGuard guard = new(1);
+        _ = guard.RecordFailure("badge", "InvalidOperationException", "x");
+        _ = guard.Disable("staff-search");
+
+        Assert.False(guard.Disable("badge"));
+        Assert.False(guard.Disable("staff-search"));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-CORE-03")]
+    public void ErrorsOfAFeatureSwitchedOffThroughDisableGiveNothing()
+    {
+        FeatureGuard guard = new(1);
+        _ = guard.Disable("staff-search");
+
+        GuardOutcome outcome = guard.RecordFailure("staff-search", "InvalidOperationException", "x");
+
+        Assert.Equal(default, outcome);
+        Assert.Equal(0, guard.FailureCount("staff-search"));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-CORE-04")]
+    public void ErrorsFromManyThreadsSwitchTheFeatureOffExactlyOnce()
+    {
+        FeatureGuard guard = new();
+        int errorLines = 0;
+        int disabledLines = 0;
+
+        _ = Parallel.For(0, 2000, i =>
+        {
+            GuardOutcome outcome = guard.RecordFailure("badge", "InvalidOperationException", "x");
+            if (outcome.ErrorLine is not null)
+            {
+                _ = Interlocked.Increment(ref errorLines);
+            }
+
+            if (outcome.DisabledLine is not null)
+            {
+                _ = Interlocked.Increment(ref disabledLines);
+            }
+
+            _ = guard.IsDisabled(i % 2 == 0 ? "badge" : "jadedness");
+        });
+
+        Assert.Equal(1, errorLines);
+        Assert.Equal(1, disabledLines);
+        Assert.Equal(FeatureGuard.DefaultThreshold, guard.FailureCount("badge"));
+        Assert.True(guard.IsDisabled("badge"));
+        Assert.False(guard.IsDisabled("jadedness"));
     }
 }

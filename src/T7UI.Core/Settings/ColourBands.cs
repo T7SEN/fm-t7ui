@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: GPL-3.0-only
+namespace T7UI.Core.Settings;
+
+/// <summary>
+/// Thresholds going up and one more colour than thresholds. Colours[0] is for values below
+/// Thresholds[0]; Colours[i] for values from Thresholds[i - 1] up to below Thresholds[i]; the
+/// last colour for values at or above the last threshold. For example 6, 11, 16 with grey,
+/// white, green, orange is the KRoll93Style attribute preset.
+/// </summary>
+public sealed record ColourBands(IReadOnlyList<int> Thresholds, IReadOnlyList<RgbaColour> Colours)
+{
+    /// <summary>The colour of the band the value falls in.</summary>
+    public RgbaColour For(int value)
+    {
+        // Runs for every coloured cell: at most ten thresholds, no allocation.
+        int count = Thresholds.Count;
+        for (int i = 0; i < count; i++)
+        {
+            if (value < Thresholds[i])
+            {
+                return Colours[i];
+            }
+        }
+
+        return Colours[count];
+    }
+}
