@@ -50,6 +50,15 @@ internal static class BadgeStyle
         };
     }
 
+    /// <summary>
+    /// A Unity colour as RGBA bytes for the Core colour checks, its alpha multiplied by the
+    /// opacity of the element it is drawn in; each channel clamped to 0 to 255.
+    /// </summary>
+    internal static RgbaColour ToRgbaColour(Color colour, float opacity)
+    {
+        return new RgbaColour(Byte(colour.r), Byte(colour.g), Byte(colour.b), Byte(colour.a * opacity));
+    }
+
     /// <summary>A label in the game's text style with no rich text, so feature names and reasons show as written.</summary>
     internal static Label NewLabel(string text, RgbaColour colour)
     {
@@ -123,6 +132,11 @@ internal static class BadgeStyle
         style.borderTopRightRadius = radius;
         style.borderBottomLeftRadius = radius;
         style.borderBottomRightRadius = radius;
+    }
+
+    private static byte Byte(float channel)
+    {
+        return (byte)Math.Round(Math.Clamp(channel, 0f, 1f) * 255f);
     }
 
     internal static void Border(VisualElement element, float width, RgbaColour colour)

@@ -56,9 +56,36 @@ internal static class HostFinder
             return null;
         }
 
+        if (place == BadgePlace.TopBar)
+        {
+            VisualElement? group = FindTopBarGroup(host);
+            if (group is not null)
+            {
+                insertIndex = 0;
+                return group;
+            }
+        }
+
         int anchorIndex = place == BadgePlace.TopBar ? IndexOfChild(host, BadgeAnchors.TopBarAnchor) : 0;
         insertIndex = BadgeAnchors.InsertIndex(place, anchorIndex);
         return insertIndex < 0 ? null : host;
+    }
+
+    /// <summary>True when the host is the game's own row of top bar buttons, not the fallback row.</summary>
+    internal static bool IsTopBarGroup(VisualElement? host)
+    {
+        return host is not null && string.Equals(host.name, BadgeAnchors.TopBarGroup, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The game's own row of bar buttons inside the top bar row's anchor group, when it is there
+    /// and shown; null when a patch renamed it or the game has not built it yet.
+    /// </summary>
+    internal static VisualElement? FindTopBarGroup(VisualElement row)
+    {
+        VisualElement? anchor = FindChild(row, BadgeAnchors.TopBarAnchor);
+        VisualElement? group = anchor is null ? null : FindChild(anchor, BadgeAnchors.TopBarGroup);
+        return IsShown(group) ? group : null;
     }
 
     /// <summary>True when the element is in a live panel and not hidden by display: none.</summary>

@@ -20,6 +20,7 @@ internal sealed class HealthPanel
     private const float Width = 440f;
     private const float Spacing = 8f;
     private const float BlockPadding = 6f;
+    private const float RowIconGap = 4f;
     private const float MovedEnough = 0.5f;
 
     private readonly Action _onCopy;
@@ -89,10 +90,7 @@ internal sealed class HealthPanel
         _rows.Clear();
         for (int i = 0; i < rows.Count; i++)
         {
-            Label row = BadgeStyle.NewLabel(BadgeGlyphs.ForGameFont(HealthText.Row(rows[i])), BadgePalette.Text);
-            row.style.whiteSpace = WhiteSpace.Normal;
-            row.style.marginBottom = 2f;
-            _rows.Add(row);
+            _rows.Add(NewRow(rows[i]));
         }
 
         _issueText = issueText;
@@ -211,6 +209,29 @@ internal sealed class HealthPanel
     private static bool Near(float a, float b)
     {
         return !float.IsNaN(b) && Math.Abs(a - b) < MovedEnough;
+    }
+
+    // One feature line: the state icon in its state colour, then the text, which wraps beside
+    // the icon (decision D-041). Built when the panel opens or the health changes, never per frame.
+    private static VisualElement NewRow(FeatureRow featureRow)
+    {
+        HealthKind kind = featureRow.Health.Kind;
+        VisualElement line = new();
+        line.style.flexDirection = FlexDirection.Row;
+        line.style.alignItems = Align.FlexStart;
+        line.style.marginBottom = 2f;
+
+        Label icon = BadgeStyle.NewLabel(BadgeGlyphs.ForGameFont(HealthText.KindIcon(kind)), BadgePalette.RowIconColour(kind));
+        icon.style.flexShrink = 0f;
+        icon.style.marginRight = RowIconGap;
+        line.Add(icon);
+
+        Label text = BadgeStyle.NewLabel(BadgeGlyphs.ForGameFont(HealthText.RowText(featureRow)), BadgePalette.Text);
+        text.style.whiteSpace = WhiteSpace.Normal;
+        text.style.flexShrink = 1f;
+        text.style.flexGrow = 1f;
+        line.Add(text);
+        return line;
     }
 
     private VisualElement Build()

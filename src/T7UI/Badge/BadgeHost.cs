@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using T7UI.Core.Badge;
 using T7UI.Core.Health;
+using T7UI.Core.Settings;
 using T7UI.Features;
 using T7UI.Guard;
 using T7UI.Settings;
@@ -20,7 +21,9 @@ namespace T7UI.Badge;
 /// A frame with nothing new costs a switch check, a clock read and a health version read: no
 /// allocation, no tree walk. Hosts are checked every half second; the UI is searched only when
 /// a cached host is gone, at most once a second per place, and only inside that place's layer.
-/// Text and colours change only when the health version changes or a badge is newly attached.
+/// Text and colours change only when the health version changes or a badge is newly attached;
+/// the top bar icon's colour also when the bar's colour behind it changes, read with the host
+/// check (decision D-041).
 /// Every click callback runs in the same tool guard. Main thread only.
 /// </remarks>
 internal static class BadgeHost
@@ -28,6 +31,10 @@ internal static class BadgeHost
     private const double HostCheckSeconds = 0.5;
     private const double SearchSeconds = 1.0;
     private const int NoVersion = int.MinValue;
+
+    // The top bar colour line is logged when the colour is first read and when it changes, at
+    // most this often in a session, so a flickering read cannot fill the log.
+    private const int MaxBackdropLines = 4;
 
     // Made once: a method group makes a new delegate on every use in C# 10.
     private static readonly Action ToggleMainMenu = ToggleMainMenuBody;
@@ -51,6 +58,7 @@ internal static class BadgeHost
     private static bool s_built;
     private static bool s_loggedMainMenu;
     private static bool s_loggedTopBar;
+    private static int s_backdropLines;
 
     /// <summary>Main thread, every frame, inside SafeHook.RunTool(FeatureTable.Badge, ...).</summary>
     internal static void Tick()
@@ -174,6 +182,11 @@ internal static class BadgeHost
     {
         bool attached = Keep(MainMenuBadge, T7UISettings.BadgeOnMainMenu.Value, MainMenuSearch, now);
         attached |= Keep(TopBarBadge, T7UISettings.BadgeInGame.Value, TopBarSearch, now);
+        if (TopBarBadge.IsAttached && TopBarBadge.RefreshBackdrop(out RgbaColour? start, out RgbaColour? end))
+        {
+            LogBackdrop(start, end);
+        }
+
         if (attached)
         {
             // A newly attached badge shows the current state at once.
@@ -206,7 +219,7 @@ internal static class BadgeHost
 
         if (view.IsAttached)
         {
-            return false;
+            return MoveIntoTopBarGroup(view);
         }
 
         // The cached host is gone (another screen, or the game rebuilt it): drop it first.
@@ -232,6 +245,26 @@ internal static class BadgeHost
         s_built = true;
         FeatureTable.MarkOk(FeatureTable.Badge);
         LogFirstShow(view.Place);
+        return true;
+    }
+
+    // A top bar badge placed in the fallback row moves into the game's own row of bar buttons
+    // once that row is there (decision D-041). True when it moved.
+    private static bool MoveIntoTopBarGroup(BadgeView view)
+    {
+        VisualElement? host = view.Host;
+        if (view.Place != BadgePlace.TopBar || host is null || HostFinder.IsTopBarGroup(host))
+        {
+            return false;
+        }
+
+        VisualElement? group = HostFinder.FindTopBarGroup(host);
+        if (group is null)
+        {
+            return false;
+        }
+
+        view.AttachTo(group, 0);
         return true;
     }
 
@@ -326,6 +359,17 @@ internal static class BadgeHost
         s_built = true;
         FillPanel(FeatureTable.Health.Version);
         Panel.Follow(root);
+    }
+
+    private static void LogBackdrop(RgbaColour? start, RgbaColour? end)
+    {
+        if (s_backdropLines >= MaxBackdropLines)
+        {
+            return;
+        }
+
+        s_backdropLines++;
+        Plugin.L.LogInfo(BadgeText.BackdropLine(start, end));
     }
 
     private static void LogFirstShow(BadgePlace place)

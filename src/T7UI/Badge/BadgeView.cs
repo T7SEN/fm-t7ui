@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using T7UI.Core.Badge;
 using T7UI.Core.Health;
+using T7UI.Core.Settings;
 
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -8,14 +9,16 @@ using UnityEngine.UIElements;
 namespace T7UI.Badge;
 
 /// <summary>
-/// One badge (REQ-HEALTH-02, REQ-HEALTH-03, REQ-HEALTH-07): "T7UI", the level icon in the
-/// level colour and the count. It takes the look of the game's own buttons next to it
-/// (decision D-029): in the top bar a bar button like Search, whose text follows the bar's
-/// light or dark club colours; on the main menu a header button like Quit. Only the icon has a
-/// colour of its own. In the top bar it sits in the game's row before the search group; on
-/// the main menu it floats just right of the header row with absolute position, so it takes no
-/// space from the game's buttons (decision D-028). The element is built once and moved to a
-/// new host when the game rebuilds its screen. Main thread only.
+/// One badge (REQ-HEALTH-02, REQ-HEALTH-03, REQ-HEALTH-07): "T7UI", the level icon and the
+/// count. It takes the look of the game's own buttons next to it (decision D-029): in the top
+/// bar a bar button like Search, whose text follows the bar's light or dark club colours; on
+/// the main menu a header button like Quit. Only the icon has a colour of its own, and in the
+/// top bar only where that colour stands out from the bar; otherwise the icon takes the bar's
+/// text colour (decision D-041). In the top bar it goes first in the game's own row of bar
+/// buttons, before Search (D-041); on the main menu it floats just right of the header row
+/// with absolute position, so it takes no space from the game's buttons (decision D-028). The
+/// element is built once and moved to a new host when the game rebuilds its screen. Main
+/// thread only.
 /// </summary>
 internal sealed class BadgeView
 {
@@ -33,6 +36,10 @@ internal sealed class BadgeView
     private VisualElement? _host;
     private float _pulseStart;
     private bool _pulsing;
+    private BadgeLevel? _level;
+    private RgbaColour? _backdropStart;
+    private RgbaColour? _backdropEnd;
+    private bool _backdropRead;
 
     internal BadgeView(BadgePlace place, Action onClick)
     {
@@ -62,6 +69,9 @@ internal sealed class BadgeView
 
     internal bool IsPulsing => _pulsing;
 
+    /// <summary>The element the badge was last attached to; null after a detach.</summary>
+    internal VisualElement? Host => _host;
+
     /// <summary>Builds the pill if needed and inserts it into the host at the index.</summary>
     internal void AttachTo(VisualElement host, int index)
     {
@@ -71,6 +81,10 @@ internal sealed class BadgeView
         int count = children.childCount;
         children.Insert(Math.Clamp(index, 0, count), button);
         _host = host;
+
+        // In the game's own row of bar buttons the spacing is the row's; the fallback row
+        // before the anchor group needs the game's regular gap.
+        button.EnableInClassList(BadgeStyle.GapRightClass, Place == BadgePlace.TopBar && !HostFinder.IsTopBarGroup(host));
     }
 
     /// <summary>Shows a health summary: text and icon colour only, set when the state changed.</summary>
@@ -82,8 +96,40 @@ internal sealed class BadgeView
         }
 
         _icon.text = BadgeGlyphs.ForGameFont(HealthText.Icon(summary.Level));
-        _icon.style.color = BadgeStyle.ToUnityColour(BadgePalette.IconColour(summary.Level));
         _count.text = HealthText.Count(summary);
+        _level = summary.Level;
+        ApplyIconColour();
+    }
+
+    /// <summary>
+    /// Top bar only: reads the bar's colour behind the badge at both ends of the game's gradient
+    /// and colours the icon again when it changed (decision D-041). Called every half second
+    /// while the badge is attached, so a bar coloured after the badge arrived is still seen. True
+    /// when the colour was read for the first time or changed; a colour is null when not readable.
+    /// </summary>
+    internal bool RefreshBackdrop(out RgbaColour? start, out RgbaColour? end)
+    {
+        start = _backdropStart;
+        end = _backdropEnd;
+        VisualElement? host = _host;
+        if (Place != BadgePlace.TopBar || host is null)
+        {
+            return false;
+        }
+
+        BarBackdrop.Read(host, out RgbaColour? nowStart, out RgbaColour? nowEnd);
+        if (_backdropRead && Nullable.Equals(nowStart, _backdropStart) && Nullable.Equals(nowEnd, _backdropEnd))
+        {
+            return false;
+        }
+
+        _backdropRead = true;
+        _backdropStart = nowStart;
+        _backdropEnd = nowEnd;
+        start = nowStart;
+        end = nowEnd;
+        ApplyIconColour();
+        return true;
     }
 
     internal void StartPulse(float now)
@@ -152,7 +198,30 @@ internal sealed class BadgeView
         _count = null;
         _host = null;
         _pulsing = false;
+        _level = null;
+        _backdropStart = null;
+        _backdropEnd = null;
+        _backdropRead = false;
     }
+
+    // The state colour on the main menu, whose button surface every state colour reads on; in
+    // the top bar the state colour only where it stands out from the bar, otherwise no inline
+    // colour, so the icon takes the bar's text colour from its game class.
+    private void ApplyIconColour()
+    {
+        if (_icon is null || _level is not { } level)
+        {
+            return;
+        }
+
+        RgbaColour? colour = Place == BadgePlace.TopBar
+            ? BadgePalette.IconColourOn(level, _backdropStart, _backdropEnd)
+            : BadgePalette.IconColour(level);
+        _icon.style.color = colour is { } shade
+            ? new StyleColor(BadgeStyle.ToUnityColour(shade))
+            : new StyleColor(StyleKeyword.Null);
+    }
+
 
     private void StopPulse(Button button)
     {
@@ -176,7 +245,6 @@ internal sealed class BadgeView
         if (Place == BadgePlace.TopBar)
         {
             button.AddToClassList(BadgeStyle.TopBarButtonClass);
-            button.AddToClassList(BadgeStyle.GapRightClass);
             textClass = BadgeStyle.TopBarTextClass;
         }
         else
@@ -225,7 +293,7 @@ internal sealed class BadgeView
         style.marginLeft = MainMenuGap;
     }
 
-    // The icon's own level colour is set inline in Show and wins over the class colour.
+    // The icon's own level colour, when it has one, is set inline in Show and wins over the class colour.
     private static Label NewPart(string text, string colourClass)
     {
         Label label = BadgeStyle.NewThemedLabel(text, colourClass);
