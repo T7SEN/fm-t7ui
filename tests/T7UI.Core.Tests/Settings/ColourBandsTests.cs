@@ -57,4 +57,22 @@ public sealed class ColourBandsTests
         Assert.Equal(Green, bands.For(0));
         Assert.Equal(Green, bands.For(1000));
     }
+
+    [Theory]
+    [Trait("req", "REQ-COL-03")]
+    [InlineData(int.MinValue, 0)]
+    [InlineData(5, 0)]
+    [InlineData(6, 1)]
+    [InlineData(10, 1)]
+    [InlineData(11, 2)]
+    [InlineData(15, 2)]
+    [InlineData(16, 3)]
+    [InlineData(int.MaxValue, 3)]
+    public void IndexOfIsTheBandForPicksTheColourFrom(int value, int expected)
+    {
+        int index = KRoll93Style.IndexOf(value);
+
+        Assert.Equal(expected, index);
+        Assert.Equal(KRoll93Style.Colours[index], KRoll93Style.For(value));
+    }
 }

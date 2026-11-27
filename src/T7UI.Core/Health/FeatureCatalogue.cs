@@ -37,7 +37,7 @@ public static class FeatureCatalogue
             "jadedness",
             "Jadedness",
             "Jadedness",
-            "Jadedness as a number in the squad table."),
+            "Jadedness as a number in the game's own Fatigue column of the Squad and Tactics tables (in the game's Reports, Injuries and Risk Assessment views, or added through the game's column menu)."),
         new CatalogueEntry(
             "merged-technicals",
             "Merged technicals",

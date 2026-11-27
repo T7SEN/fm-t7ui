@@ -12,16 +12,26 @@ public sealed record ColourBands(IReadOnlyList<int> Thresholds, IReadOnlyList<Rg
     /// <summary>The colour of the band the value falls in.</summary>
     public RgbaColour For(int value)
     {
+        return Colours[IndexOf(value)];
+    }
+
+    /// <summary>
+    /// The index of the band the value falls in, 0 to Thresholds.Count: the index of the first
+    /// threshold the value is below, else Thresholds.Count. A caller that caches one colour per
+    /// band uses it to pick the cached one.
+    /// </summary>
+    public int IndexOf(int value)
+    {
         // Runs for every coloured cell: at most ten thresholds, no allocation.
         int count = Thresholds.Count;
         for (int i = 0; i < count; i++)
         {
             if (value < Thresholds[i])
             {
-                return Colours[i];
+                return i;
             }
         }
 
-        return Colours[count];
+        return count;
     }
 }
