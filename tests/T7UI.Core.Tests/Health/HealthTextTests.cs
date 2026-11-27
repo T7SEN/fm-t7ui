@@ -93,6 +93,18 @@ public sealed class HealthTextTests
 
     [Fact]
     [Trait("req", "REQ-HEALTH-05")]
+    public void RowTextIsTheRowWithoutItsIcon()
+    {
+        FeatureRow ok = new(Badge, new FeatureHealth(HealthKind.Ok, string.Empty));
+        FeatureRow disabled = new(Proof, new FeatureHealth(HealthKind.Disabled, "InvalidOperationException: T7UI test throw"));
+
+        Assert.Equal("Health badge: OK", HealthText.RowText(ok));
+        Assert.Equal("Staff table proof (dev): disabled: InvalidOperationException: T7UI test throw", HealthText.RowText(disabled));
+        Assert.Equal(HealthText.KindIcon(HealthKind.Ok) + " " + HealthText.RowText(ok), HealthText.Row(ok));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-05")]
     public void DisabledRowWithoutAReasonEndsAtTheWord()
     {
         FeatureRow row = new(Badge, new FeatureHealth(HealthKind.Disabled, string.Empty));

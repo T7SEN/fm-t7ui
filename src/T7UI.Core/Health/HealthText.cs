@@ -80,7 +80,17 @@ public static class HealthText
     public static string Row(FeatureRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        return KindIcon(row.Health.Kind) + " " + DisplayName(row.Info) + ": " + KindWord(row.Health.Kind) + ReasonPart(row.Health);
+        return KindIcon(row.Health.Kind) + " " + RowText(row);
+    }
+
+    /// <summary>
+    /// The panel line without its icon, for a panel that draws the icon on its own in the
+    /// state colour: for example "Health badge: OK".
+    /// </summary>
+    public static string RowText(FeatureRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return DisplayName(row.Info) + ": " + KindWord(row.Health.Kind) + ReasonPart(row.Health);
     }
 
     /// <summary>

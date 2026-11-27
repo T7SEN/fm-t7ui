@@ -36,6 +36,12 @@ public static class BadgePalette
     /// <summary>Bad: the game's strong red (--colours-base-red-strong).</summary>
     public static readonly RgbaColour Bad = new(0xFD, 0x53, 0x53, 0xFF);
 
+    /// <summary>
+    /// The least contrast a state colour needs against what is behind the icon: the WCAG 2
+    /// minimum for graphics, 3:1.
+    /// </summary>
+    public const double MinIconContrast = 3.0;
+
     /// <summary>The icon colour for a level. The icon shape carries the state too (REQ-HEALTH-07).</summary>
     public static RgbaColour IconColour(BadgeLevel level)
     {
@@ -44,6 +50,49 @@ public static class BadgePalette
             BadgeLevel.Good => Good,
             BadgeLevel.Warn => Warn,
             _ => Bad,
+        };
+    }
+
+    /// <summary>
+    /// The icon colour for a level on a backdrop: the state colour when it stands out from the
+    /// backdrop by at least <see cref="MinIconContrast"/>, otherwise null, which means the icon
+    /// takes the text colour of the place it sits in, so it never vanishes into a club's colour
+    /// (REQ-HEALTH-07, decision D-041). An unknown backdrop gives null too.
+    /// </summary>
+    public static RgbaColour? IconColourOn(BadgeLevel level, RgbaColour? backdrop)
+    {
+        if (backdrop is not { } behind)
+        {
+            return null;
+        }
+
+        RgbaColour colour = IconColour(level);
+        return Contrast.Ratio(colour, behind) >= MinIconContrast ? colour : null;
+    }
+
+    /// <summary>
+    /// The icon colour for a level on a backdrop that runs between two colours, as the game's
+    /// gradient on the top bar does: the state colour only when it stands out from both ends by
+    /// at least <see cref="MinIconContrast"/>; null otherwise, or when either end is unknown
+    /// (decision D-041).
+    /// </summary>
+    public static RgbaColour? IconColourOn(BadgeLevel level, RgbaColour? start, RgbaColour? end)
+    {
+        RgbaColour? colour = IconColourOn(level, start);
+        return colour is not null && IconColourOn(level, end) is not null ? colour : null;
+    }
+
+    /// <summary>
+    /// The icon colour of a health panel row: green for OK, red for disabled, the soft text
+    /// colour for not checked yet and off (decision D-041). The icon shape carries the state too.
+    /// </summary>
+    public static RgbaColour RowIconColour(HealthKind kind)
+    {
+        return kind switch
+        {
+            HealthKind.Ok => Good,
+            HealthKind.Disabled => Bad,
+            _ => TextSoft,
         };
     }
 }
