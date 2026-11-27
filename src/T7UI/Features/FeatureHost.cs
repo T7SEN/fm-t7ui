@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using HarmonyLib;
 
+using T7UI.Features.SquadCells;
+using T7UI.Features.SquadHeaders;
 using T7UI.Features.StaffCells;
 using T7UI.Features.StaffSearch;
 using T7UI.Guard;
@@ -16,16 +18,25 @@ namespace T7UI.Features;
 /// </summary>
 internal static class FeatureHost
 {
+    private const string SquadTickTool = "squad-cells-tick";
+    private const string HeadersTickTool = "squad-headers-tick";
+
     // Made once: a method group makes a new delegate on every use in C# 10.
     private static readonly Action InstallStep = InstallSwitchedOn;
     private static readonly Action CellsStep = StaffCellEngine.Tick;
     private static readonly Action FiltersStep = StaffSearchFilters.Tick;
+    private static readonly Action SquadStep = SquadCellEngine.Tick;
+    private static readonly Action HeadersStep = FullHeaders.Tick;
 
     private static Harmony? s_harmony;
     private static bool s_cellsTried;
     private static bool s_cellsReady;
     private static bool s_filtersTried;
     private static bool s_filtersReady;
+    private static bool s_squadTried;
+    private static bool s_squadReady;
+    private static bool s_headersTried;
+    private static bool s_headersReady;
 
     /// <summary>Main thread, every frame. Each step runs in its own tool guard.</summary>
     internal static void Tick()
@@ -41,14 +52,69 @@ internal static class FeatureHost
         {
             _ = SafeHook.RunTool("staff-filters-tick", FiltersStep);
         }
+
+        if (s_squadReady && !SafeHook.RunTool(SquadTickTool, SquadStep) && SafeHook.IsDisabled(SquadTickTool))
+        {
+            // The squad frame step stopped for the session: say so on both features (REQ-HEALTH-05).
+            s_squadReady = false;
+            string reason = SquadTickTool + " stopped after repeated errors";
+            FeatureTable.ResolveFailed(FeatureTable.SquadCondition, reason);
+            FeatureTable.ResolveFailed(FeatureTable.Jadedness, reason);
+        }
+
+        if (s_headersReady && !SafeHook.RunTool(HeadersTickTool, HeadersStep) && SafeHook.IsDisabled(HeadersTickTool))
+        {
+            // Full headers are optional (D-045): one warning, the cells go on.
+            s_headersReady = false;
+            Plugin.L.LogWarning($"T7UI {FeatureTable.SquadCondition} full headers stopped: {HeadersTickTool} stopped after repeated errors; the cells go on");
+        }
     }
 
-    // Tried once. A failed install switches both staff features off with its reason, so the
-    // badge, panel and report show why (REQ-CORE-05, REQ-HEALTH-05).
+    // Tried once. A failed install switches its features off with its reason, so the badge,
+    // panel and report show why (REQ-CORE-05, REQ-HEALTH-05). The staff and squad engines are
+    // installed apart, so a failure of one never switches off the other's features.
     private static void InstallSwitchedOn()
     {
         InstallCells();
         InstallFilters();
+        InstallSquad();
+        InstallHeaders();
+    }
+
+    private static void InstallSquad()
+    {
+        if (s_squadTried
+            || !(FeatureTable.IsSwitchedOn(FeatureTable.SquadCondition) || FeatureTable.IsSwitchedOn(FeatureTable.Jadedness)))
+        {
+            return;
+        }
+
+        s_squadTried = true;
+        string? reason = SquadCellEngine.Install(Harmony());
+        s_squadReady = reason is null;
+        if (reason is not null)
+        {
+            FeatureTable.ResolveFailed(FeatureTable.SquadCondition, reason);
+            FeatureTable.ResolveFailed(FeatureTable.Jadedness, reason);
+        }
+    }
+
+    // Full headers are an optional place of squad-condition: a failed install logs one warning
+    // and the cells go on without them. IsOn, as for the filters.
+    private static void InstallHeaders()
+    {
+        if (s_headersTried || !FeatureTable.IsOn(FeatureTable.SquadCondition))
+        {
+            return;
+        }
+
+        s_headersTried = true;
+        string? reason = FullHeaders.Install(Harmony());
+        s_headersReady = reason is null;
+        if (reason is not null)
+        {
+            Plugin.L.LogWarning($"T7UI {FeatureTable.SquadCondition} full headers skipped: {reason}");
+        }
     }
 
     private static void InstallCells()

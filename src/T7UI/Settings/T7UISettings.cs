@@ -40,6 +40,9 @@ internal static class T7UISettings
     /// <summary>The last preset that passed the check.</summary>
     internal static Preset ActivePreset => s_preset;
 
+    /// <summary>Goes up by one after every check of the settings (first bind and every reload), so a feature that caches colours knows to work them out again.</summary>
+    internal static int Version { get; private set; }
+
     /// <summary>
     /// Binds every key. The file gets each missing key with its comment, because the config
     /// still saves on set while this runs; the caller turns that off afterwards.
@@ -114,6 +117,8 @@ internal static class T7UISettings
         {
             pair.Check();
         }
+
+        Version++;
     }
 
     private static string Describe(ValueScale scale)

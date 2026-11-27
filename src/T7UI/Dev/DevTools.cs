@@ -6,9 +6,9 @@ using UnityEngine.InputSystem;
 namespace T7UI.Dev;
 
 /// <summary>
-/// The dev tools' share of each frame: the frame timer, the dump key and the M0 proofs. It does
-/// nothing visible while every Dev switch is off. The settings reload moved to the plugin
-/// behaviour in P2, because it now serves every section.
+/// The dev tools' share of each frame: the frame timer and the dump key. It does nothing visible
+/// while every Dev switch is off. The settings reload moved to the plugin behaviour in P2,
+/// because it now serves every section; the M0 proofs were removed in P3 and P4.
 /// </summary>
 internal static class DevTools
 {
@@ -25,7 +25,6 @@ internal static class DevTools
     {
         _ = SafeHook.RunTool("frame-timer", FrameTimerTick);
         _ = SafeHook.RunTool("dump-key", DumpKeyTick);
-        ProofHost.Tick();
     }
 
     private static void CheckDumpKey()

@@ -9,8 +9,8 @@ namespace T7UI.Features;
 /// <summary>
 /// The features in this build, their switches and their health (coding patterns section 2,
 /// REQ-SET-03, REQ-HEALTH-01). A feature joins the table in the phase that builds it: the
-/// health badge in P2, the staff numbers and staff search numbers in P3, and the M0 jadedness
-/// proof while its Dev switch is on (decision D-021). The table is changed on the main thread
+/// health badge in P2, the staff numbers and staff search numbers in P3, squad condition and
+/// jadedness in P4 (the M0 jadedness proof it replaces is removed). The table is changed on the main thread
 /// only; the health book itself is thread-safe.
 /// </summary>
 internal static class FeatureTable
@@ -24,8 +24,11 @@ internal static class FeatureTable
     /// <summary>Feature 5: staff attributes as numbers in staff search, cells and filters (REQ-STAFF-04, REQ-STAFF-05).</summary>
     internal const string StaffSearch = "staff-search";
 
-    /// <summary>M0 proof C, jadedness log lines (Dev).</summary>
-    internal const string ProofJadedness = "proof-jadedness";
+    /// <summary>Feature 3: Condition and Match Sharpness as coloured %, the injury icon, the Morale word and full headers (REQ-SQUAD-01 to REQ-SQUAD-05).</summary>
+    internal const string SquadCondition = "squad-condition";
+
+    /// <summary>Feature 9: jadedness as a number in the game's Fatigue column (REQ-SQUAD-06).</summary>
+    internal const string Jadedness = "jadedness";
 
     private static readonly List<string> Order = new();
     private static readonly Dictionary<string, Func<bool>> Switches = new(StringComparer.Ordinal);
@@ -41,7 +44,8 @@ internal static class FeatureTable
         Add(new FeatureInfo(Badge, "Health badge", IsDev: false, CountsOnBadge: false), static () => T7UISettings.IsSwitchOn("HealthBadge"));
         AddUserFeature(StaffNumbers);
         AddUserFeature(StaffSearch);
-        Add(new FeatureInfo(ProofJadedness, "Jadedness proof", IsDev: true), static () => DevSettings.ProofJadedness.Value);
+        AddUserFeature(SquadCondition);
+        AddUserFeature(Jadedness);
         ApplySettings();
     }
 

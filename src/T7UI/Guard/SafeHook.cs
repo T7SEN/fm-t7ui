@@ -17,8 +17,8 @@ internal static class SafeHook
     private static readonly FeatureGuard Guard = new(FeatureGuard.DefaultThreshold);
 
     // How many Run calls are on the stack. Patch bodies run through Run, so above 0 T7UI code is
-    // taken to be inside a game method. The Jadedness dev proof's frame step uses Run too, which
-    // at worst moves a removal to the next frame step. Main thread only, like every patch.
+    // taken to be inside a game method; a frame step that used Run would at worst move a removal
+    // to the next frame step. Main thread only, like every patch.
     private static int s_gameDepth;
 
     /// <summary>True once the fail-safe has switched the feature off.</summary>

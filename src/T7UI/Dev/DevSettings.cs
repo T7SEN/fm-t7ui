@@ -1,22 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using BepInEx.Configuration;
 
-using T7UI.Settings;
-
 namespace T7UI.Dev;
 
 /// <summary>
-/// The Dev section of t7sen.fm27.ui.cfg: diagnostics and the jadedness proof from M0. Every switch
-/// is off and the dump key is empty by default, so a normal install gets no key and no proof
-/// (REQ-SET-06). The staff proofs were replaced by the staff features in P3.
+/// The Dev section of t7sen.fm27.ui.cfg: diagnostics only. Every switch is off and the dump key
+/// is empty by default, so a normal install gets no key (REQ-SET-06). The M0 proofs were
+/// replaced by the staff features in P3 and the jadedness feature in P4.
 /// </summary>
 internal static class DevSettings
 {
     private const string Section = "Dev";
 
     internal static ConfigEntry<string> DumpKey { get; private set; } = null!;
-
-    internal static ConfigEntry<bool> ProofJadedness { get; private set; } = null!;
 
     internal static ConfigEntry<bool> ThrowInHook { get; private set; } = null!;
 
@@ -27,15 +23,10 @@ internal static class DevSettings
     /// <summary>True once Bind has run; the guard reads ThrowInHook only after that.</summary>
     internal static bool IsBound { get; private set; }
 
-    /// <summary>Proof C runs only while General.Enabled and its own switch are both on.</summary>
-    internal static bool JadednessOn => T7UISettings.Enabled.Value && ProofJadedness.Value;
-
     internal static void Bind(ConfigFile config)
     {
         DumpKey = config.Bind(Section, "DumpKey", string.Empty,
             "For diagnostics only. The name of a keyboard key (for example F7) that writes the live UI tree to BepInEx\\T7UI\\dumps. Empty means no key.");
-        ProofJadedness = config.Bind(Section, "ProofJadedness", false,
-            "For diagnostics only. M0 proof: log each first-team player's jadedness when the squad screen opens.");
         ThrowInHook = config.Bind(Section, "ThrowInHook", false,
             "For diagnostics only. Makes every guarded hook throw a test error, to check that the fail-safe switches the feature off.");
         FrameTimer = config.Bind(Section, "FrameTimer", false,
