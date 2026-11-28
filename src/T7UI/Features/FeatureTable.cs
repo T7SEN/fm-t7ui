@@ -10,7 +10,7 @@ namespace T7UI.Features;
 /// The features in this build, their switches and their health (coding patterns section 2,
 /// REQ-SET-03, REQ-HEALTH-01). A feature joins the table in the phase that builds it: the
 /// health badge in P2, the staff numbers and staff search numbers in P3, squad condition and
-/// jadedness in P4 (the M0 jadedness proof it replaces is removed). The table is changed on the main thread
+/// jadedness in P4 (the M0 jadedness proof it replaces is removed), merged technicals and match tiles in P5. The table is changed on the main thread
 /// only; the health book itself is thread-safe.
 /// </summary>
 internal static class FeatureTable
@@ -30,6 +30,12 @@ internal static class FeatureTable
     /// <summary>Feature 9: jadedness as a number in the game's Fatigue column (REQ-SQUAD-06).</summary>
     internal const string Jadedness = "jadedness";
 
+    /// <summary>Feature 2: Technical and Set Pieces as one alphabetical list for outfield players (REQ-PLAYER-01 to REQ-PLAYER-03).</summary>
+    internal const string MergedTechnicals = "merged-technicals";
+
+    /// <summary>Feature 4: the live match screen's squad bar, coloured Condition % in place of the condition icon (REQ-MATCH-01).</summary>
+    internal const string MatchTiles = "match-tiles";
+
     private static readonly List<string> Order = new();
     private static readonly Dictionary<string, Func<bool>> Switches = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, Action> Removers = new(StringComparer.Ordinal);
@@ -46,6 +52,8 @@ internal static class FeatureTable
         AddUserFeature(StaffSearch);
         AddUserFeature(SquadCondition);
         AddUserFeature(Jadedness);
+        AddUserFeature(MergedTechnicals);
+        AddUserFeature(MatchTiles);
         ApplySettings();
     }
 

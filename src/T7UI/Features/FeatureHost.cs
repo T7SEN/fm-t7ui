@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using HarmonyLib;
 
+using T7UI.Features.MatchTiles;
+using T7UI.Features.MergedTechnicals;
 using T7UI.Features.SquadCells;
 using T7UI.Features.SquadHeaders;
 using T7UI.Features.StaffCells;
@@ -20,6 +22,8 @@ internal static class FeatureHost
 {
     private const string SquadTickTool = "squad-cells-tick";
     private const string HeadersTickTool = "squad-headers-tick";
+    private const string MergedTickTool = "merged-technicals-tick";
+    private const string MatchTilesTickTool = "match-tiles-tick";
 
     // Made once: a method group makes a new delegate on every use in C# 10.
     private static readonly Action InstallStep = InstallSwitchedOn;
@@ -27,6 +31,8 @@ internal static class FeatureHost
     private static readonly Action FiltersStep = StaffSearchFilters.Tick;
     private static readonly Action SquadStep = SquadCellEngine.Tick;
     private static readonly Action HeadersStep = FullHeaders.Tick;
+    private static readonly Action MergedStep = MergedEngine.Tick;
+    private static readonly Action MatchTilesStep = MatchTileEngine.Tick;
 
     private static Harmony? s_harmony;
     private static bool s_cellsTried;
@@ -37,6 +43,10 @@ internal static class FeatureHost
     private static bool s_squadReady;
     private static bool s_headersTried;
     private static bool s_headersReady;
+    private static bool s_mergedTried;
+    private static bool s_mergedReady;
+    private static bool s_matchTilesTried;
+    private static bool s_matchTilesReady;
 
     /// <summary>Main thread, every frame. Each step runs in its own tool guard.</summary>
     internal static void Tick()
@@ -68,6 +78,20 @@ internal static class FeatureHost
             s_headersReady = false;
             Plugin.L.LogWarning($"T7UI {FeatureTable.SquadCondition} full headers stopped: {HeadersTickTool} stopped after repeated errors; the cells go on");
         }
+
+        if (s_mergedReady && !SafeHook.RunTool(MergedTickTool, MergedStep) && SafeHook.IsDisabled(MergedTickTool))
+        {
+            // The merged-technicals frame step stopped for the session: say so on the feature (REQ-HEALTH-05).
+            s_mergedReady = false;
+            FeatureTable.ResolveFailed(FeatureTable.MergedTechnicals, MergedTickTool + " stopped after repeated errors");
+        }
+
+        if (s_matchTilesReady && !SafeHook.RunTool(MatchTilesTickTool, MatchTilesStep) && SafeHook.IsDisabled(MatchTilesTickTool))
+        {
+            // The match tiles' frame step stopped for the session: say so on the feature (REQ-HEALTH-05).
+            s_matchTilesReady = false;
+            FeatureTable.ResolveFailed(FeatureTable.MatchTiles, MatchTilesTickTool + " stopped after repeated errors");
+        }
     }
 
     // Tried once. A failed install switches its features off with its reason, so the badge,
@@ -79,6 +103,43 @@ internal static class FeatureHost
         InstallFilters();
         InstallSquad();
         InstallHeaders();
+        InstallMerged();
+        InstallMatchTiles();
+    }
+
+    // Merged technicals have their own patches (feature 2); a failed install switches only that feature off.
+    private static void InstallMerged()
+    {
+        if (s_mergedTried || !FeatureTable.IsSwitchedOn(FeatureTable.MergedTechnicals))
+        {
+            return;
+        }
+
+        s_mergedTried = true;
+        string? reason = MergedEngine.Install(Harmony());
+        s_mergedReady = reason is null;
+        if (reason is not null)
+        {
+            FeatureTable.ResolveFailed(FeatureTable.MergedTechnicals, reason);
+        }
+    }
+
+    // The match tiles have their own engine and fail-safe (D-043): a failed install switches only
+    // match-tiles off.
+    private static void InstallMatchTiles()
+    {
+        if (s_matchTilesTried || !FeatureTable.IsSwitchedOn(FeatureTable.MatchTiles))
+        {
+            return;
+        }
+
+        s_matchTilesTried = true;
+        string? reason = MatchTileEngine.Install(Harmony());
+        s_matchTilesReady = reason is null;
+        if (reason is not null)
+        {
+            FeatureTable.ResolveFailed(FeatureTable.MatchTiles, reason);
+        }
     }
 
     private static void InstallSquad()

@@ -11,6 +11,8 @@ using T7UI.Core;
 using T7UI.Core.Health;
 using T7UI.Dev;
 using T7UI.Features;
+using T7UI.Features.MatchTiles;
+using T7UI.Features.MergedTechnicals;
 using T7UI.Features.SquadCells;
 using T7UI.Features.SquadHeaders;
 using T7UI.Features.StaffCells;
@@ -77,8 +79,8 @@ public sealed class Plugin : BasePlugin
         SelfCheckWriter.Start(Paths.BepInExRootPath, build);
         StartWatcher();
 
-        // The badge's frame step, and the removal the fail-safe runs when the badge, a staff
-        // feature or a squad feature fails.
+        // The badge's frame step, and the removal the fail-safe runs when the badge or a user
+        // feature fails.
         PluginBehaviour.UseBadge(BadgeHost.Tick);
         FeatureTable.SetRemover(FeatureTable.Badge, BadgeHost.RemoveAll);
         FeatureTable.SetRemover(FeatureTable.StaffNumbers, static () => StaffCellEngine.Remove(FeatureTable.StaffNumbers));
@@ -93,6 +95,8 @@ public sealed class Plugin : BasePlugin
             FullHeaders.Remove();
         });
         FeatureTable.SetRemover(FeatureTable.Jadedness, static () => SquadCellEngine.Remove(FeatureTable.Jadedness));
+        FeatureTable.SetRemover(FeatureTable.MergedTechnicals, MergedEngine.Remove);
+        FeatureTable.SetRemover(FeatureTable.MatchTiles, MatchTileEngine.Remove);
         _ = AddComponent<PluginBehaviour>();
 
         L.LogInfo($"T7UI {Version} loaded on {build.Product} ({build.Store})");
