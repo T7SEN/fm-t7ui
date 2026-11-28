@@ -21,7 +21,7 @@ Pitch: "Numbers where FM27 shows words, built so a patch never crashes your game
 | 3 | Condition and Match Sharpness as coloured 0–100 %; an injury icon instead of "-1%"; Morale as an icon plus the game's own wording; full column headers (Condition, Match Sharpness, Morale) | Squad and Tactics tables | As described, in both tables |
 | 4 | Match screen squad tiles: name, rating, Condition % (coloured), mood face below, centred | Match screen | As described |
 | 5 | Numbers in staff search | Staff search filters and cells | No staff attribute is shown or chosen as a word anywhere in staff search. The exact elements are confirmed in game |
-| 6 | Colours | All numbers above | The game's own attribute colours by default. Presets: Game, K-roll93-style (16+ orange, 11+ green, 6+ white, below 6 grey) and colour-blind safe. Thresholds and RGBA values in the settings file |
+| 6 | Colours | All numbers above | The game's own attribute colours by default. Presets: Game and K-roll93-style (16+ orange, 11+ green, 6+ white, below 6 grey; D-063). Thresholds and RGBA values in the settings file |
 | 9 | Jadedness as a number | Squad table (an extra column if the table allows it, otherwise inside an existing cell) | Every player shows a jadedness value, coloured by thresholds. The scale and meaning of the raw value are confirmed in M0 |
 | 12 | Switches per feature and per screen | Settings file | Each feature and each screen has its own switch. Saving the file applies the change live |
 | 13 | Fail-safe | Whole mod | A feature that cannot find what it needs, or throws, switches itself off and writes one log line. The game never crashes or freezes because of T7UI |
