@@ -4,6 +4,7 @@ using SI.Core;
 
 using T7UI.Core.MatchTiles;
 using T7UI.Core.Squad;
+using T7UI.Settings;
 
 using UnityEngine.UIElements;
 
@@ -45,7 +46,7 @@ internal static class MatchTileGuard
         }
 
         bool isWhole = Read(call.Value, out long whole, out string valueKind);
-        if (!s_valueLogged)
+        if (!s_valueLogged && T7UISettings.DebugLogOn)
         {
             s_valueLogged = true;
             Plugin.L.LogInfo(MatchTileLines.ValueSent(valueKind));
@@ -69,7 +70,7 @@ internal static class MatchTileGuard
             return;
         }
 
-        if (!OwnBind && !s_bindLogged)
+        if (!OwnBind && !s_bindLogged && T7UISettings.DebugLogOn)
         {
             s_bindLogged = true;
             Plugin.L.LogInfo(MatchTileLines.GameBind());
@@ -247,7 +248,7 @@ internal static class MatchTileGuard
         }
 
         link.UseIcon(current);
-        if (!s_iconFollowedLogged)
+        if (!s_iconFollowedLogged && T7UISettings.DebugLogOn)
         {
             s_iconFollowedLogged = true;
             Plugin.L.LogInfo(MatchTileLines.IconFollowed());
@@ -259,7 +260,7 @@ internal static class MatchTileGuard
     private static void NoteGameLook(MatchTileGameLook reason)
     {
         int index = (int)reason;
-        if (index < 0 || index >= LookLogged.Length || LookLogged[index])
+        if (!T7UISettings.DebugLogOn || index < 0 || index >= LookLogged.Length || LookLogged[index])
         {
             return;
         }

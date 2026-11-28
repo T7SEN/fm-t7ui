@@ -11,6 +11,7 @@ using SI.Translation;
 
 using T7UI.Core.StaffNumbers;
 using T7UI.Core.StaffTable;
+using T7UI.Settings;
 
 using UnityEngine;
 
@@ -75,7 +76,7 @@ internal static class StaffWordSource
             if (!s_readFailLogged)
             {
                 s_readFailLogged = true;
-                Plugin.L.LogWarning(StaffCellLines.Fact("the word collection could not be read: " + ex.GetType().Name + ": " + ex.Message));
+                Plugin.L.LogWarning(StaffCellLines.WordCollectionUnreadable(ex.GetType().Name + ": " + ex.Message));
             }
 
             return false;
@@ -192,7 +193,7 @@ internal static class StaffWordSource
             return true;
         }
 
-        if (!s_missingLogged)
+        if (!s_missingLogged && T7UISettings.DebugLogOn)
         {
             s_missingLogged = true;
             Plugin.L.LogInfo(StaffCellLines.Fact("the word collection " + StaffWordFunctions.CollectionName + " is not loaded yet; cells without a number keep the game's binding"));
@@ -205,7 +206,7 @@ internal static class StaffWordSource
     // A failed lookup or read: the next lookup waits longer, with one line when the wait is longest.
     private static void NoteMiss()
     {
-        if (Lookup.Fail())
+        if (Lookup.Fail() && T7UISettings.DebugLogOn)
         {
             Plugin.L.LogInfo(StaffCellLines.Fact(string.Format(
                 CultureInfo.InvariantCulture,
@@ -220,11 +221,11 @@ internal static class StaffWordSource
         return id.TranslatedString;
     }
 
-    // Once per session, the facts the in-game round confirms: the bands of a few values and the
-    // lowest band's word.
+    // Once per session while DebugLog is on, the facts the in-game round confirms: the bands of a
+    // few values and the lowest band's word.
     private static void LogFactOnce()
     {
-        if (s_factLogged)
+        if (s_factLogged || !T7UISettings.DebugLogOn)
         {
             return;
         }

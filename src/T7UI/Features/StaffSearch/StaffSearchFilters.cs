@@ -2,8 +2,11 @@
 using HarmonyLib;
 
 using T7UI.Core;
+using T7UI.Core.Settings;
 using T7UI.Core.StaffSearch;
+using T7UI.Core.StaffTable;
 using T7UI.Guard;
+using T7UI.Settings;
 
 namespace T7UI.Features.StaffSearch;
 
@@ -13,10 +16,14 @@ namespace T7UI.Features.StaffSearch;
 /// bands; each level in the filter editor's rule rows and Pick Attributes tab, in the selected
 /// value and in the open list, shows the band's 1 to 20 range instead of its word. Display only:
 /// the filter's selection, choices, events and stored value stay the game's (pillar 2). Switch
-/// changes apply live both ways (REQ-SET-02). Main thread only.
+/// and StaffSearch screen switch changes apply live both ways (REQ-SET-02, REQ-SET-04). Main
+/// thread only.
 /// </summary>
 internal static class StaffSearchFilters
 {
+    // The settings version of the last debug counts line.
+    private static int s_countsVersion = int.MinValue;
+
     private const string ApplyTool = "staff-filters-apply";
     private const string RestoreTool = "staff-filters-restore";
     private const string WordsTool = "staff-filters-words";
@@ -55,12 +62,17 @@ internal static class StaffSearchFilters
             s_installed = true;
 
             // Nothing can be tracked before the patches exist, so no walk is needed here.
-            Active = FeatureTable.IsOn(FeatureTable.StaffSearch);
+            Active = IsWanted();
             Plugin.L.LogInfo(StaffFilterLines.Installed());
             return null;
         }
         catch (Exception ex)
         {
+            if (T7UISettings.DebugLogOn)
+            {
+                Plugin.L.LogInfo(DebugLines.InstallDetail(StaffFeatures.SearchId, ex.ToString()));
+            }
+
             return LogText.OneLine(ex.GetType().Name + ": " + ex.Message);
         }
     }
@@ -76,7 +88,8 @@ internal static class StaffSearchFilters
             return;
         }
 
-        bool on = FeatureTable.IsOn(FeatureTable.StaffSearch);
+        LogCountsIfDue();
+        bool on = IsWanted();
         if (on != Active)
         {
             _ = SafeHook.RunTool(on ? ApplyTool : RestoreTool, on ? OnBody : OffBody);
@@ -87,6 +100,28 @@ internal static class StaffSearchFilters
         {
             _ = SafeHook.RunTool(WordsTool, WordsBody);
         }
+    }
+
+    // The feature switch and its one screen; the filters sit in staff search only.
+    private static bool IsWanted()
+    {
+        return FeatureTable.IsOn(FeatureTable.StaffSearch) && T7UISettings.ScreenOn(Screen.StaffSearch);
+    }
+
+    // While DebugLog is on: one snapshot of the counters after each settings check, never per frame.
+    private static void LogCountsIfDue()
+    {
+        if (!T7UISettings.DebugLogOn || s_countsVersion == T7UISettings.Version)
+        {
+            return;
+        }
+
+        s_countsVersion = T7UISettings.Version;
+        Plugin.L.LogInfo(DebugLines.Counts(
+            StaffFeatures.SearchId,
+            ("filters active", Active ? 1 : 0),
+            ("level texts", FilterLevelTexts.Count),
+            ("level words", FilterLevelWords.Loaded ? 1 : 0)));
     }
 
     /// <summary>

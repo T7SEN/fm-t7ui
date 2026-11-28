@@ -3,7 +3,11 @@ using HarmonyLib;
 
 using T7UI.Core;
 using T7UI.Core.MergedTechnicals;
+using T7UI.Core.Settings;
 using T7UI.Guard;
+using T7UI.Settings;
+
+using Screen = T7UI.Core.Settings.Screen;
 
 namespace T7UI.Features.MergedTechnicals;
 
@@ -16,23 +20,34 @@ namespace T7UI.Features.MergedTechnicals;
 /// a row, never writes game data, files or saved views (REQ-CORE-07). The goalkeeper lists and
 /// the recruitment carousel (Set Pieces in another column) stay as the game shows them by
 /// construction. Switching on and off applies live, to lists already on screen too (REQ-SET-02);
-/// switching off or the fail-safe gives the game's two lists back exactly. Main thread only.
+/// switching off or the fail-safe gives the game's two lists back exactly. The screen switches
+/// PlayerProfile and PlayerTooltip apply live too (REQ-SET-04): a screen switched off gives its
+/// pairs back, a screen switched on walks the open screens once. Main thread only.
 /// </summary>
 internal static class MergedEngine
 {
     private const string QueueTool = "merged-technicals-queue";
     private const string WalkTool = "merged-technicals-walk";
     private const string RestoreTool = "merged-technicals-restore";
+    private const string ScreenTool = "merged-technicals-screens";
 
     // Made once: a method group makes a new delegate on every use in C# 10.
     private static readonly Action QueueBody = MergedPairs.ProcessQueue;
     private static readonly Action WalkBody = WalkPanels;
     private static readonly Action SwitchOffBody = static () => RestoreAll(removed: false);
     private static readonly Action RemoveBody = static () => RestoreAll(removed: true);
+    private static readonly Action ScreensBody = ApplyScreens;
+    private static readonly Action ForgetBody = Forget;
 
     private static bool s_walkNeeded;
     private static bool s_removeRequested;
     private static bool s_notFoundLogged;
+
+    // The Screens snapshot last applied, and the change the screen tool works on (the tool takes no state).
+    private static ScreenSwitches s_screens;
+    private static ScreenSwitches s_screensBefore;
+    private static ScreenSwitches s_screensNow;
+    private static int s_countsVersion = int.MinValue;
 
     /// <summary>True once Install succeeded; every patch body returns at once before that.</summary>
     internal static bool IsReady { get; private set; }
@@ -69,6 +84,7 @@ internal static class MergedEngine
 
             Plugin.L.LogInfo(MergedLines.Installed());
             MergedCulture.Start();
+            s_screens = T7UISettings.Screens;
             Applied = FeatureTable.IsOn(FeatureTable.MergedTechnicals);
             s_walkNeeded = Applied;
             IsReady = true;
@@ -76,6 +92,11 @@ internal static class MergedEngine
         }
         catch (Exception ex)
         {
+            if (T7UISettings.DebugLogOn)
+            {
+                Plugin.L.LogInfo(DebugLines.InstallDetail(FeatureTable.MergedTechnicals, ex.ToString()));
+            }
+
             return LogText.OneLine(ex.GetType().Name + ": " + ex.Message);
         }
     }
@@ -84,7 +105,7 @@ internal static class MergedEngine
     /// Main thread, every frame, inside SafeHook.RunTool. Applies a removal the fail-safe asked
     /// for inside a game method, applies switch changes live, finds the lists already on screen
     /// after the install or a switch-on, pairs queued lists and steps every pair. With nothing on
-    /// screen it compares one switch and two counts.
+    /// screen it compares one switch, one screen snapshot and two counts.
     /// </summary>
     internal static void Tick()
     {
@@ -105,18 +126,43 @@ internal static class MergedEngine
             _ = MergedTools.Run(RestoreTool, RemoveBody);
         }
 
+        if (T7UISettings.DebugLogOn && s_countsVersion != T7UISettings.Version)
+        {
+            LogCounts();
+        }
+
         bool on = FeatureTable.IsOn(FeatureTable.MergedTechnicals);
+        ScreenSwitches screens = T7UISettings.Screens;
+        bool screensChanged = screens.ChangedFor(FeatureTable.MergedTechnicals, s_screens);
+        s_screensBefore = s_screens;
+        s_screensNow = screens;
+        s_screens = screens;
         if (on != Applied)
         {
             Applied = on;
-            if (on)
+            if (on && screensChanged && s_screensBefore.AllOffFor(FeatureTable.MergedTechnicals))
+            {
+                // Back on because a screen was switched on: the screen line reports the walk.
+                _ = MergedTools.Run(ScreenTool, ScreensBody);
+            }
+            else if (on)
             {
                 s_walkNeeded = true;
+            }
+            else if (screensChanged && screens.AllOffFor(FeatureTable.MergedTechnicals))
+            {
+                // Off because the last screen was switched off: one line per screen, then the rest is let go.
+                _ = MergedTools.Run(ScreenTool, ScreensBody);
+                _ = MergedTools.Run(RestoreTool, ForgetBody);
             }
             else
             {
                 _ = MergedTools.Run(RestoreTool, SwitchOffBody);
             }
+        }
+        else if (on && screensChanged)
+        {
+            _ = MergedTools.Run(ScreenTool, ScreensBody);
         }
 
         if (!on)
@@ -140,7 +186,7 @@ internal static class MergedEngine
             MergedPairs.StepAll(UnityEngine.Time.realtimeSinceStartup);
         }
 
-        if (!s_notFoundLogged && MergedPairs.NotFound > 0)
+        if (!s_notFoundLogged && MergedPairs.NotFound > 0 && T7UISettings.DebugLogOn)
         {
             s_notFoundLogged = true;
             Plugin.L.LogInfo(MergedLines.NotFound(MergedPairs.NotFound));
@@ -184,6 +230,72 @@ internal static class MergedEngine
     {
         MergedPairs.RestoreAll(out int restored, out int failed);
         Plugin.L.LogInfo(removed ? MergedLines.Removed(restored, failed) : MergedLines.SwitchedOff(restored, failed));
+    }
+
+    // After the last screen went off and its pairs were given back: the queue and what was read
+    // are let go silently, so nothing is left from the screens that are off.
+    private static void Forget()
+    {
+        MergedPairs.RestoreAll(out _, out _);
+    }
+
+    // A live screen change (REQ-SET-04): each screen switched off gives its pairs back with one
+    // line; if any screen was switched on, the open screens are walked once and each such
+    // screen gets one line with the walk's count.
+    private static void ApplyScreens()
+    {
+        IReadOnlyList<Screen> screens = ScreenCatalogue.ScreensFor(FeatureTable.MergedTechnicals);
+        bool walk = false;
+        for (int i = 0; i < screens.Count; i++)
+        {
+            Screen screen = screens[i];
+            if (!s_screensNow.Changed(screen, s_screensBefore))
+            {
+                continue;
+            }
+
+            if (s_screensNow.IsOn(screen))
+            {
+                walk = true;
+                continue;
+            }
+
+            MergedPairs.RestoreScreen(screen, out int restored, out int failed);
+            Plugin.L.LogInfo(MergedLines.ScreenOff(screen, restored, failed));
+        }
+
+        if (!walk)
+        {
+            return;
+        }
+
+        s_walkNeeded = false;
+        int queued = MergedPanels.QueueOpenLists();
+        for (int i = 0; i < screens.Count; i++)
+        {
+            Screen screen = screens[i];
+            if (s_screensNow.Changed(screen, s_screensBefore) && s_screensNow.IsOn(screen))
+            {
+                Plugin.L.LogInfo(MergedLines.ScreenOn(screen, queued, MergedPanels.Failed));
+            }
+        }
+    }
+
+    // General.DebugLog: one snapshot of the counters after each settings check (REQ-SET-05),
+    // and the culture facts if they were made before DebugLog was switched on.
+    private static void LogCounts()
+    {
+        s_countsVersion = T7UISettings.Version;
+        MergedCulture.LogFactsOnce();
+        Plugin.L.LogInfo(DebugLines.Counts(
+            FeatureTable.MergedTechnicals,
+            ("pairs", MergedPairs.Count),
+            ("profile pairs", MergedPairs.CountOn(Screen.PlayerProfile)),
+            ("tooltip pairs", MergedPairs.CountOn(Screen.PlayerTooltip)),
+            ("queued", MergedPairs.QueueCount),
+            ("not found", MergedPairs.NotFound),
+            ("screen skips", MergedPairs.ScreenSkips),
+            ("walk failed", MergedPanels.Failed)));
     }
 
     // The open screens, once: every Technical list on screen is queued and paired in this frame step.

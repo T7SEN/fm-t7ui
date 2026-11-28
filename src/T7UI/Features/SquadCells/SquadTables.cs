@@ -5,6 +5,7 @@ using SI.UI;
 using T7UI.Core;
 using T7UI.Core.Squad;
 using T7UI.Guard;
+using T7UI.Settings;
 
 using UnityEngine.UIElements;
 
@@ -34,6 +35,9 @@ internal static class SquadTables
     private const int MaxPendingCells = 4096;
     private const int PendingFrames = 600;
     private const int MaxLoggedTables = 16;
+
+    // Distinct list paths of ignored tables written to the debug log a session.
+    private const int MaxIgnoredLogged = 32;
     private const int NoOwner = -1;
 
     private static readonly SquadTableKind[] TableKinds = { SquadTableKind.Squad, SquadTableKind.Tactics };
@@ -53,6 +57,7 @@ internal static class SquadTables
     // A candidate column's owning feature as its number, or NoOwner.
     private static readonly Dictionary<string, int> Candidates = new(StringComparer.Ordinal);
     private static readonly HashSet<string> LoggedTables = new(StringComparer.Ordinal);
+    private static readonly HashSet<string> IgnoredLogged = new(StringComparer.Ordinal);
     private static readonly List<IntPtr> Queued = new();
     private static readonly List<SquadCellLink> BindQueue = new();
     private static readonly List<PendingCell> PendingCells = new();
@@ -99,6 +104,9 @@ internal static class SquadTables
 
     /// <summary>True while cells the table made before their content wait for it.</summary>
     internal static bool HasPendingCells => PendingCells.Count > 0;
+
+    /// <summary>How many cells wait for their content.</summary>
+    internal static int PendingCount => PendingCells.Count;
 
     /// <summary>Cells whose game element was not found when the table made them, this session.</summary>
     internal static int Missing { get; private set; }
@@ -356,6 +364,81 @@ internal static class SquadTables
     }
 
     /// <summary>
+    /// A live screen switch: every tracked table of the kind takes the screen's state, so its cell
+    /// gates read it from then on. Frame step only.
+    /// </summary>
+    internal static void SetScreen(SquadTableKind kind, bool on)
+    {
+        foreach (KeyValuePair<IntPtr, SquadTableState> entry in Tables)
+        {
+            if (entry.Value.Kind == kind)
+            {
+                entry.Value.ScreenOn = on;
+            }
+        }
+    }
+
+    /// <summary>Frame step: adds or takes out the feature's texts in the tracked tables of one kind, as their screen asks.</summary>
+    internal static void ApplyKind(SquadTableKind kind, SquadFeature feature)
+    {
+        foreach (KeyValuePair<IntPtr, SquadTableState> entry in Tables)
+        {
+            if (entry.Value.Kind == kind)
+            {
+                WalkGuarded(entry.Value, WalkMode.Apply, feature);
+            }
+        }
+    }
+
+    /// <summary>Forgets waiting binds and cells of a feature in the tables of one kind, for example when its screen is switched off.</summary>
+    internal static void ForgetBinds(SquadTableKind kind, SquadFeature feature)
+    {
+        for (int i = BindQueue.Count - 1; i >= 0; i--)
+        {
+            SquadCellLink link = BindQueue[i];
+            if (link.Feature == feature && Tables.TryGetValue(link.Table, out SquadTableState? state) && state.Kind == kind)
+            {
+                BindQueue.RemoveAt(i);
+            }
+        }
+
+        for (int i = PendingCells.Count - 1; i >= 0; i--)
+        {
+            PendingCell pending = PendingCells[i];
+            if (pending.State.Kind == kind && SquadColumns.FeatureOf(pending.Kind) == feature)
+            {
+                PendingCells.RemoveAt(i);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Takes every text of the feature out of the tracked tables of one kind and forgets it, the
+    /// texts a table walk did not reach included. Frame step only. Returns how many were taken
+    /// out; failed counts the texts whose screen had already gone.
+    /// </summary>
+    internal static int RemoveKind(SquadTableKind kind, SquadFeature feature, ref int failed)
+    {
+        Scratch.Clear();
+        foreach (KeyValuePair<IntPtr, SquadTableState> entry in Tables)
+        {
+            if (entry.Value.Kind == kind)
+            {
+                Scratch.Add(entry.Key);
+            }
+        }
+
+        int removed = 0;
+        foreach (IntPtr table in Scratch)
+        {
+            removed += SquadLinks.RemoveTableFeature(table, feature, ref failed);
+        }
+
+        Scratch.Clear();
+        return removed;
+    }
+
+    /// <summary>
     /// Frame step: cells made before their content get their text once the content is there, and
     /// are bound at once when their row is bound. A cell still empty after about ten seconds is
     /// left as the game shows it and counted for the session's one warning line.
@@ -369,7 +452,7 @@ internal static class SquadTables
             PendingCell pending = PendingCells[i];
             try
             {
-                if (!Tables.ContainsKey(pending.State.Pointer) || !IsApplied(SquadColumns.FeatureOf(pending.Kind)))
+                if (!Tables.ContainsKey(pending.State.Pointer) || !pending.State.ScreenOn || !IsApplied(SquadColumns.FeatureOf(pending.Kind)))
                 {
                     PendingCells.RemoveAt(i);
                     continue;
@@ -403,10 +486,10 @@ internal static class SquadTables
             }
         }
 
-        if (added > 0 && !s_pendingLogged)
+        if (added > 0 && !s_pendingLogged && T7UISettings.DebugLogOn)
         {
             s_pendingLogged = true;
-            Plugin.L.LogInfo($"T7UI squad-cells fact: {added} cells got their content after the table made them; T7UI added their texts at the frame step");
+            Plugin.L.LogInfo(DebugLines.Fact(SquadCellEngine.DebugFeature, $"{added} cells got their content after the table made them; T7UI added their texts at the frame step"));
         }
     }
 
@@ -446,10 +529,10 @@ internal static class SquadTables
             BindQueue.Clear();
         }
 
-        if (bound > 0 && !s_queuedBindLogged)
+        if (bound > 0 && !s_queuedBindLogged && T7UISettings.DebugLogOn)
         {
             s_queuedBindLogged = true;
-            Plugin.L.LogInfo($"T7UI squad-cells fact: {bound} inserted texts sat in rows that were already bound; T7UI bound them at the frame step");
+            Plugin.L.LogInfo(DebugLines.Fact(SquadCellEngine.DebugFeature, $"{bound} inserted texts sat in rows that were already bound; T7UI bound them at the frame step"));
         }
     }
 
@@ -473,6 +556,7 @@ internal static class SquadTables
         SquadTableKind kind = SquadColumns.TableKindOf(listPath);
         if (kind == SquadTableKind.None)
         {
+            LogIgnoredOnce(listPath);
             if (Ignored.Count >= MaxIgnored)
             {
                 Ignored.Clear();
@@ -498,7 +582,10 @@ internal static class SquadTables
         }
 
         string? factory = table.m_loadedFactoryAsset?.name;
-        state = new SquadTableState(table, kind, table.name, listPath, factory);
+        state = new SquadTableState(table, kind, table.name, listPath, factory)
+        {
+            ScreenOn = SquadCellEngine.ScreenApplied(kind),
+        };
         Tables.Add(pointer, state);
         AnySeen = true;
         return state;
@@ -633,7 +720,7 @@ internal static class SquadTables
 
         Visits++;
         SIText? text = SquadTexts.FindText(element);
-        bool applied = IsApplied(SquadColumns.FeatureOf(kind));
+        bool applied = state.ScreenOn && IsApplied(SquadColumns.FeatureOf(kind));
         if (mode == WalkMode.Register)
         {
             if (text is not null && applied && !SquadLinks.Contains(text.Pointer))
@@ -733,7 +820,8 @@ internal static class SquadTables
         return true;
     }
 
-    private static bool IsApplied(SquadFeature feature)
+    /// <summary>True while the feature's changes show: applied by the engine and not switched off by the fail-safe.</summary>
+    internal static bool IsApplied(SquadFeature feature)
     {
         return SquadCellEngine.Switches.IsApplied(feature) && !SafeHook.IsDisabled(SquadFeatures.Id(feature));
     }
@@ -841,6 +929,18 @@ internal static class SquadTables
 
         s_cellsFullLogged = true;
         Plugin.L.LogWarning($"T7UI squad-cells cell limit reached in {LogText.OneLine(state.Name ?? "a table", 60)}: further cells are left as the game shows them until the table is rebuilt");
+    }
+
+    // General.DebugLog: a table the engine leaves alone, once per distinct list path and a few a
+    // session; read here, so a save applies at the next table.
+    private static void LogIgnoredOnce(string? listPath)
+    {
+        if (!T7UISettings.DebugLogOn || IgnoredLogged.Count >= MaxIgnoredLogged || !IgnoredLogged.Add(listPath ?? string.Empty))
+        {
+            return;
+        }
+
+        Plugin.L.LogInfo(DebugLines.TableIgnored(SquadCellEngine.DebugFeature, listPath));
     }
 
     // Tables whose screen closed without a detach event are let go first.

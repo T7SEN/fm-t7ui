@@ -4,6 +4,7 @@ using SI.Core;
 
 using T7UI.Core.StaffNumbers;
 using T7UI.Core.StaffTable;
+using T7UI.Settings;
 
 namespace T7UI.Features.StaffCells;
 
@@ -11,8 +12,9 @@ namespace T7UI.Features.StaffCells;
 /// The value rule at the point the game hands a direct-bound value to a T7UI cell (D-016, rule
 /// A11): a whole number from 1 to 20 stays, any other whole number gets the game's own word for
 /// its band, and a fraction or non-number sends the cell back to the game's word binding at the
-/// next frame, blank until then rather than the raw value. Never changes a binding inside the
-/// game's value callback.
+/// next frame, blank until then rather than the raw value. A shown number takes its preset
+/// colour where one is in use; anything else clears it (REQ-COL-02). Never changes a binding
+/// inside the game's value callback.
 /// </summary>
 internal static class StaffValueGuard
 {
@@ -31,6 +33,9 @@ internal static class StaffValueGuard
     /// <summary>True while cells wait for the frame step.</summary>
     internal static bool HasPending => Pending.Count > 0;
 
+    /// <summary>How many cells wait for the frame step, for the debug counts.</summary>
+    internal static int PendingCount => Pending.Count;
+
     /// <summary>
     /// The guarded body for one value of one T7UI cell. Reads the value first; the element is
     /// only checked again when something is about to be written.
@@ -40,20 +45,47 @@ internal static class StaffValueGuard
         StaffValueKind kind = Read(call.Value, out long signedWhole, out ulong unsignedWhole);
         LogKindOnce(kind);
         StaffValueAction action = StaffValueRule.Decide(kind, signedWhole, unsignedWhole, out int bandInput);
-        switch (action)
+        if (StaffColourRule.TakesBandColour(action))
         {
-            case StaffValueAction.ShowNumber:
-                MarkOkOnce(call.Tag.Feature);
-                return;
-            case StaffValueAction.LeaveAsShown:
-                return;
+            // The first number of a feature marks it OK, so it must come from a real T7UI number
+            // text, not from a book entry whose address another text now uses. Checked only
+            // until the feature is OK, never per value after that.
+            if (!IsOk(call.Tag.Feature))
+            {
+                SIText? shown = call.Target.TryCast<SIText>();
+                if (shown is null || !StaffTexts.IsNumberCell(shown, call.Tag.Shape))
+                {
+                    ForgetStale(call.Target.Pointer, call.Tag);
+                    return;
+                }
+
+                MarkOk(call.Tag.Feature);
+            }
+
+            // Under the Game preset with no override this is two reads and nothing else.
+            if (StaffColours.Active || StaffColourLinks.Count > 0)
+            {
+                StaffColourLinks.Show(call.Target, call.Tag, StaffColourRule.ShownValue(kind, signedWhole, unsignedWhole));
+            }
+
+            return;
+        }
+
+        // A band word, a missing or a pending value shows with the game's own colours.
+        if (StaffColourLinks.Count > 0)
+        {
+            StaffColourLinks.Clear(call.Target.Pointer);
+        }
+
+        if (action == StaffValueAction.LeaveAsShown)
+        {
+            return;
         }
 
         SIText? text = call.Target.TryCast<SIText>();
         if (text is null || !StaffTexts.IsNumberCell(text, call.Tag.Shape))
         {
-            // The pointer now belongs to another text: forget it rather than write to it.
-            _ = call.Tag.IsLoose ? StaffCellEngine.Book.RemoveLoose(call.Target.Pointer) : StaffCellEngine.Book.Remove(call.Target.Pointer);
+            ForgetStale(call.Target.Pointer, call.Tag);
             return;
         }
 
@@ -91,7 +123,7 @@ internal static class StaffValueGuard
         }
 
         Pending.Clear();
-        if (restored > 0 && !s_pendingLogged)
+        if (restored > 0 && !s_pendingLogged && T7UISettings.DebugLogOn)
         {
             s_pendingLogged = true;
             Plugin.L.LogInfo(StaffCellLines.Fact($"{restored} cells went back to the game's word binding: their value was not a whole number or its word could not be read"));
@@ -117,6 +149,16 @@ internal static class StaffValueGuard
         Pending.Clear();
     }
 
+    /// <summary>
+    /// The pointer now belongs to another text: its colour link and its book entry go, and
+    /// nothing is written to it. Style and dictionary work only, safe inside the value callback.
+    /// </summary>
+    internal static void ForgetStale(IntPtr pointer, StaffCellTag tag)
+    {
+        StaffColourLinks.Forget(pointer);
+        _ = tag.IsLoose ? StaffCellEngine.Book.RemoveLoose(pointer) : StaffCellEngine.Book.Remove(pointer);
+    }
+
     private static bool RestoreOne(SIText text, StaffCellTag tag)
     {
         if (!StaffTexts.IsNumberCell(text, tag.Shape))
@@ -130,6 +172,7 @@ internal static class StaffValueGuard
             return false;
         }
 
+        StaffColourLinks.Forget(text.Pointer);
         StaffTexts.Swap(text, word);
         _ = StaffCellEngine.Book.Remove(text.Pointer);
         return true;
@@ -185,30 +228,29 @@ internal static class StaffValueGuard
         }
     }
 
-    // OK means a number really showed: the first value from 1 to 20 a cell of the feature received.
-    private static void MarkOkOnce(StaffFeature feature)
+    private static bool IsOk(StaffFeature feature)
+    {
+        return feature == StaffFeature.Search ? s_searchOk : s_numbersOk;
+    }
+
+    // OK means a number really showed: the first value from 1 to 20 a T7UI number text of the feature received.
+    private static void MarkOk(StaffFeature feature)
     {
         if (feature == StaffFeature.Search)
         {
-            if (!s_searchOk)
-            {
-                s_searchOk = true;
-                FeatureTable.MarkOk(FeatureTable.StaffSearch);
-            }
-
+            s_searchOk = true;
+            FeatureTable.MarkOk(FeatureTable.StaffSearch);
             return;
         }
 
-        if (!s_numbersOk)
-        {
-            s_numbersOk = true;
-            FeatureTable.MarkOk(FeatureTable.StaffNumbers);
-        }
+        s_numbersOk = true;
+        FeatureTable.MarkOk(FeatureTable.StaffNumbers);
     }
 
+    // Only while DebugLog is on, so the first value seen after it is switched on is the one logged.
     private static void LogKindOnce(StaffValueKind kind)
     {
-        if (s_kindLogged)
+        if (s_kindLogged || !T7UISettings.DebugLogOn)
         {
             return;
         }

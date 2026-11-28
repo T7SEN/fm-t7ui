@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using SI.Core;
 
+using T7UI.Core;
 using T7UI.Core.Squad;
+using T7UI.Settings;
 
 namespace T7UI.Features.SquadCells;
 
@@ -232,25 +234,26 @@ internal static class SquadValueGuard
     // The decisive in-game check: the game's bind reaches a text T7UI inserted after the cell was made.
     private static void LogValueOnce(SquadCellLink link, string valueKind)
     {
+        // A research line, so only with General.DebugLog on; read here, so a save applies at the next value.
         int kind = (int)link.Kind;
-        if (ValueLogged[kind])
+        if (ValueLogged[kind] || !T7UISettings.DebugLogOn)
         {
             return;
         }
 
         ValueLogged[kind] = true;
-        Plugin.L.LogInfo($"T7UI {SquadFeatures.Id(link.Feature)} fact: the game sent a value to an inserted {link.Kind} text, first value {valueKind}");
+        Plugin.L.LogInfo(DebugLines.Fact(SquadFeatures.Id(link.Feature), $"the game sent a value to an inserted {link.Kind} text, first value {valueKind}"));
     }
 
     private static void LogBindOnce(SquadCellLink link)
     {
         int kind = (int)link.Kind;
-        if (BindLogged[kind])
+        if (BindLogged[kind] || !T7UISettings.DebugLogOn)
         {
             return;
         }
 
         BindLogged[kind] = true;
-        Plugin.L.LogInfo($"T7UI {SquadFeatures.Id(link.Feature)} fact: the game's own bind reached an inserted {link.Kind} text");
+        Plugin.L.LogInfo(DebugLines.Fact(SquadFeatures.Id(link.Feature), $"the game's own bind reached an inserted {link.Kind} text"));
     }
 }

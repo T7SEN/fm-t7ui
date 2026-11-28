@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using T7UI.Core;
 using T7UI.Core.Health;
 using T7UI.Dev;
 using T7UI.Guard;
@@ -10,8 +11,9 @@ namespace T7UI.Features;
 /// The features in this build, their switches and their health (coding patterns section 2,
 /// REQ-SET-03, REQ-HEALTH-01). A feature joins the table in the phase that builds it: the
 /// health badge in P2, the staff numbers and staff search numbers in P3, squad condition and
-/// jadedness in P4 (the M0 jadedness proof it replaces is removed), merged technicals and match tiles in P5. The table is changed on the main thread
-/// only; the health book itself is thread-safe.
+/// jadedness in P4 (the M0 jadedness proof it replaces is removed), merged technicals and match tiles in P5. From P6 a
+/// feature whose screens are all off counts as switched off. The table is changed on the main
+/// thread only; the health book itself is thread-safe.
 /// </summary>
 internal static class FeatureTable
 {
@@ -58,8 +60,9 @@ internal static class FeatureTable
     }
 
     /// <summary>
-    /// True when the settings switch the feature on: General.Enabled and its own switch. Says
-    /// nothing about the fail-safe; see <see cref="IsOn"/>.
+    /// True when the settings switch the feature on: General.Enabled, its own switch and, for a
+    /// user feature, at least one of its screens (REQ-SET-04). Says nothing about the fail-safe;
+    /// see <see cref="IsOn"/>.
     /// </summary>
     internal static bool IsSwitchedOn(string id)
     {
@@ -77,7 +80,7 @@ internal static class FeatureTable
     {
         foreach (string id in Order)
         {
-            _ = Health.SetSwitch(id, IsSwitchedOn(id));
+            LogHealthIfChanged(id, Health.SetSwitch(id, IsSwitchedOn(id)));
         }
 
         Health.SimulateAllDisabled = DevSettings.SimulateAllDisabled.Value;
@@ -92,7 +95,7 @@ internal static class FeatureTable
     /// <summary>The feature applied successfully: it now shows OK (unless it is disabled or off).</summary>
     internal static void MarkOk(string id)
     {
-        _ = Health.MarkOk(id);
+        LogHealthIfChanged(id, Health.MarkOk(id));
     }
 
     /// <summary>
@@ -104,19 +107,20 @@ internal static class FeatureTable
         // Logged on the first failure even while the feature is switched off, so the reason the
         // panel shows later is always in the log too.
         bool first = SafeHook.Disable(id);
-        _ = Health.Disable(id, reason);
+        bool changed = Health.Disable(id, reason);
         if (first)
         {
             Plugin.L.LogWarning($"T7UI {id} disabled: {reason}");
         }
 
+        LogHealthIfChanged(id, changed);
         RunRemover(id);
     }
 
     /// <summary>Called by the fail-safe after it switched a feature off (REQ-CORE-04).</summary>
     internal static void GuardDisabled(string id, string reason)
     {
-        _ = Health.Disable(id, reason);
+        LogHealthIfChanged(id, Health.Disable(id, reason));
         RunRemover(id);
     }
 
@@ -126,7 +130,11 @@ internal static class FeatureTable
         CatalogueEntry entry = FeatureCatalogue.Find(id)
             ?? throw new InvalidOperationException("feature " + id + " is not in the catalogue");
         string switchKey = entry.SwitchKey;
-        Add(new FeatureInfo(entry.Id, entry.Name, IsDev: false), () => T7UISettings.IsSwitchOn(switchKey));
+        string featureId = entry.Id;
+
+        // A feature whose screens are all off counts as switched off (REQ-SET-04): health shows
+        // "off" and the badge stops counting it. General.Enabled and the Features switch still win.
+        Add(new FeatureInfo(entry.Id, entry.Name, IsDev: false), () => T7UISettings.IsSwitchOn(switchKey) && !T7UISettings.Screens.AllOffFor(featureId));
     }
 
     private static void Add(FeatureInfo info, Func<bool> isSwitchedOn)
@@ -134,6 +142,21 @@ internal static class FeatureTable
         Order.Add(info.Id);
         Switches[info.Id] = isSwitchedOn;
         Health.Register(info, switchedOn: false);
+    }
+
+    // General.DebugLog: one line per real change of a feature's shown health.
+    private static void LogHealthIfChanged(string id, bool changed)
+    {
+        if (!changed || !T7UISettings.DebugLogOn)
+        {
+            return;
+        }
+
+        FeatureHealth? health = Health.Get(id);
+        if (health is not null)
+        {
+            Plugin.L.LogInfo(DebugLines.HealthChanged(id, HealthText.KindWord(health.Kind), health.Reason));
+        }
     }
 
     private static void RunRemover(string id)

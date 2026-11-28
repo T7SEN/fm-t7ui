@@ -35,8 +35,8 @@ internal static class StaffCellPatches
     private const string DetachTool = "staff-cells-detach";
 
     // Made once: a method group makes a new delegate on every use in C# 10.
-    private static readonly Action<SIText> ProfileBind = static text => StaffLooseCells.ApplyProfile(text, StaffCellEngine.Switches.IsApplied(StaffFeature.Numbers), inBind: true);
-    private static readonly Action<SIText> ScoutBind = static text => StaffLooseCells.ApplyScout(text, StaffCellEngine.Switches.IsApplied(StaffFeature.Numbers), inBind: true);
+    private static readonly Action<SIText> ProfileBind = static text => StaffLooseCells.ApplyProfile(text, StaffCellEngine.ProfileOn, inBind: true);
+    private static readonly Action<SIText> ScoutBind = static text => StaffLooseCells.ApplyScout(text, StaffCellEngine.ScoutOn, inBind: true);
     private static readonly Action<ValueCall> ValueBody = StaffValueGuard.OnValue;
     private static readonly Action<CellCall> ClassifyBody = Classify;
     private static readonly Action<CellCall> CellBody = static call => StaffTables.OnCellCreated(call.State!, call.ColumnId, call.Cell, call.Shape);
@@ -129,9 +129,10 @@ internal static class StaffCellPatches
         bool profile;
         try
         {
-            // Off and nothing ever changed: nothing to put back either, so the name is not read.
+            // Off (or both loose-cell screens off) and nothing ever changed: nothing to put back
+            // either, so the name is not read.
             if (!StaffCellEngine.IsReady || __instance is null
-                || (!StaffCellEngine.Switches.IsApplied(StaffFeature.Numbers) && !StaffLooseCells.AnyChanged))
+                || (!StaffCellEngine.ProfileOn && !StaffCellEngine.ScoutOn && !StaffLooseCells.AnyChanged))
             {
                 return;
             }

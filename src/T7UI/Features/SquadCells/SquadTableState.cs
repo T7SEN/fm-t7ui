@@ -3,6 +3,7 @@ using SI.Bindable;
 
 using T7UI.Core;
 using T7UI.Core.Squad;
+using T7UI.Settings;
 
 namespace T7UI.Features.SquadCells;
 
@@ -53,6 +54,13 @@ internal sealed class SquadTableState
 
     /// <summary>True once the "texts added" line for this table was written or is not needed.</summary>
     internal bool Logged { get; set; }
+
+    /// <summary>
+    /// True while the table's screen switch (SquadTable or TacticsTable) is on as the engine last
+    /// applied it (REQ-SET-04). Set when the table is classified and again on a live screen
+    /// switch, so the cell gates read one field and never the settings per cell.
+    /// </summary>
+    internal bool ScreenOn { get; set; }
 
     /// <summary>
     /// What T7UI adds to cells of the column. The cell template's name comes from the column's
@@ -109,12 +117,13 @@ internal sealed class SquadTableState
     // The decisive check that the column's template name is the name the Core table expects.
     private void LogColumnOnce(string columnId, string template, SquadCellKind kind)
     {
-        if (LoggedColumns.Count >= MaxLoggedColumns || !LoggedColumns.Add(Kind.ToString() + "|" + columnId + "|" + template))
+        // A research line, so only with General.DebugLog on; read here, so a save applies at the next column.
+        if (!T7UISettings.DebugLogOn || LoggedColumns.Count >= MaxLoggedColumns || !LoggedColumns.Add(Kind.ToString() + "|" + columnId + "|" + template))
         {
             return;
         }
 
-        Plugin.L.LogInfo($"T7UI squad-cells fact: column {LogText.OneLine(columnId, 60)} of a {Kind} table uses cell {LogText.OneLine(template, 80)}: {kind}");
+        Plugin.L.LogInfo(DebugLines.Fact(SquadCellEngine.DebugFeature, $"column {LogText.OneLine(columnId, 60)} of a {Kind} table uses cell {LogText.OneLine(template, 80)}: {kind}"));
     }
 
     private readonly struct ColumnInfo

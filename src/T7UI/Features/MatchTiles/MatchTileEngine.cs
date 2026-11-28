@@ -3,9 +3,13 @@ using HarmonyLib;
 
 using T7UI.Core;
 using T7UI.Core.MatchTiles;
+using T7UI.Core.Settings;
 using T7UI.Guard;
+using T7UI.Settings;
 
 using UnityEngine.UIElements;
+
+using Screen = T7UI.Core.Settings.Screen;
 
 namespace T7UI.Features.MatchTiles;
 
@@ -18,8 +22,9 @@ namespace T7UI.Features.MatchTiles;
 /// the condition icon binds, and hides the icon with inline styles only; the game binds and
 /// recycles the text with its tile. The in-match
 /// Tactics table stays as the game shows it (D-046). Read-only: the live visual tree only, never
-/// game data, files or saved views (pillar 2). Switch and colour changes apply live with one
-/// bounded walk per change (REQ-SET-02). Its own engine and fail-safe (D-043). Main thread only.
+/// game data, files or saved views (pillar 2). Switch, screen (Screens.MatchScreen, REQ-SET-04)
+/// and colour changes apply live with one bounded walk per change (REQ-SET-02). Its own engine
+/// and fail-safe (D-043). Main thread only.
 /// </summary>
 internal static class MatchTileEngine
 {
@@ -57,6 +62,9 @@ internal static class MatchTileEngine
 
     private static bool s_removeRequested;
     private static int s_frame;
+    private static ScreenSwitches s_screens;
+    private static bool s_screenChange;
+    private static int s_countsVersion = int.MinValue;
     private static MatchTileLink? s_sizeLink;
     private static int s_sizeFrame;
     private static bool s_sizeLogged;
@@ -105,12 +113,18 @@ internal static class MatchTileEngine
                 return LogText.OneLine(reason);
             }
 
+            s_screens = T7UISettings.Screens;
             IsReady = true;
             Plugin.L.LogInfo(MatchTileLines.Installed(MatchTilePatches.PatchedList));
             return null;
         }
         catch (Exception ex)
         {
+            if (T7UISettings.DebugLogOn)
+            {
+                Plugin.L.LogInfo(DebugLines.InstallDetail(FeatureTable.MatchTiles, ex.ToString()));
+            }
+
             return LogText.OneLine(ex.GetType().Name + ": " + ex.Message);
         }
     }
@@ -119,8 +133,8 @@ internal static class MatchTileEngine
     /// Main thread, every frame, inside SafeHook.RunTool. Applies a switch change live (one walk
     /// of the open screens on, every text out off), then, while on, takes out the texts of lists
     /// that left the screen, walks lists that came back, gives waiting tiles their text, binds new
-    /// texts and every half second lets each tile decide again; otherwise it only compares two
-    /// switches and a few counts.
+    /// texts and every half second lets each tile decide again; otherwise it only compares the
+    /// feature and screen switches and a few counts.
     /// </summary>
     internal static void Tick()
     {
@@ -136,7 +150,15 @@ internal static class MatchTileEngine
             MatchTileTools.ReportPending();
         }
 
-        bool on = FeatureTable.IsOn(FeatureTable.MatchTiles);
+        if (T7UISettings.DebugLogOn && s_countsVersion != T7UISettings.Version)
+        {
+            LogCounts();
+        }
+
+        bool on = FeatureTable.IsOn(FeatureTable.MatchTiles) && T7UISettings.ScreenOn(Screen.MatchScreen);
+        ScreenSwitches screens = T7UISettings.Screens;
+        bool screenChanged = screens.Changed(Screen.MatchScreen, s_screens);
+        s_screens = screens;
         if (s_removeRequested)
         {
             s_removeRequested = false;
@@ -148,7 +170,10 @@ internal static class MatchTileEngine
 
         if (on != IsApplied)
         {
+            // The live switch line names the screen when its switch is what changed.
+            s_screenChange = screenChanged;
             _ = MatchTileTools.Run(on ? OnTool : OffTool, on ? OnBody : OffBody);
+            s_screenChange = false;
         }
 
         if (!IsApplied)
@@ -277,7 +302,10 @@ internal static class MatchTileEngine
         }
 
         MatchTilePanels.Release();
-        Plugin.L.LogInfo(MatchTileLines.SwitchedOn(count, MatchTileLists.Visits, MatchTileLists.Added, MatchTileLists.Bound, MatchTileLists.Failed + MatchTilePanels.Failed));
+        int failed = MatchTileLists.Failed + MatchTilePanels.Failed;
+        Plugin.L.LogInfo(s_screenChange
+            ? MatchTileLines.ScreenOn(Screen.MatchScreen, count, MatchTileLists.Visits, MatchTileLists.Added, MatchTileLists.Bound, failed)
+            : MatchTileLines.SwitchedOn(count, MatchTileLists.Visits, MatchTileLists.Added, MatchTileLists.Bound, failed));
         MatchTileLists.ReportLeft();
     }
 
@@ -290,7 +318,9 @@ internal static class MatchTileEngine
         MatchTileLists.ResetCounts();
         MatchTileLists.ReportLeft();
         int removed = MatchTileLists.RemoveAll();
-        Plugin.L.LogInfo(MatchTileLines.SwitchedOff(removed, MatchTileLists.Failed));
+        Plugin.L.LogInfo(s_screenChange
+            ? MatchTileLines.ScreenOff(Screen.MatchScreen, removed, MatchTileLists.Failed)
+            : MatchTileLines.SwitchedOff(removed, MatchTileLists.Failed));
     }
 
     // A settings check: the colours are worked out again; only when a band changed does every
@@ -327,8 +357,26 @@ internal static class MatchTileEngine
             return;
         }
 
+        if (!T7UISettings.DebugLogOn)
+        {
+            return;
+        }
+
         IResolvedStyle tile = link.Row.resolvedStyle;
         IResolvedStyle line = link.Line.resolvedStyle;
         Plugin.L.LogInfo(MatchTileLines.TileSize(tile.width, tile.height, line.width, line.height));
+    }
+
+    // General.DebugLog: one snapshot of the counters after each settings check (REQ-SET-05).
+    private static void LogCounts()
+    {
+        s_countsVersion = T7UISettings.Version;
+        Plugin.L.LogInfo(DebugLines.Counts(
+            FeatureTable.MatchTiles,
+            ("applied", IsApplied ? 1 : 0),
+            ("lists", MatchTileLists.ListCount),
+            ("texts", MatchTileLists.LinkCount),
+            ("book texts", Book.Count),
+            ("failed", MatchTileLists.Failed)));
     }
 }

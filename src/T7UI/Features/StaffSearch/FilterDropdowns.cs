@@ -3,6 +3,7 @@ using SI.Bindable;
 
 using T7UI.Core.StaffSearch;
 using T7UI.Features.StaffCells;
+using T7UI.Settings;
 
 using UnityEngine.UIElements;
 
@@ -213,10 +214,11 @@ internal static class FilterDropdowns
         }
     }
 
-    // Once per selection path, up to a few: a dropdown inside the attribute rule list, matched or not.
+    // While DebugLog is on, once per selection path, up to a few: a dropdown inside the attribute
+    // rule list, matched or not.
     private static void NoteRuleList(SIDropdown dropdown, string? selection, string? listPath, bool matched)
     {
-        if (!FilterLevelGate.IsRuleList(listPath) || !RuleListSelections.Add(selection ?? string.Empty))
+        if (!T7UISettings.DebugLogOn || !FilterLevelGate.IsRuleList(listPath) || !RuleListSelections.Add(selection ?? string.Empty))
         {
             return;
         }

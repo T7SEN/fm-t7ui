@@ -243,8 +243,9 @@ internal static class SquadCellPatches
                 return;
             }
 
+            // The table's screen switch was read once when the table was classified (REQ-SET-04).
             SquadFeature feature = SquadColumns.FeatureOf(kind);
-            if (!SquadCellEngine.Switches.IsApplied(feature))
+            if (!state.ScreenOn || !SquadCellEngine.Switches.IsApplied(feature))
             {
                 return;
             }

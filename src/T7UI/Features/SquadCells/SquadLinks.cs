@@ -105,6 +105,41 @@ internal static class SquadLinks
     }
 
     /// <summary>
+    /// Takes every text of the feature in one table out of its cell and forgets it, for a live
+    /// screen switch-off; the table stays tracked. Frame step only. Returns how many were taken
+    /// out; failed counts the texts whose screen had already gone.
+    /// </summary>
+    internal static int RemoveTableFeature(IntPtr table, SquadFeature feature, ref int failed)
+    {
+        Scratch.Clear();
+        foreach (KeyValuePair<IntPtr, SquadCellLink> entry in Links)
+        {
+            SquadCellLink link = entry.Value;
+            if (link.Table == table && link.Feature == feature)
+            {
+                Scratch.Add(link);
+            }
+        }
+
+        int removed = 0;
+        foreach (SquadCellLink link in Scratch)
+        {
+            Remove(link.Pointer);
+            if (SquadTexts.Remove(link.Text, link.Icon, link.Kind, link.IconHidden))
+            {
+                removed++;
+            }
+            else
+            {
+                failed++;
+            }
+        }
+
+        Scratch.Clear();
+        return removed;
+    }
+
+    /// <summary>
     /// Calls the action for every text that shows a number; used by a live colour change, which
     /// writes styles only. Returns how many calls returned true.
     /// </summary>

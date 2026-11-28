@@ -6,6 +6,7 @@ using T7UI.Core.MergedTechnicals;
 using UnityEngine.UIElements;
 
 using Il2CppList = Il2CppSystem.Collections.IList;
+using Screen = T7UI.Core.Settings.Screen;
 
 namespace T7UI.Features.MergedTechnicals;
 
@@ -20,12 +21,13 @@ internal sealed class MergedPair
     /// <summary>The most rows a merged list may have; the game's two lists hold 10 and 4 on 27.1.1.</summary>
     internal const int MaxRows = 64;
 
-    internal MergedPair(StreamedObjectList technical, StreamedObjectList setPieces, VisualElement container, string place)
+    internal MergedPair(StreamedObjectList technical, StreamedObjectList setPieces, VisualElement container, string place, Screen screen)
     {
         Technical = technical;
         SetPieces = setPieces;
         Container = container;
         Place = place;
+        Screen = screen;
         TechnicalPointer = technical.Pointer;
         SetPiecesPointer = setPieces.Pointer;
     }
@@ -39,6 +41,9 @@ internal sealed class MergedPair
 
     /// <summary>Where the pair sits, for log lines only.</summary>
     internal string Place { get; }
+
+    /// <summary>The screen switch that gates the pair (PlayerProfile or PlayerTooltip), read once from its host when it was accepted.</summary>
+    internal Screen Screen { get; }
 
     internal IntPtr TechnicalPointer { get; }
 

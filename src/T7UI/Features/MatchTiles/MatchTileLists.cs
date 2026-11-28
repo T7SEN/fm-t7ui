@@ -5,6 +5,7 @@ using SI.Bindable;
 
 using T7UI.Core;
 using T7UI.Core.MatchTiles;
+using T7UI.Settings;
 
 using UnityEngine.UIElements;
 
@@ -420,7 +421,7 @@ internal static class MatchTileLists
             BindQueue.Clear();
         }
 
-        if (bound > 0 && !s_boundLogged)
+        if (bound > 0 && !s_boundLogged && T7UISettings.DebugLogOn)
         {
             s_boundLogged = true;
             Plugin.L.LogInfo(MatchTileLines.BoundAtFrameStep(bound));
@@ -459,7 +460,7 @@ internal static class MatchTileLists
             }
         }
 
-        if (late > 0 && !s_lateBindLogged)
+        if (late > 0 && !s_lateBindLogged && T7UISettings.DebugLogOn)
         {
             s_lateBindLogged = true;
             Plugin.L.LogInfo(MatchTileLines.LateBind(late));
@@ -562,7 +563,7 @@ internal static class MatchTileLists
         }
 
         LinkScratch.Clear();
-        if (removed > 0 && !s_rowsLetGoLogged)
+        if (removed > 0 && !s_rowsLetGoLogged && T7UISettings.DebugLogOn)
         {
             s_rowsLetGoLogged = true;
             Plugin.L.LogInfo(MatchTileLines.RowsLetGo(removed));
@@ -639,8 +640,9 @@ internal static class MatchTileLists
 
         for (MatchTileLeft reason = MatchTileLeft.NoContent; reason <= MatchTileLeft.BookFull; reason++)
         {
+            // Taken either way, so a report covers only the tiles since the last one.
             int count = LeftCounts.Take(reason);
-            if (count > 0)
+            if (count > 0 && T7UISettings.DebugLogOn)
             {
                 Plugin.L.LogInfo(MatchTileLines.Left(reason, count));
             }
@@ -753,7 +755,7 @@ internal static class MatchTileLists
 
         string? path = MatchTileIconPath.Read(icon, out string how);
         bool isCondition = MatchTileRules.IsConditionPath(path);
-        if (!s_iconPathLogged)
+        if (!s_iconPathLogged && T7UISettings.DebugLogOn)
         {
             s_iconPathLogged = true;
             Plugin.L.LogInfo(MatchTileLines.IconPath(path, how, isCondition));
@@ -951,7 +953,7 @@ internal static class MatchTileLists
     private static void LogListOnce(MatchListState state)
     {
         int kind = (int)state.Kind;
-        if (kind < 0 || kind >= ListLogged.Length || ListLogged[kind])
+        if (!T7UISettings.DebugLogOn || kind < 0 || kind >= ListLogged.Length || ListLogged[kind])
         {
             return;
         }

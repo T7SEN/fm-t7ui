@@ -4,7 +4,9 @@ using System.Text;
 
 using T7UI.Core;
 using T7UI.Core.Health;
+using T7UI.Core.Settings;
 using T7UI.Features;
+using T7UI.Settings;
 
 namespace T7UI.Health;
 
@@ -12,7 +14,9 @@ namespace T7UI.Health;
 /// Writes BepInEx\T7UI\selfcheck-&lt;build&gt;.txt on the first start on a new game build and
 /// keeps it current while that session runs, with one summary line in LogOutput.log
 /// (REQ-HEALTH-01, decision D-022). A build that already has a report is not written again, so
-/// the file shows the first session on that build.
+/// the file shows the first session on that build. The report also lists the settings in use
+/// (preset, colour overrides, screens off, debug log) and is written again after a settings
+/// check as well as after a health change.
 /// </summary>
 internal static class SelfCheckWriter
 {
@@ -22,6 +26,7 @@ internal static class SelfCheckWriter
     private static string? s_path;
     private static string s_fileName = string.Empty;
     private static int s_writtenVersion = -1;
+    private static int s_writtenSettings = -1;
     private static long s_lastWriteMs;
 
     /// <summary>Main thread, once at start: decides whether this session writes the report.</summary>
@@ -33,8 +38,8 @@ internal static class SelfCheckWriter
     }
 
     /// <summary>
-    /// Main thread, every frame. Costs one comparison while health is unchanged; writes after a
-    /// change, at most every two seconds.
+    /// Main thread, every frame. Costs three integer comparisons while nothing changed; writes
+    /// after a change, at most every two seconds.
     /// </summary>
     internal static void Tick()
     {
@@ -45,7 +50,8 @@ internal static class SelfCheckWriter
         }
 
         int version = FeatureTable.Health.Version;
-        if (version == s_writtenVersion)
+        int settings = T7UISettings.Version;
+        if (version == s_writtenVersion && settings == s_writtenSettings)
         {
             return;
         }
@@ -56,16 +62,21 @@ internal static class SelfCheckWriter
             return;
         }
 
-        Write(path, version, now);
+        Write(path, version, settings, now);
     }
 
-    private static void Write(string path, int version, long now)
+    private static void Write(string path, int version, int settingsVersion, long now)
     {
         IReadOnlyList<FeatureRow> rows = FeatureTable.Health.Rows();
         HealthSummary summary = FeatureTable.Health.Summary();
         BuildId build = Plugin.Build ?? BuildId.Create(null, null);
         string writtenAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-        string text = SelfCheckReport.Text(Plugin.Version, build, Plugin.BepInExVersion, writtenAt, rows, summary);
+        SettingsReport settings = new(
+            T7UISettings.ActivePreset,
+            T7UISettings.OverrideNames(),
+            T7UISettings.Screens,
+            T7UISettings.DebugLogOn);
+        string text = SelfCheckReport.Text(Plugin.Version, build, Plugin.BepInExVersion, writtenAt, rows, summary, settings);
 
         try
         {
@@ -95,6 +106,7 @@ internal static class SelfCheckWriter
 
         bool first = s_writtenVersion < 0;
         s_writtenVersion = version;
+        s_writtenSettings = settingsVersion;
         s_lastWriteMs = now;
         if (first)
         {

@@ -3,9 +3,11 @@ using SI.Bindable;
 using SI.UI;
 
 using T7UI.Core;
+using T7UI.Core.Settings;
 using T7UI.Core.StaffNumbers;
 using T7UI.Core.StaffTable;
 using T7UI.Guard;
+using T7UI.Settings;
 
 using UnityEngine.UIElements;
 
@@ -14,7 +16,8 @@ namespace T7UI.Features.StaffCells;
 /// <summary>
 /// Staff tables (REQ-STAFF-03, REQ-STAFF-04, REQ-STAFF-06): word cells are switched to the number
 /// when the table creates them (proof B), live tables are tracked, not cells, and a switch change
-/// walks only the tracked tables of that feature. A table leaves the tracking when it leaves the
+/// walks only the tracked tables of that feature, a screen switch change only the tables of that
+/// screen (REQ-SET-04). A table leaves the tracking when it leaves the
 /// screen and is checked again if it comes back without a rebuild; any binding change that check
 /// finds is made at the next frame step, never inside the game's attach event. Main thread only.
 /// </summary>
@@ -32,7 +35,12 @@ internal static class StaffTables
     private static readonly List<string> StaffIds = new();
     private static readonly List<IntPtr> Queued = new();
 
+    // Re-attached tables whose number cells are bound again once at the frame step, so their
+    // values arrive again and take the preset colour their links lost when the table detached.
+    private static readonly List<IntPtr> RecolourQueued = new();
+
     private static IntPtr s_firstConfig;
+    private static bool s_tableFailLogged;
     private static bool s_functionLogged;
     private static bool s_sharedLogged;
     private static bool s_otherFunctionLogged;
@@ -56,8 +64,20 @@ internal static class StaffTables
     /// <summary>How many tables are tracked.</summary>
     internal static int Count => Tables.Count;
 
+    /// <summary>Tables a walk could not finish this session; the other tables were still walked.</summary>
+    internal static int FailedTables { get; private set; }
+
     /// <summary>True while re-attached tables wait for the frame step to set their cells.</summary>
     internal static bool HasQueued => Queued.Count > 0;
+
+    /// <summary>True while re-attached tables wait for the frame step to take their preset colours again.</summary>
+    internal static bool HasRecolourQueued => RecolourQueued.Count > 0;
+
+    /// <summary>
+    /// Cells the walks reached per screen, indexed by the screen's value, for the per-screen
+    /// switch lines. The caller clears it before a walk.
+    /// </summary>
+    internal static int[] ScreenCells { get; } = new int[ScreenCatalogue.All.Count];
 
     /// <summary>The shape of a column's word cell, or null for every other column.</summary>
     internal static StaffCellShape? ShapeOf(string? columnId)
@@ -113,7 +133,7 @@ internal static class StaffTables
         }
 
         string? factory = table.m_loadedFactoryAsset?.name;
-        state = new StaffTableState(table, feature, table.name, listPath, factory);
+        state = new StaffTableState(table, feature, StaffScreens.ForTable(listPath, factory), table.name, listPath, factory);
         Tables.Add(pointer, state);
         AnySeen = true;
         return state;
@@ -122,7 +142,7 @@ internal static class StaffTables
     /// <summary>A cell the table just created. Switches a word cell to the number while the feature is on.</summary>
     internal static void OnCellCreated(StaffTableState state, string columnId, VisualElement cell, StaffCellShape shape)
     {
-        bool on = StaffCellEngine.Switches.IsApplied(state.Feature);
+        bool on = StaffCellEngine.IsOnFor(state);
         if (!ApplyCell(state, cell, shape, columnId, on, swap: true, out bool converted))
         {
             // M0 found the text in every created cell; a cell without it keeps the game's word.
@@ -148,6 +168,8 @@ internal static class StaffTables
         {
             _ = StaffCellEngine.Book.DropTable(table);
             _ = Queued.Remove(table);
+            _ = RecolourQueued.Remove(table);
+            StaffColourLinks.ForgetTable(table);
         }
     }
 
@@ -156,6 +178,8 @@ internal static class StaffTables
     /// without a rebuild still has its cells, so it is tracked again and the cells already in the
     /// feature's current state are known to the value guard at once. No binding is changed here:
     /// when any cell needs one, the table waits for <see cref="WalkQueued"/> at the next frame step.
+    /// While staff colours are in use its shown numbers lost their colours when it detached, so
+    /// it also waits for <see cref="RecolourQueuedTables"/>; under Game with no override it does not.
     /// </summary>
     internal static void OnAttached(StreamedTable table)
     {
@@ -172,15 +196,25 @@ internal static class StaffTables
 
         int columnCells = 0;
         int rowCells = 0;
+        bool on = StaffCellEngine.IsOnFor(state);
         s_swapNeeded = false;
-        Walk(state, StaffCellEngine.Switches.IsApplied(state.Feature), swap: false, ref columnCells, ref rowCells);
+        Walk(state, on, swap: false, ref columnCells, ref rowCells);
         if (s_swapNeeded && !Queued.Contains(state.Pointer))
         {
             Queued.Add(state.Pointer);
         }
+
+        if (on && StaffColours.Active && !RecolourQueued.Contains(state.Pointer))
+        {
+            RecolourQueued.Add(state.Pointer);
+        }
     }
 
-    /// <summary>Main thread, from the frame step: sets the cells of the re-attached tables that need it.</summary>
+    /// <summary>
+    /// Main thread, from the frame step: sets the cells of the re-attached tables that need it.
+    /// A table that also waits for its colours is bound again in the same walk, so no cell is
+    /// bound twice.
+    /// </summary>
     internal static void WalkQueued()
     {
         int columnCells = 0;
@@ -194,14 +228,19 @@ internal static class StaffTables
                     continue;
                 }
 
+                StaffColours.RebindWalk = RecolourQueued.Remove(pointer) && StaffColours.Active;
                 try
                 {
-                    Walk(state, StaffCellEngine.Switches.IsApplied(state.Feature), swap: true, ref columnCells, ref rowCells);
+                    Walk(state, StaffCellEngine.IsOnFor(state), swap: true, ref columnCells, ref rowCells);
                 }
                 catch (Exception)
                 {
                     // A table from a closed screen; its cells change at their next build.
                     Failed++;
+                }
+                finally
+                {
+                    StaffColours.RebindWalk = false;
                 }
             }
         }
@@ -211,17 +250,108 @@ internal static class StaffTables
         }
     }
 
-    /// <summary>Sets every staff cell of the feature's tracked tables to the number (on) or the word (off).</summary>
+    /// <summary>
+    /// Main thread, from the frame step, never inside a game callback: binds the shown number
+    /// cells of each re-attached table again once, the walk a move from Game to a colour preset
+    /// makes, so their values arrive and take their colour. Nothing happens once the colours are
+    /// back to the game's own.
+    /// </summary>
+    internal static void RecolourQueuedTables()
+    {
+        int columnCells = 0;
+        int rowCells = 0;
+        try
+        {
+            if (!StaffColours.Active)
+            {
+                return;
+            }
+
+            StaffColours.RebindWalk = true;
+            foreach (IntPtr pointer in RecolourQueued)
+            {
+                if (!Tables.TryGetValue(pointer, out StaffTableState? state) || !StaffCellEngine.IsOnFor(state))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    Walk(state, on: true, swap: true, ref columnCells, ref rowCells);
+                }
+                catch (Exception)
+                {
+                    // A table from a closed screen; its numbers take their colour at their next value.
+                    Failed++;
+                }
+            }
+        }
+        finally
+        {
+            StaffColours.RebindWalk = false;
+            RecolourQueued.Clear();
+        }
+    }
+
+    /// <summary>
+    /// Sets every staff cell of the feature's tracked tables to the number (on, where the table's
+    /// screen is on) or the word (off or screen off). Adds the cells reached to <see cref="ScreenCells"/>.
+    /// </summary>
     internal static void Apply(StaffFeature feature, bool on, ref int columnCells, ref int rowCells)
     {
         // Only tracked tables are walked: a table is dropped when it leaves the screen, and one
         // that comes back without a rebuild is checked again when it attaches.
         foreach (KeyValuePair<IntPtr, StaffTableState> entry in Tables)
         {
-            if (entry.Value.Feature == feature)
+            StaffTableState state = entry.Value;
+            if (state.Feature == feature)
             {
-                Walk(entry.Value, on, swap: true, ref columnCells, ref rowCells);
+                WalkCounted(state, on && T7UISettings.ScreenOn(state.Screen), ref columnCells, ref rowCells);
             }
+        }
+    }
+
+    /// <summary>
+    /// A screen switch change: sets the cells of the feature's tables whose screen differs
+    /// between the two snapshots, to the number when the feature is on and the screen now on,
+    /// else to the word. Adds the cells reached to <see cref="ScreenCells"/>.
+    /// </summary>
+    internal static void ApplyScreens(StaffFeature feature, bool featureOn, ScreenSwitches now, ScreenSwitches before, ref int columnCells, ref int rowCells)
+    {
+        foreach (KeyValuePair<IntPtr, StaffTableState> entry in Tables)
+        {
+            StaffTableState state = entry.Value;
+            if (state.Feature == feature && now.Changed(state.Screen, before))
+            {
+                WalkCounted(state, featureOn && now.IsOn(state.Screen), ref columnCells, ref rowCells);
+            }
+        }
+    }
+
+    // One table's walk, its cells added to its screen's count. A table that throws (one from a
+    // closed screen) is counted and the walk goes on, so one bad table neither leaves the others
+    // unset nor counts against the tool that runs the walk.
+    private static void WalkCounted(StaffTableState state, bool on, ref int columnCells, ref int rowCells)
+    {
+        int before = columnCells + rowCells;
+        try
+        {
+            Walk(state, on, swap: true, ref columnCells, ref rowCells);
+        }
+        catch (Exception ex)
+        {
+            FailedTables++;
+            if (!s_tableFailLogged)
+            {
+                s_tableFailLogged = true;
+                Plugin.L.LogWarning(StaffCellLines.TableWalkFailed(state.FeatureId, state.Name, ex.GetType().Name));
+            }
+        }
+
+        int index = (int)state.Screen;
+        if (index >= 0 && index < ScreenCells.Length)
+        {
+            ScreenCells[index] += columnCells + rowCells - before;
         }
     }
 
@@ -392,6 +522,11 @@ internal static class StaffTables
         if (on)
         {
             _ = book.AddTableCell(state.Pointer, pointer, state.Feature, shape);
+            if (swap)
+            {
+                StaffColours.RebindIfWalking(text);
+            }
+
             return true;
         }
 
@@ -401,6 +536,7 @@ internal static class StaffTables
             return true;
         }
 
+        StaffColourLinks.Forget(pointer);
         BindingMethod<SIText>? word = StaffBindings.WordFor(shape, path);
         if (word is not null)
         {
@@ -463,7 +599,7 @@ internal static class StaffTables
             path = StaffDataTableColumns.TemplateValueParameter;
         }
 
-        if (!s_dataPathLogged)
+        if (!s_dataPathLogged && T7UISettings.DebugLogOn)
         {
             s_dataPathLogged = true;
             Plugin.L.LogInfo(StaffCellLines.Fact(fromTemplate
@@ -483,10 +619,17 @@ internal static class StaffTables
             return;
         }
 
+        // The flags are set whatever DebugLog says: the first cell decides how many arguments
+        // later cells read, so the cost stays as it was.
         if (!s_functionLogged)
         {
             s_functionLogged = true;
             s_firstConfig = read.Config;
+            if (!T7UISettings.DebugLogOn)
+            {
+                return;
+            }
+
             Plugin.L.LogInfo(StaffCellLines.Fact(
                 $"first table word cell: function {read.Guid ?? "(none)"}, "
                 + (read.ArgumentsRead ? $"{read.ArgumentCount} arguments, collection {read.CollectionGuid ?? "not found"}, binding {read.BindingPath ?? "not found"}" : "arguments not readable")));
@@ -496,6 +639,11 @@ internal static class StaffTables
         if (!s_sharedLogged && read.Config != IntPtr.Zero)
         {
             s_sharedLogged = true;
+            if (!T7UISettings.DebugLogOn)
+            {
+                return;
+            }
+
             Plugin.L.LogInfo(StaffCellLines.Fact("two table word cells share one function config object: " + (read.Config == s_firstConfig ? "yes" : "no")));
         }
     }
@@ -515,7 +663,8 @@ internal static class StaffTables
         }
 
         int staffColumns = CollectStaffColumns(state.Table) ? StaffIndexes.Count : 0;
-        Plugin.L.LogInfo(StaffCellLines.AppliedTable(state.FeatureId, state.Name, state.ListPath, state.Factory, staffColumns));
+        string? screenKey = T7UISettings.DebugLogOn ? state.ScreenKey : null;
+        Plugin.L.LogInfo(StaffCellLines.AppliedTable(state.FeatureId, state.Name, state.ListPath, state.Factory, staffColumns, screenKey));
     }
 
     private static void LogFullOnce(StaffTableState state)

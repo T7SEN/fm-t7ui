@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using SI.Translation;
 
 using T7UI.Core.MergedTechnicals;
+using T7UI.Settings;
 
 namespace T7UI.Features.MergedTechnicals;
 
@@ -20,10 +21,15 @@ internal static class MergedCulture
 {
     private static string? s_name;
 
+    // The culture facts are debug lines (REQ-SET-05): made once at install and written then, or
+    // with the first debug counts line when General.DebugLog is switched on later.
+    private static string? s_cultureFact;
+    private static string? s_notMappedFact;
+
     /// <summary>The comparer every order is worked out with.</summary>
     internal static NameComparer Comparer { get; private set; } = new(CultureInfo.InvariantCulture);
 
-    /// <summary>Once at install: picks the culture and logs the facts it was picked from.</summary>
+    /// <summary>Once at install: picks the culture and keeps the facts it was picked from, written while General.DebugLog is on.</summary>
     internal static void Start()
     {
         ReadSafely(out string? language, out string? defaultCulture);
@@ -41,18 +47,34 @@ internal static class MergedCulture
             // Logged as "no"; the order still uses the culture's comparison.
         }
 
-        Plugin.L.LogInfo(MergedLines.Culture(
+        s_cultureFact = MergedLines.Culture(
             choice,
             language,
             defaultCulture,
             CultureInfo.CurrentCulture.Name,
             GlobalisationFacts.SwitchText(AppContext.GetData(GlobalisationFacts.InvariantSwitch)),
             GlobalisationFacts.SwitchText(AppContext.GetData(GlobalisationFacts.UseNlsSwitch)),
-            icu));
-        if (choice.Source == CultureSource.Invariant)
+            icu);
+        s_notMappedFact = choice.Source == CultureSource.Invariant ? MergedLines.NotMapped(language, defaultCulture) : null;
+        LogFactsOnce();
+    }
+
+    /// <summary>Writes the culture facts once, the first time this is called while General.DebugLog is on.</summary>
+    internal static void LogFactsOnce()
+    {
+        if (s_cultureFact is null || !T7UISettings.DebugLogOn)
         {
-            Plugin.L.LogInfo(MergedLines.NotMapped(language, defaultCulture));
+            return;
         }
+
+        Plugin.L.LogInfo(s_cultureFact);
+        if (s_notMappedFact is not null)
+        {
+            Plugin.L.LogInfo(s_notMappedFact);
+        }
+
+        s_cultureFact = null;
+        s_notMappedFact = null;
     }
 
     /// <summary>Reads the game's language again; true when the culture changed (the caller drops remembered orders).</summary>

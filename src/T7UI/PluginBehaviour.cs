@@ -46,6 +46,7 @@ internal sealed class PluginBehaviour : MonoBehaviour
     public void Update()
     {
         _ = SafeHook.RunTool("settings-reload", ReloadTick);
+
         _ = SafeHook.RunTool("self-check", SelfCheckTick);
 
         Action? badgeTick = s_badgeTick;
@@ -70,5 +71,11 @@ internal sealed class PluginBehaviour : MonoBehaviour
         T7UISettings.Validate();
         FeatureTable.ApplySettings();
         Plugin.L.LogInfo(SettingsText.Reloaded);
+
+        // General.DebugLog: what is in use now, once per reload.
+        if (T7UISettings.DebugLogOn)
+        {
+            Plugin.L.LogInfo(T7UISettings.SnapshotLine());
+        }
     }
 }

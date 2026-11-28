@@ -2,6 +2,7 @@
 using T7UI.Core.StaffNumbers;
 using T7UI.Core.StaffSearch;
 using T7UI.Features.StaffCells;
+using T7UI.Settings;
 
 using UnityEngine;
 
@@ -110,7 +111,7 @@ internal static class FilterLevelWords
         if (!s_crossChecked)
         {
             s_crossChecked = true;
-            if (!StaffLevelRanges.MatchesFixedTable(staffBands))
+            if (T7UISettings.DebugLogOn && !StaffLevelRanges.MatchesFixedTable(staffBands))
             {
                 Plugin.L.LogInfo(StaffFilterLines.BandsDiffer(ranges.Describe()));
             }
@@ -137,7 +138,7 @@ internal static class FilterLevelWords
         }
 
         bool loaded = Words.Count > 0;
-        if (loaded && !s_factLogged)
+        if (loaded && !s_factLogged && T7UISettings.DebugLogOn)
         {
             s_factLogged = true;
             Plugin.L.LogInfo(StaffFilterLines.WordsRead(lookupBands.Length, Words.Count, plain.Length > 0 ? plain[0] : null, ranges.Describe()));
@@ -148,7 +149,7 @@ internal static class FilterLevelWords
 
     private static void LogMissingOnce()
     {
-        if (!s_missingLogged)
+        if (!s_missingLogged && T7UISettings.DebugLogOn)
         {
             s_missingLogged = true;
             Plugin.L.LogInfo(StaffFilterLines.WordsMissing());

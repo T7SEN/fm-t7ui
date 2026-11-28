@@ -50,8 +50,10 @@ public sealed class Plugin : BasePlugin
         }
         catch (Exception ex)
         {
-            // A start failure must never reach the loader or the game.
-            L.LogError($"T7UI {Version} failed to start: {ex.Message}");
+            // A start failure must never reach the loader or the game. One line, built here
+            // without T7UI.Core, which may be the part that is missing.
+            string message = ex.Message.Replace('\r', ' ').Replace('\n', ' ');
+            L.LogError($"T7UI {Version} failed to start: {message}");
         }
     }
 

@@ -2,11 +2,13 @@
 using SI.Bindable;
 
 using T7UI.Core.MergedTechnicals;
+using T7UI.Settings;
 
 using UnityEngine.UIElements;
 
 using Il2CppArrayList = Il2CppSystem.Collections.ArrayList;
 using Il2CppList = Il2CppSystem.Collections.IList;
+using Screen = T7UI.Core.Settings.Screen;
 
 namespace T7UI.Features.MergedTechnicals;
 
@@ -17,7 +19,10 @@ namespace T7UI.Features.MergedTechnicals;
 /// lists' binding paths and the sibling structure under one parent (PairRule), never by element
 /// names or words. Every change to the tree or a list runs in the frame step, outside the game's
 /// methods: the patch bodies only note what the game did. A pair whose lists leave the panel is
-/// given back to the game and forgotten at the next frame step. Main thread only.
+/// given back to the game and forgotten at the next frame step. Each pair keeps the screen switch
+/// that gates it (REQ-SET-04), read once from its host when it is accepted; a list whose screen
+/// is off is left as the game shows it and can come back when the screen is switched on. Main
+/// thread only.
 /// </summary>
 internal static class MergedPairs
 {
@@ -44,6 +49,7 @@ internal static class MergedPairs
     private static readonly Dictionary<IntPtr, MergedPair> ByList = new();
     private static readonly List<QueuedList> Queue = new();
     private static readonly string?[] SiblingPaths = new string?[MaxSiblings];
+    private static readonly string?[] HostNames = new string?[MergeHosts.MaxDepth];
     private static readonly MergeOrderCache Orders = new();
     private static readonly OnceKeys Once = new(64);
 
@@ -78,6 +84,24 @@ internal static class MergedPairs
 
     /// <summary>Lists dropped from the queue after the bounded wait, for one fact line.</summary>
     internal static int NotFound { get; private set; }
+
+    /// <summary>Pairs left as the game shows them because their screen was off, counted for the debug counts line.</summary>
+    internal static int ScreenSkips { get; private set; }
+
+    /// <summary>The pairs on screen that the given screen gates (debug counts line; at most 16 pairs).</summary>
+    internal static int CountOn(Screen screen)
+    {
+        int count = 0;
+        for (int i = 0; i < Pairs.Count; i++)
+        {
+            if (Pairs[i].Screen == screen)
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
 
     /// <summary>True when the list belongs to a pair on screen.</summary>
     internal static bool IsTracked(IntPtr pointer)
@@ -150,7 +174,7 @@ internal static class MergedPairs
             return;
         }
 
-        if (!s_firstBindLogged)
+        if (!s_firstBindLogged && T7UISettings.DebugLogOn)
         {
             s_firstBindLogged = true;
             Il2CppList? source = list.SourceData;
@@ -285,6 +309,36 @@ internal static class MergedPairs
         s_pair = null;
     }
 
+    /// <summary>
+    /// A screen switched off live while the feature stays on (REQ-SET-04): gives that screen's
+    /// pairs back to the game and forgets them, as a failed step does. Their lists come back
+    /// through the queue when the screen is on again. Never throws.
+    /// </summary>
+    internal static void RestoreScreen(Screen screen, out int restored, out int failed)
+    {
+        restored = 0;
+        failed = 0;
+        for (int i = Pairs.Count - 1; i >= 0; i--)
+        {
+            MergedPair pair = Pairs[i];
+            if (pair.Screen != screen)
+            {
+                continue;
+            }
+
+            if (Restore(pair))
+            {
+                restored++;
+            }
+            else
+            {
+                failed++;
+            }
+
+            ForgetAt(i);
+        }
+    }
+
     /// <summary>Gives every pair back to the game and forgets everything held (switch-off, fail-safe, removal). Never throws.</summary>
     internal static void RestoreAll(out int restored, out int failed)
     {
@@ -414,6 +468,16 @@ internal static class MergedPairs
             return Discovery.Skip;
         }
 
+        // The host is read here, after the waits, so a pair still waiting for its items does not
+        // walk its ancestors every frame. A screen that is off skips without ignoring, so the
+        // lists come back when it is switched on.
+        Screen screen = HostScreen(technical);
+        if (!T7UISettings.ScreenOn(screen))
+        {
+            ScreenSkips++;
+            return Discovery.Skip;
+        }
+
         if (Pairs.Count >= MaxPairs)
         {
             DropDetached();
@@ -429,7 +493,7 @@ internal static class MergedPairs
             }
         }
 
-        MergedPair pair = new(technical, setPieces, setPiecesContainer, place)
+        MergedPair pair = new(technical, setPieces, setPiecesContainer, place, screen)
         {
             TechnicalItems = technicalItems,
             SetPiecesItems = setPiecesItems,
@@ -442,6 +506,31 @@ internal static class MergedPairs
         ByList[pair.TechnicalPointer] = pair;
         ByList[pair.SetPiecesPointer] = pair;
         return Discovery.Done;
+    }
+
+    // One bounded walk up the list's ancestors collects their names, nearest first, and
+    // MergeHosts.ScreenOf decides, so the tested rule is the one the plugin runs: under the game's
+    // floating element is the hover tooltip, anywhere else the profile. The buffer is made once
+    // and emptied after each use, so no name outlives the walk. Once per accepted or skipped
+    // pair, never per row.
+    private static Screen HostScreen(VisualElement start)
+    {
+        VisualElement? element = start;
+        int count = 0;
+        try
+        {
+            while (element is not null && count < HostNames.Length)
+            {
+                HostNames[count++] = element.name;
+                element = element.hierarchy.parent;
+            }
+
+            return MergeHosts.ScreenOf(HostNames);
+        }
+        finally
+        {
+            Array.Clear(HostNames, 0, count);
+        }
     }
 
     // The binding path of the one list directly inside the element, or null for none or several.
@@ -728,7 +817,7 @@ internal static class MergedPairs
         pair.SetMergedSource(after is null || SamePointer(after, pair.TechnicalItems) ? null : after);
         pair.TechnicalMark.Take(pair.TechnicalItems);
         pair.SetPiecesMark.Take(pair.SetPiecesItems);
-        if (!s_firstMergeLogged)
+        if (!s_firstMergeLogged && T7UISettings.DebugLogOn)
         {
             // Logged at the first merge, shown or not, so the in-game round has the runtime types.
             s_firstMergeLogged = true;
@@ -814,7 +903,7 @@ internal static class MergedPairs
             return;
         }
 
-        if (Once.First("changed " + pair.Place))
+        if (T7UISettings.DebugLogOn && Once.First("changed " + pair.Place))
         {
             Plugin.L.LogInfo(MergedLines.Changed(pair.Place));
         }

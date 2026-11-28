@@ -4,9 +4,13 @@ using HarmonyLib;
 using SI.Bindable;
 
 using T7UI.Core;
+using T7UI.Core.Settings;
 using T7UI.Core.Squad;
 using T7UI.Core.StaffTable;
 using T7UI.Guard;
+using T7UI.Settings;
+
+using Screen = T7UI.Core.Settings.Screen;
 
 namespace T7UI.Features.SquadCells;
 
@@ -19,10 +23,14 @@ namespace T7UI.Features.SquadCells;
 /// morale word next to the icon-only Morale column's icon. The game binds and recycles these
 /// texts with the row; a guard on the game's value callback decides number or icon. T7UI never
 /// adds a column or changes a table view. Switch and colour changes apply live with one bounded
-/// walk per change (REQ-SET-02). Main thread only.
+/// walk per change (REQ-SET-02). The SquadTable and TacticsTable screen switches gate both
+/// features per table kind and apply live too (REQ-SET-04). Main thread only.
 /// </summary>
 internal static class SquadCellEngine
 {
+    /// <summary>The feature name of the engine's General.DebugLog lines.</summary>
+    internal const string DebugFeature = "squad-cells";
+
     // Live tables and texts per table the book holds at once.
     private const int MaxTables = 32;
     private const int MaxTextsPerTable = 4096;
@@ -34,6 +42,7 @@ internal static class SquadCellEngine
     private const string ColoursTool = "squad-cells-colours";
     private const string AttachWalkTool = "squad-cells-attach-walk";
     private const string PanelWalkTool = "squad-cells-panel-walk";
+    private const string ScreensTool = "squad-cells-screens";
 
     // Made once: a method group makes a new delegate on every use in C# 10.
     private static readonly Action ConditionOnBody = static () => ApplyFeature(SquadFeature.Condition, on: true);
@@ -45,6 +54,7 @@ internal static class SquadCellEngine
     private static readonly Action ColoursBody = RefreshColours;
     private static readonly Action AttachWalkBody = WalkQueued;
     private static readonly Action PanelWalkBody = WalkPanels;
+    private static readonly Action ScreensBody = ApplyScreens;
     private static readonly Func<SquadCellLink, bool> RecolourBody = SquadValueGuard.Recolour;
 
     private static bool s_missingLogged;
@@ -54,6 +64,16 @@ internal static class SquadCellEngine
     // a feature turns on while no squad table was seen, a table already on screen made no cells.
     private static bool s_panelWalkNeeded;
 
+    // The screen switches as last applied, and for the screens step the snapshot before them and
+    // which features the same frame step already walked through their own switch change.
+    private static ScreenSwitches s_screens;
+    private static ScreenSwitches s_screensBefore;
+    private static bool s_conditionSwitched;
+    private static bool s_jadednessSwitched;
+
+    // The settings version of the last debug counts line.
+    private static int s_countsVersion = int.MinValue;
+
     /// <summary>True once Install succeeded; every patch body returns at once before that.</summary>
     internal static bool IsReady { get; private set; }
 
@@ -62,6 +82,15 @@ internal static class SquadCellEngine
 
     /// <summary>The state each feature was last applied in.</summary>
     internal static SquadSwitches Switches { get; private set; } = new(conditionOn: false, jadednessOn: false);
+
+    /// <summary>
+    /// True when the table kind's screen switch is on as the engine last applied it (REQ-SET-04);
+    /// read once when a table is classified, never per cell.
+    /// </summary>
+    internal static bool ScreenApplied(SquadTableKind kind)
+    {
+        return SquadTableScreens.IsOn(kind, s_screens);
+    }
 
     /// <summary>The value callback calls counted since the last read, then starts again from 0 (Dev.FrameTimer).</summary>
     internal static int TakeValueCalls()
@@ -87,7 +116,8 @@ internal static class SquadCellEngine
             string? moraleReason = CheckMoraleWord();
             SquadTexts.MoraleWordOn = moraleReason is null;
 
-            // The bindings and colours first: a patch must never meet them missing.
+            // The bindings, colours and screens first: a patch must never meet them missing.
+            s_screens = T7UISettings.Screens;
             SquadTexts.Prepare();
             _ = SquadColours.Refresh();
             string? reason = SquadCellPatches.Install(harmony);
@@ -109,6 +139,11 @@ internal static class SquadCellEngine
         }
         catch (Exception ex)
         {
+            if (T7UISettings.DebugLogOn)
+            {
+                Plugin.L.LogInfo(DebugLines.InstallDetail(DebugFeature, ex.ToString()));
+            }
+
             return LogText.OneLine(ex.GetType().Name + ": " + ex.Message);
         }
     }
@@ -143,8 +178,25 @@ internal static class SquadCellEngine
             _ = SquadTools.Run(PendingTool, PendingBody);
         }
 
-        Update(SquadFeature.Condition);
-        Update(SquadFeature.Jadedness);
+        // A screen change first marks the tables of its kind, so a feature switched in the same
+        // settings check walks with the new screens; the screens step then walks only the features
+        // whose own switch did not change.
+        ScreenSwitches screens = T7UISettings.Screens;
+        bool screensChanged = screens != s_screens;
+        if (screensChanged)
+        {
+            s_screensBefore = s_screens;
+            s_screens = screens;
+            MarkScreens();
+        }
+
+        s_conditionSwitched = Update(SquadFeature.Condition);
+        s_jadednessSwitched = Update(SquadFeature.Jadedness);
+        if (screensChanged)
+        {
+            _ = SquadTools.Run(ScreensTool, ScreensBody);
+        }
+
         if (!SquadColours.IsCurrent)
         {
             _ = SquadTools.Run(ColoursTool, ColoursBody);
@@ -166,11 +218,17 @@ internal static class SquadCellEngine
             SquadTools.ReportPending();
         }
 
-        if (!s_missingLogged && SquadTables.Missing > 0)
+        if (!s_missingLogged && SquadTables.Missing > 0 && T7UISettings.DebugLogOn)
         {
             s_missingLogged = true;
             // An empty row (a Tactics substitute slot with no player) has no Morale content, so this is a fact, not a fault.
-            Plugin.L.LogInfo($"T7UI squad-cells fact: {SquadTables.Missing} cells kept the game's look: the game's element did not appear within ten seconds, for example in empty rows (first in column {SquadTables.MissingWhere})");
+            Plugin.L.LogInfo(DebugLines.Fact(DebugFeature, $"{SquadTables.Missing} cells kept the game's look: the game's element did not appear within ten seconds, for example in empty rows (first in column {SquadTables.MissingWhere})"));
+        }
+
+        if (T7UISettings.DebugLogOn && s_countsVersion != T7UISettings.Version)
+        {
+            s_countsVersion = T7UISettings.Version;
+            LogCounts();
         }
     }
 
@@ -208,12 +266,13 @@ internal static class SquadCellEngine
         }
     }
 
-    private static void Update(SquadFeature feature)
+    // True when the feature's own switch changed and its walk ran.
+    private static bool Update(SquadFeature feature)
     {
         SwitchChange change = Switches.Update(feature, FeatureTable.IsOn(SquadFeatures.Id(feature)));
         if (change == SwitchChange.None)
         {
-            return;
+            return false;
         }
 
         bool on = change == SwitchChange.TurnedOn;
@@ -232,6 +291,92 @@ internal static class SquadCellEngine
             ? (on ? JadednessOnBody : JadednessOffBody)
             : (on ? ConditionOnBody : ConditionOffBody);
         _ = SquadTools.Run(on ? ApplyTool : RestoreTool, body);
+        return true;
+    }
+
+    // Every tracked table of a kind whose screen changed takes the new state.
+    private static void MarkScreens()
+    {
+        IReadOnlyList<SquadTableKind> kinds = SquadTableScreens.TableKinds;
+        for (int i = 0; i < kinds.Count; i++)
+        {
+            SquadTableKind kind = kinds[i];
+            if (SquadTableScreens.Changed(kind, s_screens, s_screensBefore))
+            {
+                SquadTables.SetScreen(kind, SquadTableScreens.IsOn(kind, s_screens));
+            }
+        }
+    }
+
+    // A live screen switch: one bounded walk of the kind's tables per feature that is applied and
+    // was not just walked through its own switch, and one line per feature and screen.
+    private static void ApplyScreens()
+    {
+        IReadOnlyList<SquadTableKind> kinds = SquadTableScreens.TableKinds;
+        for (int i = 0; i < kinds.Count; i++)
+        {
+            SquadTableKind kind = kinds[i];
+            if (!SquadTableScreens.Changed(kind, s_screens, s_screensBefore) || !SquadTableScreens.TryScreenOf(kind, out Screen screen))
+            {
+                continue;
+            }
+
+            bool on = s_screens.IsOn(screen);
+            if (!s_conditionSwitched)
+            {
+                ApplyScreen(kind, screen, on, SquadFeature.Condition);
+            }
+
+            if (!s_jadednessSwitched)
+            {
+                ApplyScreen(kind, screen, on, SquadFeature.Jadedness);
+            }
+        }
+    }
+
+    private static void ApplyScreen(SquadTableKind kind, Screen screen, bool on, SquadFeature feature)
+    {
+        if (!SquadTables.IsApplied(feature))
+        {
+            return;
+        }
+
+        SquadTables.ResetCounts();
+        if (!on)
+        {
+            SquadTables.ForgetBinds(kind, feature);
+        }
+
+        SquadTables.ApplyKind(kind, feature);
+        int failed = SquadTables.Failed;
+        int removed = SquadTables.Removed;
+        if (!on)
+        {
+            removed += SquadTables.RemoveKind(kind, feature, ref failed);
+        }
+        else if (!SquadTables.AnySeen)
+        {
+            // No squad table seen since the install: one on screen may have made its cells before.
+            s_panelWalkNeeded = true;
+        }
+
+        string id = SquadFeatures.Id(feature);
+        Plugin.L.LogInfo(on
+            ? SquadScreenLines.CellsOn(id, screen, SquadTables.Visits, failed)
+            : SquadScreenLines.CellsOff(id, screen, removed, failed));
+    }
+
+    // General.DebugLog: the running counters, once per settings check while it is on.
+    private static void LogCounts()
+    {
+        Plugin.L.LogInfo(DebugLines.Counts(
+            DebugFeature,
+            ("tables", SquadTables.Count),
+            ("ignored", SquadTables.IgnoredCount),
+            ("texts", SquadLinks.Count),
+            ("pending", SquadTables.PendingCount),
+            ("missing", SquadTables.Missing),
+            ("last walk failed", SquadTables.Failed)));
     }
 
     // One bounded walk of the tracked tables for the feature's columns; switched off, the texts the

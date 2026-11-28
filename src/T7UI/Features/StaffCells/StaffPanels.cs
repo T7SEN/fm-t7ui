@@ -14,22 +14,44 @@ namespace T7UI.Features.StaffCells;
 
 /// <summary>
 /// One walk over every live UI panel, the same two routes the UI dumper uses, setting each
-/// profile and scout cell to the current state of staff-numbers. It runs once per switch change,
-/// never per frame (REQ-SET-02, REQ-PERF-01).
+/// profile and scout cell to the current state of staff-numbers and of its screen switch
+/// (profile cells StaffProfile, scout cells StaffRecruitment). It runs once per switch or screen
+/// change, never per frame (REQ-SET-02, REQ-SET-04, REQ-PERF-01).
 /// </summary>
 internal static class StaffPanels
 {
     private static readonly List<VisualElement> Stack = new();
     private static readonly HashSet<IntPtr> Seen = new();
 
+    private static bool s_profileOn;
+    private static bool s_scoutOn;
+    private static bool s_visitProfile;
+    private static bool s_visitScout;
+
     /// <summary>Elements the last walk could not set; one element that fails never stops the others.</summary>
     internal static int Failed { get; private set; }
 
-    /// <summary>Main thread. Returns how many profile and scout texts were visited.</summary>
-    internal static int Apply(bool on)
+    /// <summary>Profile texts the last walk visited.</summary>
+    internal static int ProfileTexts { get; private set; }
+
+    /// <summary>Scout texts the last walk visited.</summary>
+    internal static int ScoutTexts { get; private set; }
+
+    /// <summary>
+    /// Main thread. Sets the profile cells (when <paramref name="visitProfile"/>) to the number
+    /// when <paramref name="profileOn"/>, else the word, and the scout cells likewise. Returns how
+    /// many texts were visited; <see cref="ProfileTexts"/> and <see cref="ScoutTexts"/> split it.
+    /// </summary>
+    internal static int Apply(bool profileOn, bool scoutOn, bool visitProfile = true, bool visitScout = true)
     {
         Seen.Clear();
         Failed = 0;
+        ProfileTexts = 0;
+        ScoutTexts = 0;
+        s_profileOn = profileOn;
+        s_scoutOn = scoutOn;
+        s_visitProfile = visitProfile;
+        s_visitScout = visitScout;
         int visited = 0;
 
         // Route 1: the UIDocument scan the other installed plugins use on this game.
@@ -41,7 +63,7 @@ internal static class StaffPanels
             VisualElement? root = documents[i]?.TryCast<UIDocument>()?.rootVisualElement;
             if (root is not null)
             {
-                visited += WalkPanel(root.panel?.visualTree ?? root, on);
+                visited += WalkPanel(root.panel?.visualTree ?? root);
             }
         }
 
@@ -53,7 +75,7 @@ internal static class StaffPanels
             VisualElement? tree = panels![i]?.visualTree;
             if (tree is not null)
             {
-                visited += WalkPanel(tree, on);
+                visited += WalkPanel(tree);
             }
         }
 
@@ -61,7 +83,7 @@ internal static class StaffPanels
         return visited;
     }
 
-    private static int WalkPanel(VisualElement top, bool on)
+    private static int WalkPanel(VisualElement top)
     {
         if (!Seen.Add(top.Pointer))
         {
@@ -78,7 +100,7 @@ internal static class StaffPanels
             Stack.RemoveAt(last);
             try
             {
-                if (Visit(element, on))
+                if (Visit(element))
                 {
                     visited++;
                 }
@@ -105,11 +127,11 @@ internal static class StaffPanels
     }
 
     // One element: a cheap name test first, then the cell's own checks.
-    private static bool Visit(VisualElement element, bool on)
+    private static bool Visit(VisualElement element)
     {
         string? name = element.name;
-        bool profile = string.Equals(name, StaffAttributeBinding.ValueElementName, StringComparison.Ordinal);
-        bool scout = !profile && StaffLooseCells.ScoutCells && string.Equals(name, StaffCellNames.ValueTextName, StringComparison.Ordinal);
+        bool profile = s_visitProfile && string.Equals(name, StaffAttributeBinding.ValueElementName, StringComparison.Ordinal);
+        bool scout = !profile && s_visitScout && StaffLooseCells.ScoutCells && string.Equals(name, StaffCellNames.ValueTextName, StringComparison.Ordinal);
         if (!profile && !scout)
         {
             return false;
@@ -123,11 +145,13 @@ internal static class StaffPanels
 
         if (profile)
         {
-            StaffLooseCells.ApplyProfile(text, on, inBind: false);
+            StaffLooseCells.ApplyProfile(text, s_profileOn, inBind: false);
+            ProfileTexts++;
         }
         else
         {
-            StaffLooseCells.ApplyScout(text, on, inBind: false);
+            StaffLooseCells.ApplyScout(text, s_scoutOn, inBind: false);
+            ScoutTexts++;
         }
 
         return true;

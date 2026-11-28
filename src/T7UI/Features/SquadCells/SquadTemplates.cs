@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using SI.Bindable;
 
+using T7UI.Core;
 using T7UI.Core.Squad;
+using T7UI.Settings;
 
 namespace T7UI.Features.SquadCells;
 
@@ -73,12 +75,13 @@ internal static class SquadTemplates
 
     private static void LogSourceOnce(ref bool logged, string source)
     {
-        if (logged)
+        // A research line, so only with General.DebugLog on; read here, so a save applies at the next read.
+        if (logged || !T7UISettings.DebugLogOn)
         {
             return;
         }
 
         logged = true;
-        Plugin.L.LogInfo($"T7UI squad-cells fact: cell templates are named from {source}");
+        Plugin.L.LogInfo(DebugLines.Fact(SquadCellEngine.DebugFeature, "cell templates are named from " + source));
     }
 }

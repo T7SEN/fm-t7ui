@@ -2,6 +2,7 @@
 using T7UI.Core;
 using T7UI.Dev;
 using T7UI.Features;
+using T7UI.Settings;
 
 namespace T7UI.Guard;
 
@@ -9,6 +10,7 @@ namespace T7UI.Guard;
 /// The fail-safe every hook and callback body runs through (REQ-CORE-03). It catches every
 /// exception, logs one line for a feature's first error, switches the feature off for the
 /// session at the threshold (REQ-CORE-04, decision D-018) and never rethrows into game code.
+/// While General.DebugLog is on, every counted error also gets one entry with its full text.
 /// </summary>
 internal static class SafeHook
 {
@@ -139,6 +141,9 @@ internal static class SafeHook
     {
         try
         {
+            // Read before and after, so only a counted error gets its full text (General.DebugLog).
+            bool debug = T7UISettings.DebugLogOn;
+            int before = debug ? Guard.FailureCount(feature) : 0;
             GuardOutcome outcome = Guard.RecordFailure(feature, ex.GetType().Name, ex.Message);
             if (outcome.ErrorLine is not null)
             {
@@ -148,6 +153,20 @@ internal static class SafeHook
             if (outcome.DisabledLine is not null)
             {
                 Plugin.L.LogInfo(outcome.DisabledLine);
+            }
+
+            if (debug)
+            {
+                int count = Guard.FailureCount(feature);
+                if (count > before)
+                {
+                    // One entry with the line breaks kept, after the usual lines.
+                    Plugin.L.LogInfo(DebugLines.GuardDetail(feature, count, Guard.Threshold, ex.ToString()));
+                }
+            }
+
+            if (outcome.DisabledLine is not null)
+            {
                 FeatureTable.GuardDisabled(feature, outcome.Reason ?? string.Empty);
             }
         }

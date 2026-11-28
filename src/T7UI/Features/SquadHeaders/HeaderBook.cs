@@ -55,6 +55,15 @@ internal static class HeaderBook
     /// <summary>How many headers are tracked.</summary>
     internal static int HeaderCount => Headers.Count;
 
+    /// <summary>How many squad and tactics tables are tracked.</summary>
+    internal static int TableCount => Tables.Count;
+
+    /// <summary>How many tables are known to be neither squad nor tactics tables.</summary>
+    internal static int OtherCount => Others.Count;
+
+    /// <summary>How many headers wait for their text or their column's cell template.</summary>
+    internal static int PendingCount => Pending.Count;
+
     /// <summary>True while any table is known, squad, tactics or other.</summary>
     internal static bool AnyTable => Tables.Count > 0 || Others.Count > 0;
 
@@ -131,21 +140,63 @@ internal static class HeaderBook
     internal static void OnDetached(IntPtr table)
     {
         _ = Others.Remove(table);
-        if (!Tables.Remove(table, out HeaderTable? state))
+        if (!Tables.ContainsKey(table))
         {
             return;
         }
 
         Failed = 0;
-        foreach (HeaderEntry entry in state.Headers)
+        _ = ForgetTable(table);
+    }
+
+    /// <summary>
+    /// A live screen switch-off: every tracked table of the kind gets the game's headers back and
+    /// is no longer tracked, so its headers stay the game's while the screen is off (Track leaves
+    /// such tables alone). Returns how many headers changed back.
+    /// </summary>
+    internal static int RestoreKind(SquadTableKind kind)
+    {
+        Failed = 0;
+        Scratch.Clear();
+        foreach (KeyValuePair<IntPtr, HeaderTable> entry in Tables)
         {
-            RestoreSafely(entry);
-            _ = Headers.Remove(entry.Pointer);
+            if (entry.Value.Kind == kind)
+            {
+                Scratch.Add(entry.Key);
+            }
         }
 
-        state.Headers.Clear();
-        _ = Pending.RemoveAll(pending => pending.Table.Pointer == table);
-        _ = Queued.RemoveAll(queued => queued.Pointer == table);
+        int restored = 0;
+        foreach (IntPtr table in Scratch)
+        {
+            restored += ForgetTable(table);
+        }
+
+        Scratch.Clear();
+        return restored;
+    }
+
+    /// <summary>How many tracked headers of tables of the kind show the full name.</summary>
+    internal static int ShownCount(SquadTableKind kind)
+    {
+        int shown = 0;
+        foreach (KeyValuePair<IntPtr, HeaderTable> entry in Tables)
+        {
+            if (entry.Value.Kind != kind)
+            {
+                continue;
+            }
+
+            foreach (HeaderEntry header in entry.Value.Headers)
+            {
+                if (header.Shown)
+                {
+                    shown++;
+                }
+            }
+        }
+
+        return shown;
     }
 
     /// <summary>
@@ -307,6 +358,13 @@ internal static class HeaderBook
             return null;
         }
 
+        // Screen switched off (REQ-SET-04): the game's headers stay and the table is not tracked,
+        // nor remembered as another table, so a switch-on walk finds it again.
+        if (!FullHeaders.ScreenApplied(kind))
+        {
+            return null;
+        }
+
         if (Tables.Count >= MaxTables)
         {
             DropDetached();
@@ -457,6 +515,53 @@ internal static class HeaderBook
 
         SetText(entry.Header, entry.GameText);
         return true;
+    }
+
+    // One tracked table: its headers get the game's text back and it is forgotten with its waiting
+    // headers and its queued walk. Returns how many headers changed back.
+    private static int ForgetTable(IntPtr table)
+    {
+        if (!Tables.Remove(table, out HeaderTable? state))
+        {
+            return 0;
+        }
+
+        int restored = 0;
+        foreach (HeaderEntry entry in state.Headers)
+        {
+            try
+            {
+                if (Restore(entry))
+                {
+                    restored++;
+                }
+            }
+            catch (Exception)
+            {
+                Failed++;
+            }
+
+            _ = Headers.Remove(entry.Pointer);
+        }
+
+        state.Headers.Clear();
+        for (int i = Pending.Count - 1; i >= 0; i--)
+        {
+            if (Pending[i].Table.Pointer == table)
+            {
+                Pending.RemoveAt(i);
+            }
+        }
+
+        for (int i = Queued.Count - 1; i >= 0; i--)
+        {
+            if (Queued[i].Pointer == table)
+            {
+                Queued.RemoveAt(i);
+            }
+        }
+
+        return restored;
     }
 
     private static void RestoreSafely(HeaderEntry entry)

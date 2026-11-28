@@ -10,6 +10,8 @@
     <!-- No project uses ASP.NET Core or Windows Desktop, so their targeting packs are never downloaded. -->
     <DisableTransitiveFrameworkReferenceDownloads>true</DisableTransitiveFrameworkReferenceDownloads>
     <Deterministic>true</Deterministic>
+    <!-- Source paths in the debug symbols, and so in stack traces, start at the repository root. -->
+    <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
     <Version>0.0.1</Version>
     <Product>T7UI</Product>
     <Authors>T7SEN</Authors>

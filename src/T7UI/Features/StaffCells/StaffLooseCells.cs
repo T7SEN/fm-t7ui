@@ -3,6 +3,7 @@ using SI.Bindable;
 
 using T7UI.Core.StaffNumbers;
 using T7UI.Core.StaffTable;
+using T7UI.Settings;
 
 namespace T7UI.Features.StaffCells;
 
@@ -11,7 +12,9 @@ namespace T7UI.Features.StaffCells;
 /// proof A: SIText#attribute-value moved from attributebind.DisplayString to
 /// attributebind.PropertyValue; REQ-STAFF-01, REQ-STAFF-02) and the recruitment scout assignment
 /// cells (place 1d: SIText#value with the coloured word function on the staff collection). Both
-/// are set at every bind, both ways, and by a walk of the live panels when the switch changes.
+/// are set at every bind, both ways, and by a walk of the live panels when the switch or their
+/// screen switch changes (REQ-SET-04: profile cells StaffProfile, scout cells StaffRecruitment).
+/// A rebind or a switch back to the word clears a profile cell's preset colour first (REQ-COL-02).
 /// </summary>
 internal static class StaffLooseCells
 {
@@ -48,10 +51,18 @@ internal static class StaffLooseCells
 
         IntPtr pointer = text.Pointer;
         StaffCellBook book = StaffCellEngine.Book;
+
+        // A rebind may bring another person: no colour stays until this person's value arrives.
+        if (inBind)
+        {
+            StaffColourLinks.Forget(pointer);
+        }
+
         if (StaffTexts.IsProfileWordPath(path))
         {
             if (!on)
             {
+                StaffColourLinks.Forget(pointer);
                 _ = book.RemoveLoose(pointer);
                 return;
             }
@@ -59,7 +70,7 @@ internal static class StaffLooseCells
             BindingMethod<SIText> number = StaffBindings.ProfileNumber(method);
 
             // Known to the value guard before the number can arrive.
-            book.AddLoose(pointer, StaffFeature.Numbers, StaffCellShape.Profile);
+            AddLoose(book, pointer, StaffCellShape.Profile);
             if (!Set(text, number, inBind))
             {
                 _ = book.RemoveLoose(pointer);
@@ -78,16 +89,23 @@ internal static class StaffLooseCells
 
         if (!string.Equals(path, StaffAttributeBinding.NumberPath, StringComparison.Ordinal))
         {
+            StaffColourLinks.Forget(pointer);
             _ = book.RemoveLoose(pointer);
             return;
         }
 
         if (on)
         {
-            book.AddLoose(pointer, StaffFeature.Numbers, StaffCellShape.Profile);
+            AddLoose(book, pointer, StaffCellShape.Profile);
+            if (!inBind)
+            {
+                StaffColours.RebindIfWalking(text);
+            }
+
             return;
         }
 
+        StaffColourLinks.Forget(pointer);
         BindingMethod<SIText>? word = StaffBindings.ProfileWord;
         if (word is not null && Set(text, word, inBind))
         {
@@ -122,7 +140,7 @@ internal static class StaffLooseCells
         StaffCellBook book = StaffCellEngine.Book;
         if (on)
         {
-            book.AddLoose(pointer, StaffFeature.Numbers, StaffCellShape.Scout);
+            AddLoose(book, pointer, StaffCellShape.Scout);
             return;
         }
 
@@ -171,7 +189,7 @@ internal static class StaffLooseCells
         string path = read.BindingPath!;
         BindingMethod<SIText> number = StaffBindings.ScoutNumber(method, path);
         StaffCellBook book = StaffCellEngine.Book;
-        book.AddLoose(pointer, StaffFeature.Numbers, StaffCellShape.Scout);
+        AddLoose(book, pointer, StaffCellShape.Scout);
         if (!Set(text, number, inBind))
         {
             _ = book.RemoveLoose(pointer);
@@ -199,7 +217,7 @@ internal static class StaffLooseCells
 
         if (StaffTexts.IsBound(text))
         {
-            if (!s_boundSkipLogged)
+            if (!s_boundSkipLogged && T7UISettings.DebugLogOn)
             {
                 s_boundSkipLogged = true;
                 Plugin.L.LogInfo(StaffCellLines.Fact("a staff cell was already bound when it bound again; it keeps its binding until the next switch change"));
@@ -209,13 +227,23 @@ internal static class StaffLooseCells
         }
 
         text.TextBinding = binding;
-        if (!s_setterBindLogged)
+        if (!s_setterBindLogged && T7UISettings.DebugLogOn)
         {
             s_setterBindLogged = true;
             Plugin.L.LogInfo(StaffCellLines.Fact("inside BindToData the TextBinding setter left the text " + (StaffTexts.IsBound(text) ? "bound" : "unbound")));
         }
 
         return true;
+    }
+
+    // Known to the value guard; when the book had to forget every loose cell to make room, their
+    // colours go too, or a painted cell the guard no longer sees would keep an old colour.
+    private static void AddLoose(StaffCellBook book, IntPtr pointer, StaffCellShape shape)
+    {
+        if (book.AddLoose(pointer, StaffFeature.Numbers, shape))
+        {
+            StaffColourLinks.ForgetLoose();
+        }
     }
 
     private static void RememberNotScout(IntPtr pointer)
