@@ -32,7 +32,7 @@ public static class FeatureCatalogue
             "squad-condition",
             "Squad condition",
             "SquadCondition",
-            "Condition and Match Sharpness as coloured %, an injury icon, the Morale icon with the game's wording, and full column headers in the Squad and Tactics tables."),
+            "Condition and Match Sharpness as coloured %, the game's injury icon for injured players, the game's Morale word without its icon, and full column headers in the Squad and Tactics tables."),
         new CatalogueEntry(
             "jadedness",
             "Jadedness",
@@ -42,12 +42,12 @@ public static class FeatureCatalogue
             "merged-technicals",
             "Merged technicals",
             "MergedTechnicals",
-            "Technical and Set Pieces as one alphabetical list for outfield players, in the player profile and the Tactics player panel."),
+            "Technical and Set Pieces as one alphabetical list for outfield players where the game shows both in one column, such as the player profile and the player hover tooltip (Tactics included)."),
         new CatalogueEntry(
             "match-tiles",
             "Match tiles",
             "MatchTiles",
-            "Match screen squad tiles with name, rating, Condition % and mood."),
+            "The squad bar of the live match screen: coloured Condition % in place of the condition icon, in the expanded and the collapsed bar."),
         new CatalogueEntry(
             Badge,
             "Health badge",
