@@ -45,28 +45,35 @@ public sealed class StaffCellBook
         return _cells.TryGetValue(cell, out tag);
     }
 
-    /// <summary>Adds or updates a cell outside any table. At the limit, every loose cell is forgotten first.</summary>
-    public void AddLoose(IntPtr cell, StaffFeature feature, StaffCellShape shape)
+    /// <summary>
+    /// Adds or updates a cell outside any table. At the limit, every loose cell is forgotten
+    /// first and the result is true, so the caller can let go of what it keeps for loose cells
+    /// (their colours): the value guard no longer sees those cells until their next bind.
+    /// </summary>
+    public bool AddLoose(IntPtr cell, StaffFeature feature, StaffCellShape shape)
     {
         if (_cells.TryGetValue(cell, out StaffCellTag existing))
         {
             if (existing.IsLoose)
             {
                 _cells[cell] = new StaffCellTag(feature, shape, IntPtr.Zero);
-                return;
+                return false;
             }
 
             // The pointer belonged to a table cell that is gone; the address now holds another text.
             Forget(cell, existing);
         }
 
+        bool purged = false;
         if (LooseCount >= _looseLimit)
         {
             _ = RemoveLooseWhere(static (_, _) => true, default);
+            purged = true;
         }
 
         _cells[cell] = new StaffCellTag(feature, shape, IntPtr.Zero);
         LooseCount++;
+        return purged;
     }
 
     /// <summary>Forgets a loose cell. True when it was known as loose.</summary>

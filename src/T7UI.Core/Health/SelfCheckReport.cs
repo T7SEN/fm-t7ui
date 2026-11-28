@@ -2,6 +2,8 @@
 using System.Globalization;
 using System.Text;
 
+using T7UI.Core.Settings;
+
 namespace T7UI.Core.Health;
 
 /// <summary>
@@ -26,33 +28,18 @@ public static class SelfCheckReport
     /// </summary>
     public static string Text(string t7uiVersion, BuildId build, string bepInExVersion, string writtenAt, IReadOnlyList<FeatureRow> rows, HealthSummary summary)
     {
-        ArgumentNullException.ThrowIfNull(build);
-        ArgumentNullException.ThrowIfNull(rows);
-        StringBuilder text = new();
-        _ = text.Append("T7UI self-check\n");
-        _ = text.Append("T7UI: ").Append(t7uiVersion).Append('\n');
-        _ = text.Append("Game: ").Append(build.Product).Append('\n');
-        _ = text.Append("Store: ").Append(build.Store).Append('\n');
-        _ = text.Append("BepInEx: ").Append(bepInExVersion).Append('\n');
-        _ = text.Append("Written: ").Append(writtenAt).Append('\n');
-        _ = text.Append("Badge: ").Append(HealthText.Badge(summary)).Append('\n');
-        _ = text.Append('\n');
-        foreach (FeatureRow row in rows)
-        {
-            FeatureHealth health = row.Health;
-            _ = text.Append(HealthText.KindWord(health.Kind)).Append(": ").Append(row.Info.Id)
-                .Append(" (").Append(row.Info.Name).Append(row.Info.IsDev ? " (dev)" : string.Empty).Append(')');
+        return Build(t7uiVersion, build, bepInExVersion, writtenAt, rows, summary, null);
+    }
 
-            // A blank reason adds nothing, so no line ends in a bare colon.
-            if (health.Kind == HealthKind.Disabled && !string.IsNullOrEmpty(health.Reason))
-            {
-                _ = text.Append(": ").Append(health.Reason);
-            }
-
-            _ = text.Append('\n');
-        }
-
-        return text.ToString();
+    /// <summary>
+    /// The report text with the settings in use (P6): the same as the other overload, with
+    /// these lines after the "Badge:" line: "Preset: {name}", "Colour overrides: {scale names
+    /// or none}", "Screens off: {keys or none}" and "Debug log: {on or off}".
+    /// </summary>
+    public static string Text(string t7uiVersion, BuildId build, string bepInExVersion, string writtenAt, IReadOnlyList<FeatureRow> rows, HealthSummary summary, SettingsReport settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return Build(t7uiVersion, build, bepInExVersion, writtenAt, rows, summary, settings);
     }
 
     /// <summary>
@@ -107,5 +94,50 @@ public static class SelfCheckReport
             off,
             HealthText.KindWord(HealthKind.Off),
             fileName);
+    }
+
+    private static string Build(string t7uiVersion, BuildId build, string bepInExVersion, string writtenAt, IReadOnlyList<FeatureRow> rows, HealthSummary summary, SettingsReport? settings)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        ArgumentNullException.ThrowIfNull(rows);
+        StringBuilder text = new();
+        _ = text.Append("T7UI self-check\n");
+        _ = text.Append("T7UI: ").Append(t7uiVersion).Append('\n');
+        _ = text.Append("Game: ").Append(build.Product).Append('\n');
+        _ = text.Append("Store: ").Append(build.Store).Append('\n');
+        _ = text.Append("BepInEx: ").Append(bepInExVersion).Append('\n');
+        _ = text.Append("Written: ").Append(writtenAt).Append('\n');
+        _ = text.Append("Badge: ").Append(HealthText.Badge(summary)).Append('\n');
+        if (settings is not null)
+        {
+            AppendSettings(text, settings);
+        }
+
+        _ = text.Append('\n');
+        foreach (FeatureRow row in rows)
+        {
+            FeatureHealth health = row.Health;
+            _ = text.Append(HealthText.KindWord(health.Kind)).Append(": ").Append(row.Info.Id)
+                .Append(" (").Append(row.Info.Name).Append(row.Info.IsDev ? " (dev)" : string.Empty).Append(')');
+
+            // A blank reason adds nothing, so no line ends in a bare colon.
+            if (health.Kind == HealthKind.Disabled && !string.IsNullOrEmpty(health.Reason))
+            {
+                _ = text.Append(": ").Append(health.Reason);
+            }
+
+            _ = text.Append('\n');
+        }
+
+        return text.ToString();
+    }
+
+    private static void AppendSettings(StringBuilder text, SettingsReport settings)
+    {
+        // Each part stays on one line, so a stray line break cannot start a fake row.
+        _ = text.Append("Preset: ").Append(SettingsText.PresetName(settings.Preset)).Append('\n');
+        _ = text.Append("Colour overrides: ").Append(LogText.OneLine(SettingsText.ListOrNone(settings.ColourOverrides))).Append('\n');
+        _ = text.Append("Screens off: ").Append(settings.Screens.OffList()).Append('\n');
+        _ = text.Append("Debug log: ").Append(SettingsText.OnOff(settings.DebugLog)).Append('\n');
     }
 }

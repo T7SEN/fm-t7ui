@@ -82,6 +82,7 @@ public sealed class StaffFilterLinesTests
     [Trait("req", "REQ-STAFF-05")]
     public void TheBandCheckLinesNameTheGamesBands()
     {
+        Assert.StartsWith("T7UI staff-search filters: ", StaffFilterLines.BandsUnreadable("1 1 2"));
         Assert.Contains("1:1-3 8:20", StaffFilterLines.BandsDiffer("1:1-3 8:20"));
         Assert.Contains("1 1 2", StaffFilterLines.BandsUnreadable("1 1 2"));
     }
@@ -100,5 +101,38 @@ public sealed class StaffFilterLinesTests
         Assert.Contains("(unnamed)", other);
         Assert.Contains("(none)", other);
         Assert.Contains("gate did not match", other);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-SET-05")]
+    public void FactLinesAreDebugLines()
+    {
+        string[] facts =
+        {
+            StaffFilterLines.WordsRead(9, 18, "Unsuited", "1:1-3 8:20"),
+            StaffFilterLines.BandsDiffer("1:1-3 8:20"),
+            StaffFilterLines.RuleListDropdown("inputs-combobox-default-default", "rule.minvalue", "Filter.AttributeRules", matched: true),
+            StaffFilterLines.WordsMissing(),
+        };
+
+        foreach (string line in facts)
+        {
+            Assert.StartsWith("T7UI staff-search debug: filters ", line);
+            Assert.DoesNotContain("fact:", line);
+        }
+
+        Assert.Equal(
+            "T7UI staff-search debug: filters the level words are not loaded yet; level filters keep the game's words until they are",
+            StaffFilterLines.WordsMissing());
+    }
+
+    [Fact]
+    [Trait("req", "REQ-SET-05")]
+    public void EveryoneSeesLinesAreNotDebugLines()
+    {
+        Assert.DoesNotContain("debug:", StaffFilterLines.Installed());
+        Assert.DoesNotContain("debug:", StaffFilterLines.BandsUnreadable("1 1 2"));
+        Assert.DoesNotContain("debug:", StaffFilterLines.SwitchedLive(false, 2));
+        Assert.DoesNotContain("debug:", StaffFilterLines.Overflow(256));
     }
 }

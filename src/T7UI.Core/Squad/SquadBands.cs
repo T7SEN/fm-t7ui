@@ -11,7 +11,8 @@ namespace T7UI.Core.Squad;
 /// Condition: thresholds 51, 66, 76, 86; colours strong 1, 3, 5, 8, 10.
 /// Sharpness: thresholds 15, 30, 45, 61, 73, 85; colours strong 1, 2, 3, 5, 7, 8, 10.
 /// Jadedness: thresholds 1, 400, 600, 800; colours strong 10, 8, 5, 3, 1 (higher is more jaded).
-/// Until P6 every preset uses these bands for the three squad values.
+/// The Game and KRoll93Style presets use these bands; ColourBlindSafe keeps the thresholds with
+/// its own colours (P6, <see cref="PresetBands"/>).
 /// </summary>
 public static class SquadBands
 {
@@ -44,29 +45,20 @@ public static class SquadBands
     /// <summary>The Jadedness default bands (-500 to 1000).</summary>
     public static ColourBands Jadedness => JadednessBands;
 
-    /// <summary>The preset's bands for a squad scale; null for ValueScale.Attribute (the game colours attributes under the Game preset, REQ-COL-01) and for any scale that is not one of the four.</summary>
+    /// <summary>
+    /// The preset's bands for a squad scale (PresetBands.SquadDefault); null for
+    /// ValueScale.Attribute, whose bands come from PresetBands.AttributeDefault, and for any
+    /// scale that is not one of the four.
+    /// </summary>
     public static ColourBands? Default(ValueScale scale, Preset preset)
     {
-        ArgumentNullException.ThrowIfNull(scale);
-
-        // Every preset shares the game's squad bands until P6 chooses per-preset ones.
-        _ = preset;
-
-        // Record equality: a scale read back from elsewhere with the same name and range still matches.
-        if (scale == ValueScale.Condition)
-        {
-            return ConditionBands;
-        }
-
-        if (scale == ValueScale.Sharpness)
-        {
-            return SharpnessBands;
-        }
-
-        return scale == ValueScale.Jadedness ? JadednessBands : null;
+        return PresetBands.SquadDefault(scale, preset);
     }
 
-    /// <summary>The bands in use: the user's checked Colours override when there is one, else Default.</summary>
+    /// <summary>
+    /// The bands in use for a squad scale: the user's checked Colours override when there is
+    /// one, under every preset, else Default.
+    /// </summary>
     public static ColourBands? Effective(ValueScale scale, Preset preset, ColourBands? userOverride)
     {
         ArgumentNullException.ThrowIfNull(scale);

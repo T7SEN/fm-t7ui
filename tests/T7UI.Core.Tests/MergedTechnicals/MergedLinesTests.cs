@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using T7UI.Core.MergedTechnicals;
+using T7UI.Core.Settings;
 
 using Xunit;
 
@@ -26,7 +27,7 @@ public sealed class MergedLinesTests
         string line = MergedLines.Culture(choice, "de-DE", "en-GB", "en-US", "not set", "not set", icu: true);
 
         Assert.Equal(
-            "T7UI merged-technicals fact: names ordered in culture de-DE (from the game's language); game language \"de-DE\", "
+            "T7UI merged-technicals debug: fact: names ordered in culture de-DE (from the game's language); game language \"de-DE\", "
             + "game default culture \"en-GB\", Windows culture \"en-US\"; invariant mode not set, UseNls not set, ICU yes",
             line);
     }
@@ -36,7 +37,7 @@ public sealed class MergedLinesTests
     public void TheNotMappedLineSaysTheFallback()
     {
         Assert.Equal(
-            "T7UI merged-technicals fact: the game's language \"English\" and default culture \"\" name no culture; "
+            "T7UI merged-technicals debug: fact: the game's language \"English\" and default culture \"\" name no culture; "
             + "names are ordered by the invariant culture's linguistic comparison",
             MergedLines.NotMapped("English", null));
     }
@@ -48,7 +49,7 @@ public sealed class MergedLinesTests
         string line = MergedLines.FirstMerge("List`1", 10, "List`1", 4, "FM.UI.PlayerAttributeReference", "Il2CppSystem.Collections.ArrayList", 14, sourceIsMerged: true);
 
         Assert.Equal(
-            "T7UI merged-technicals fact: first pair: Technical List`1 of 10, Set Pieces List`1 of 4, items FM.UI.PlayerAttributeReference; "
+            "T7UI merged-technicals debug: fact: first pair: Technical List`1 of 10, Set Pieces List`1 of 4, items FM.UI.PlayerAttributeReference; "
             + "merged list Il2CppSystem.Collections.ArrayList of 14; list ItemCount after the merge 14; SourceData is the merged list: yes",
             line);
         Assert.EndsWith("SourceData is the merged list: no", MergedLines.FirstMerge(null, 1, null, 1, null, null, 2, sourceIsMerged: false), StringComparison.Ordinal);
@@ -82,7 +83,7 @@ public sealed class MergedLinesTests
     public void TheFirstBindLineSaysWhetherSourceDataIsThePassedList()
     {
         Assert.Equal(
-            "T7UI merged-technicals fact: the game gave Person.AttributesTechnical a List`1 of 10 items through SetList; SourceData is that same list: yes",
+            "T7UI merged-technicals debug: fact: the game gave Person.AttributesTechnical a List`1 of 10 items through SetList; SourceData is that same list: yes",
             MergedLines.FirstBind("Person.AttributesTechnical", "List`1", 10, sourceIsPassed: true));
     }
 
@@ -105,6 +106,73 @@ public sealed class MergedLinesTests
         Assert.Contains("without SetList (p)", MergedLines.Changed("p"), StringComparison.Ordinal);
         Assert.Equal("T7UI merged-technicals language changed: names now ordered in culture fr-FR (was en-GB)", MergedLines.LanguageChanged("en-GB", "fr-FR"));
         Assert.Equal("T7UI merged-technicals merging again after a quiet spell (Person/Technical, try 1 of 3)", MergedLines.Retried("Person/Technical", 1, MergeLoopGuard.MaxRetries));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-SET-05")]
+    public void ResearchFactsAreDebugLines()
+    {
+        string[] facts =
+        {
+            MergedLines.Culture(CultureChoice.Pick("de-DE", null), "de-DE", null, null, "x", "y", icu: false),
+            MergedLines.NotMapped("English", null),
+            MergedLines.FirstBind("p", "List`1", 1, sourceIsPassed: false),
+            MergedLines.FirstMerge(null, 1, null, 1, null, null, 2, sourceIsMerged: false),
+            MergedLines.Changed("p"),
+            MergedLines.NotFound(5),
+        };
+
+        foreach (string line in facts)
+        {
+            Assert.StartsWith("T7UI merged-technicals debug: fact: ", line, StringComparison.Ordinal);
+            Assert.DoesNotContain('\n', line);
+        }
+
+        Assert.Equal(
+            "T7UI merged-technicals debug: fact: 5 attribute lists were not on screen with a partner within ten seconds; they are left as the game shows them",
+            MergedLines.NotFound(5));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-SET-05")]
+    public void TheEverydayLinesAreNotDebugLines()
+    {
+        string[] lines =
+        {
+            MergedLines.Installed(),
+            MergedLines.Merged("p", 10, 4, remembered: false),
+            MergedLines.SwitchedOff(1, 0),
+            MergedLines.OpenScreens(1, 0),
+            MergedLines.ScreenOff(Screen.PlayerTooltip, 1, 0),
+            MergedLines.ScreenOn(Screen.PlayerTooltip, 1, 0),
+        };
+
+        foreach (string line in lines)
+        {
+            Assert.DoesNotContain(" debug: ", line, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    [Trait("req", "REQ-SET-04")]
+    public void TheScreenOffLineNamesTheScreenAndCountsPairs()
+    {
+        Assert.Equal(
+            "T7UI merged-technicals screen PlayerTooltip switched off live: 2 pairs back to the game's two lists",
+            MergedLines.ScreenOff(Screen.PlayerTooltip, 2, 0));
+        Assert.Equal(
+            "T7UI merged-technicals screen PlayerProfile switched off live: 1 pairs back to the game's two lists; 1 failed",
+            MergedLines.ScreenOff(Screen.PlayerProfile, 1, 1));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-SET-04")]
+    public void TheScreenOnLineNamesTheScreenAndTheWalk()
+    {
+        Assert.Equal(
+            "T7UI merged-technicals screen PlayerProfile switched on live: open screens walked, 1 Technical lists queued to merge",
+            MergedLines.ScreenOn(Screen.PlayerProfile, 1, 0));
+        Assert.EndsWith("; 2 failed", MergedLines.ScreenOn(Screen.PlayerTooltip, 0, 2), StringComparison.Ordinal);
     }
 
     [Fact]

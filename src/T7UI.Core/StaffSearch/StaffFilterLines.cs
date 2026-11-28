@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Globalization;
 
+using T7UI.Core.StaffTable;
+
 namespace T7UI.Core.StaffSearch;
 
 /// <summary>
 /// The staff search filters' log lines: one when installed, one per place the first time a range
-/// shows, and once per session the facts the in-game round confirms. Never one per row. Every
-/// part is cut to one line (coding patterns section 8).
+/// shows, and, while General.DebugLog is on, the facts the in-game rounds confirm as
+/// "T7UI staff-search debug: filters ..." lines (REQ-SET-05). Never one per row. Every part is
+/// cut to one line (coding patterns section 8).
 /// </summary>
 public static class StaffFilterLines
 {
     private const string Prefix = "T7UI staff-search ";
+    private const string FactStart = "filters ";
     private const int PartLength = 80;
 
     /// <summary>The line written once the patches are in place.</summary>
@@ -50,40 +54,41 @@ public static class StaffFilterLines
     /// <summary>Once per session: the game's band words and ranges were read.</summary>
     public static string WordsRead(int bands, int words, string? lowestLevelWord, string? ranges)
     {
-        return string.Format(
+        return Fact(string.Format(
             CultureInfo.InvariantCulture,
-            Prefix + "filters fact: {0} bands, {1} distinct level words read from the game; lowest level word \"{2}\"; ranges {3}",
+            "{0} bands, {1} distinct level words read from the game; lowest level word \"{2}\"; ranges {3}",
             bands,
             words,
             Part(lowestLevelWord, string.Empty),
-            Part(ranges, "(none)"));
+            Part(ranges, "(none)")));
     }
 
     /// <summary>Once per session: the game's bands differ from the copy of the 27.1.1 table; the ranges follow the game.</summary>
     public static string BandsDiffer(string? ranges)
     {
-        return Prefix + "filters fact: the game's level bands " + Part(ranges, "(none)")
-            + " differ from the 27.1.1 table; the ranges shown follow the game";
+        return Fact("the game's level bands " + Part(ranges, "(none)")
+            + " differ from the 27.1.1 table; the ranges shown follow the game");
     }
 
     /// <summary>Once per session: the game's bands for 1 to 20 are not one unbroken run each, so every level keeps its word.</summary>
     public static string BandsUnreadable(string? bands)
     {
-        return Prefix + "filters fact: the game's bands for the values 1 to 20 (" + Part(bands, "(none)")
+        // A warning every user sees: the filters fall back to the game's words.
+        return Prefix + "filters: the game's bands for the values 1 to 20 (" + Part(bands, "(none)")
             + ") cannot be shown as ranges; level filters keep the game's words";
     }
 
     /// <summary>Once per selection path: a dropdown inside the attribute rule list, and whether the gate matched it.</summary>
     public static string RuleListDropdown(string? dropdownName, string? selectionPath, string? listPath, bool matched)
     {
-        return Prefix + "filters fact: dropdown #" + Part(dropdownName, "(unnamed)") + " in list " + Part(listPath, "(no list)")
-            + " has selection " + Part(selectionPath, "(none)") + "; gate " + (matched ? "matched" : "did not match");
+        return Fact("dropdown #" + Part(dropdownName, "(unnamed)") + " in list " + Part(listPath, "(no list)")
+            + " has selection " + Part(selectionPath, "(none)") + "; gate " + (matched ? "matched" : "did not match"));
     }
 
     /// <summary>Once per session: the game's band words could not be read yet.</summary>
     public static string WordsMissing()
     {
-        return Prefix + "filters fact: the level words are not loaded yet; level filters keep the game's words until they are";
+        return Fact("the level words are not loaded yet; level filters keep the game's words until they are");
     }
 
     /// <summary>Once per session: more level texts at once than the cap; all were given back their words.</summary>
@@ -104,6 +109,12 @@ public static class StaffFilterLines
             on ? "on" : "off",
             texts,
             texts == 1 ? string.Empty : "s");
+    }
+
+    // "T7UI staff-search debug: filters {text}", written only while General.DebugLog is on.
+    private static string Fact(string text)
+    {
+        return DebugLines.Fact(StaffFeatures.SearchId, FactStart + text);
     }
 
     private static string Part(string? text, string empty)

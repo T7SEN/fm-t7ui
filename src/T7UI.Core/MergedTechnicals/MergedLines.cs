@@ -1,15 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Globalization;
 
+using T7UI.Core.Settings;
+
 namespace T7UI.Core.MergedTechnicals;
 
 /// <summary>
 /// The merged-technicals log lines (coding patterns section 8): the install, the decisive facts
 /// the in-game round needs (runtime list and item types, the culture and the runtime's
 /// globalisation mode), the first merge of each place, every place left as the game shows it
-/// with its reason, and live switches with counts. Each is logged once per event or place,
-/// never once per row or per frame. Game texts are cut to one line and numbers are written the
-/// same in every culture.
+/// with its reason, and live switches with counts, per feature and per screen. Each is logged
+/// once per event or place, never once per row or per frame. The research facts ("fact:") are
+/// debug lines (<see cref="DebugLines.Fact"/>), written only while General.DebugLog is on
+/// (REQ-SET-05). Game texts are cut to one line and numbers are written the same in every culture.
 /// </summary>
 public static class MergedLines
 {
@@ -31,9 +34,9 @@ public static class MergedLines
     {
         ArgumentNullException.ThrowIfNull(choice);
 
-        return string.Format(
+        return Fact(string.Format(
             CultureInfo.InvariantCulture,
-            Prefix + "fact: names ordered in culture {0} (from {1}); game language \"{2}\", game default culture \"{3}\", Windows culture \"{4}\"; invariant mode {5}, UseNls {6}, ICU {7}",
+            "names ordered in culture {0} (from {1}); game language \"{2}\", game default culture \"{3}\", Windows culture \"{4}\"; invariant mode {5}, UseNls {6}, ICU {7}",
             choice.Name,
             SourceText(choice.Source),
             Part(currentLanguage),
@@ -41,17 +44,17 @@ public static class MergedLines
             Part(windowsCulture),
             Part(invariantMode),
             Part(useNls),
-            icu ? "yes" : "no");
+            icu ? "yes" : "no"));
     }
 
     /// <summary>Once, when neither of the game's language strings names a culture.</summary>
     public static string NotMapped(string? currentLanguage, string? defaultCulture)
     {
-        return string.Format(
+        return Fact(string.Format(
             CultureInfo.InvariantCulture,
-            Prefix + "fact: the game's language \"{0}\" and default culture \"{1}\" name no culture; names are ordered by the invariant culture's linguistic comparison",
+            "the game's language \"{0}\" and default culture \"{1}\" name no culture; names are ordered by the invariant culture's linguistic comparison",
             Part(currentLanguage),
-            Part(defaultCulture));
+            Part(defaultCulture)));
     }
 
     /// <summary>The game's language changed during the session: remembered orders are dropped.</summary>
@@ -63,21 +66,21 @@ public static class MergedLines
     /// <summary>Once: the first time the game gives an attribute list its items.</summary>
     public static string FirstBind(string? path, string? listType, int count, bool sourceIsPassed)
     {
-        return string.Format(
+        return Fact(string.Format(
             CultureInfo.InvariantCulture,
-            Prefix + "fact: the game gave {0} a {1} of {2} items through SetList; SourceData is that same list: {3}",
+            "the game gave {0} a {1} of {2} items through SetList; SourceData is that same list: {3}",
             Part(path),
             Part(listType),
             count,
-            sourceIsPassed ? "yes" : "no");
+            sourceIsPassed ? "yes" : "no"));
     }
 
     /// <summary>Once: the runtime types and counts of the first pair merged, and whether the list keeps the merged list itself as its data.</summary>
     public static string FirstMerge(string? technicalType, int technical, string? setPiecesType, int setPieces, string? itemType, string? mergedType, int itemCount, bool sourceIsMerged)
     {
-        return string.Format(
+        return Fact(string.Format(
             CultureInfo.InvariantCulture,
-            Prefix + "fact: first pair: Technical {0} of {1}, Set Pieces {2} of {3}, items {4}; merged list {5} of {6}; list ItemCount after the merge {7}; SourceData is the merged list: {8}",
+            "first pair: Technical {0} of {1}, Set Pieces {2} of {3}, items {4}; merged list {5} of {6}; list ItemCount after the merge {7}; SourceData is the merged list: {8}",
             Part(technicalType),
             technical,
             Part(setPiecesType),
@@ -86,7 +89,7 @@ public static class MergedLines
             Part(mergedType),
             technical + setPieces,
             itemCount,
-            sourceIsMerged ? "yes" : "no");
+            sourceIsMerged ? "yes" : "no"));
     }
 
     /// <summary>Once per place: the first pair there shown merged and in order.</summary>
@@ -131,7 +134,7 @@ public static class MergedLines
     /// <summary>Once per place: the game changed the Technical list's items by a route T7UI does not patch.</summary>
     public static string Changed(string? place)
     {
-        return string.Format(CultureInfo.InvariantCulture, Prefix + "fact: the game changed the merged list's items without SetList ({0}); merged again", Part(place));
+        return Fact(string.Format(CultureInfo.InvariantCulture, "the game changed the merged list's items without SetList ({0}); merged again", Part(place)));
     }
 
     /// <summary>After the install and on a live switch-on: the walk of the open screens.</summary>
@@ -152,6 +155,26 @@ public static class MergedLines
         return Counted("removed: {0} pairs back to the game's two lists", pairs, failed);
     }
 
+    /// <summary>
+    /// A screen switched off live while the feature stays on (REQ-SET-04): that screen's pairs
+    /// went back to the game's two lists, for example
+    /// "T7UI merged-technicals screen PlayerTooltip switched off live: 2 pairs back to the game's two lists".
+    /// </summary>
+    public static string ScreenOff(Screen screen, int pairs, int failed)
+    {
+        return Counted("screen " + ScreenCatalogue.Key(screen) + " switched off live: {0} pairs back to the game's two lists", pairs, failed);
+    }
+
+    /// <summary>
+    /// A screen switched on live (REQ-SET-04): the open screens were walked once and the lists
+    /// found were queued to merge, for example
+    /// "T7UI merged-technicals screen PlayerProfile switched on live: open screens walked, 1 Technical lists queued to merge".
+    /// </summary>
+    public static string ScreenOn(Screen screen, int lists, int failed)
+    {
+        return Counted("screen " + ScreenCatalogue.Key(screen) + " switched on live: open screens walked, {0} Technical lists queued to merge", lists, failed);
+    }
+
     /// <summary>Once per session: the pair limit was reached.</summary>
     public static string PairsFull(int max)
     {
@@ -161,7 +184,7 @@ public static class MergedLines
     /// <summary>Once per session: lists waited for their partner longer than the bounded wait.</summary>
     public static string NotFound(int lists)
     {
-        return string.Format(CultureInfo.InvariantCulture, Prefix + "fact: {0} attribute lists were not on screen with a partner within ten seconds; they are left as the game shows them", lists);
+        return Fact(string.Format(CultureInfo.InvariantCulture, "{0} attribute lists were not on screen with a partner within ten seconds; they are left as the game shows them", lists));
     }
 
     private static string SourceText(CultureSource source)
@@ -172,6 +195,12 @@ public static class MergedLines
             CultureSource.GameDefaultCulture => "the game's default culture",
             _ => "neither: invariant fallback",
         };
+    }
+
+    // A research fact: "T7UI merged-technicals debug: fact: ...", one line, bounded.
+    private static string Fact(string text)
+    {
+        return DebugLines.Fact(FeatureId, "fact: " + text);
     }
 
     private static string Counted(string format, int count, int failed)

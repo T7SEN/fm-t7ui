@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using T7UI.Core.MatchTiles;
+using T7UI.Core.Settings;
 
 using Xunit;
 
@@ -29,6 +30,8 @@ public sealed class MatchTileLinesTests
             MatchTileLines.SwitchedOff(11, 0),
             MatchTileLines.ListLeft(11),
             MatchTileLines.RowsLetGo(4),
+            MatchTileLines.ScreenOn(Screen.MatchScreen, 1, 11, 11, 11, 0),
+            MatchTileLines.ScreenOff(Screen.MatchScreen, 11, 0),
         };
 
         foreach (string line in lines)
@@ -43,7 +46,7 @@ public sealed class MatchTileLinesTests
     public void TheValueLineIsTheDecisiveInGameFact()
     {
         Assert.Equal(
-            "T7UI match-tiles fact: the game sent a value to an inserted match tile text, first value SignedWhole",
+            "T7UI match-tiles debug: fact: the game sent a value to an inserted match tile text, first value SignedWhole",
             MatchTileLines.ValueSent("SignedWhole"));
     }
 
@@ -73,7 +76,7 @@ public sealed class MatchTileLinesTests
         try
         {
             System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
-            Assert.Equal("T7UI match-tiles fact: expanded tile 120 x 110.5 px, its line 100 x 40 px", MatchTileLines.TileSize(120f, 110.5f, 100f, 40f));
+            Assert.Equal("T7UI match-tiles debug: fact: expanded tile 120 x 110.5 px, its line 100 x 40 px", MatchTileLines.TileSize(120f, 110.5f, 100f, 40f));
         }
         finally
         {
@@ -114,7 +117,7 @@ public sealed class MatchTileLinesTests
     public void TheLateBindLineCarriesItsCount()
     {
         Assert.Equal(
-            "T7UI match-tiles fact: 9 inserted texts were still unbound at the periodic check while their tile's icon was bound; T7UI binds them at the next frame step",
+            "T7UI match-tiles debug: fact: 9 inserted texts were still unbound at the periodic check while their tile's icon was bound; T7UI binds them at the next frame step",
             MatchTileLines.LateBind(9));
     }
 
@@ -135,7 +138,7 @@ public sealed class MatchTileLinesTests
     public void TheLeftLineCarriesTheCountTheInGameCheckReads()
     {
         Assert.Equal(
-            "T7UI match-tiles fact: 7 tiles kept the game's look: the condition switch is in neither the expanded nor the collapsed tile shape",
+            "T7UI match-tiles debug: fact: 7 tiles kept the game's look: the condition switch is in neither the expanded nor the collapsed tile shape",
             MatchTileLines.Left(MatchTileLeft.UnknownShape, 7));
     }
 
@@ -144,7 +147,7 @@ public sealed class MatchTileLinesTests
     public void TheRowsLetGoLineCarriesItsCount()
     {
         Assert.Equal(
-            "T7UI match-tiles fact: 12 texts in rows the list no longer shows were taken out",
+            "T7UI match-tiles debug: fact: 12 texts in rows the list no longer shows were taken out",
             MatchTileLines.RowsLetGo(12));
     }
 
@@ -156,6 +159,80 @@ public sealed class MatchTileLinesTests
         Assert.EndsWith("; 3 failed", MatchTileLines.SwitchedOn(1, 2, 2, 2, 3), StringComparison.Ordinal);
         Assert.DoesNotContain("failed", MatchTileLines.SwitchedOff(2, 0), StringComparison.Ordinal);
         Assert.EndsWith("; 1 steps failed", MatchTileLines.SwitchedOff(2, 1), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-SET-05")]
+    public void ResearchFactsAreDebugLines()
+    {
+        string[] facts =
+        {
+            MatchTileLines.IconPath("playerinfo.Condition", "visual function", true),
+            MatchTileLines.ListSeen(MatchListKind.Subs, "sublist", "List`1", null, 7),
+            MatchTileLines.ValueSent("SignedWhole"),
+            MatchTileLines.GameBind(),
+            MatchTileLines.BoundAtFrameStep(3),
+            MatchTileLines.LateBind(9),
+            MatchTileLines.TileSize(1f, 2f, 3f, 4f),
+            MatchTileLines.GameLook(MatchTileGameLook.NoIcon),
+            MatchTileLines.IconFollowed(),
+            MatchTileLines.Left(MatchTileLeft.BookFull, 1),
+            MatchTileLines.RowsLetGo(2),
+        };
+
+        foreach (string line in facts)
+        {
+            Assert.StartsWith("T7UI match-tiles debug: fact: ", line, StringComparison.Ordinal);
+        }
+
+        Assert.Equal("T7UI match-tiles debug: fact: the game's own bind reached an inserted match tile text", MatchTileLines.GameBind());
+    }
+
+    [Fact]
+    [Trait("req", "REQ-SET-05")]
+    public void TheEverydayLinesAreNotDebugLines()
+    {
+        string[] lines =
+        {
+            MatchTileLines.Installed("a"),
+            MatchTileLines.FirstTile(MatchTileKind.Collapsed, MatchListKind.Subs),
+            MatchTileLines.SwitchedOn(1, 2, 2, 2, 0),
+            MatchTileLines.SwitchedOff(2, 0),
+            MatchTileLines.ListLeft(2),
+            MatchTileLines.ScreenOn(Screen.MatchScreen, 1, 2, 2, 2, 0),
+            MatchTileLines.ScreenOff(Screen.MatchScreen, 2, 0),
+        };
+
+        foreach (string line in lines)
+        {
+            Assert.DoesNotContain(" debug: ", line, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
+    [Trait("req", "REQ-SET-04")]
+    public void TheScreenLinesNameTheScreen()
+    {
+        Assert.Equal(
+            "T7UI match-tiles screen MatchScreen switched on live: 1 squad bar lists, 11 tiles seen, 11 texts added, 11 bound at once",
+            MatchTileLines.ScreenOn(Screen.MatchScreen, 1, 11, 11, 11, 0));
+        Assert.Equal(
+            "T7UI match-tiles screen MatchScreen switched off live: 11 texts removed, the game's tiles restored",
+            MatchTileLines.ScreenOff(Screen.MatchScreen, 11, 0));
+        Assert.EndsWith("; 2 failed", MatchTileLines.ScreenOn(Screen.MatchScreen, 1, 2, 2, 2, 2), StringComparison.Ordinal);
+        Assert.EndsWith("; 3 steps failed", MatchTileLines.ScreenOff(Screen.MatchScreen, 2, 3), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-SET-02")]
+    public void TheFeatureSwitchLinesKeepTheirWording()
+    {
+        Assert.Equal(
+            "T7UI match-tiles switched on live: 1 squad bar lists, 11 tiles seen, 11 texts added, 11 bound at once",
+            MatchTileLines.SwitchedOn(1, 11, 11, 11, 0));
+        Assert.Equal(
+            "T7UI match-tiles switched off: 11 texts removed, the game's tiles restored",
+            MatchTileLines.SwitchedOff(11, 0));
     }
 
     [Theory]

@@ -162,15 +162,29 @@ public sealed class SquadBandsTests
         Assert.False(bands.Colours is RgbaColour[]);
     }
 
+    [Theory]
+    [Trait("req", "REQ-COL-02")]
+    [InlineData(Preset.Game)]
+    [InlineData(Preset.KRoll93Style)]
+    public void GameAndKRoll93StyleGiveTheGamesSquadBands(Preset preset)
+    {
+        Assert.Same(SquadBands.Condition, SquadBands.Default(ValueScale.Condition, preset));
+        Assert.Same(SquadBands.Sharpness, SquadBands.Default(ValueScale.Sharpness, preset));
+        Assert.Same(SquadBands.Jadedness, SquadBands.Default(ValueScale.Jadedness, preset));
+    }
+
     [Fact]
     [Trait("req", "REQ-COL-02")]
-    public void EveryPresetGivesTheSameSquadBands()
+    public void ColourBlindSafeGivesItsOwnSquadBands()
     {
-        foreach (Preset preset in Enum.GetValues<Preset>())
+        foreach (ValueScale scale in new[] { ValueScale.Condition, ValueScale.Sharpness, ValueScale.Jadedness })
         {
-            Assert.Same(SquadBands.Condition, SquadBands.Default(ValueScale.Condition, preset));
-            Assert.Same(SquadBands.Sharpness, SquadBands.Default(ValueScale.Sharpness, preset));
-            Assert.Same(SquadBands.Jadedness, SquadBands.Default(ValueScale.Jadedness, preset));
+            ColourBands bands = SquadBands.Default(scale, Preset.ColourBlindSafe)!;
+
+            Assert.Same(PresetBands.SquadDefault(scale, Preset.ColourBlindSafe), bands);
+            Assert.Same(bands, SquadBands.Effective(scale, Preset.ColourBlindSafe, null));
+            Assert.Equal(SquadBands.Default(scale, Preset.Game)!.Thresholds, bands.Thresholds);
+            Assert.NotEqual(SquadBands.Default(scale, Preset.Game)!.Colours, bands.Colours);
         }
     }
 
@@ -225,7 +239,7 @@ public sealed class SquadBandsTests
     {
         Assert.Same(SquadBands.Condition, SquadBands.Effective(ValueScale.Condition, Preset.Game, null));
         Assert.Same(SquadBands.Sharpness, SquadBands.Effective(ValueScale.Sharpness, Preset.KRoll93Style, null));
-        Assert.Same(SquadBands.Jadedness, SquadBands.Effective(ValueScale.Jadedness, Preset.ColourBlindSafe, null));
+        Assert.Same(SquadBands.Default(ValueScale.Jadedness, Preset.ColourBlindSafe), SquadBands.Effective(ValueScale.Jadedness, Preset.ColourBlindSafe, null));
     }
 
     [Theory]

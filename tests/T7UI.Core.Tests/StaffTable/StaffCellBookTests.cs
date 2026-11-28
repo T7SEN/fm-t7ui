@@ -55,6 +55,51 @@ public sealed class StaffCellBookTests
     }
 
     [Fact]
+    [Trait("req", "REQ-COL-02")]
+    public void AddLooseReportsOnlyTheAddThatForgotEveryLooseCell()
+    {
+        StaffCellBook book = new(2, 16);
+
+        Assert.False(book.AddLoose(new IntPtr(1), StaffFeature.Numbers, StaffCellShape.Profile));
+        Assert.False(book.AddLoose(new IntPtr(2), StaffFeature.Numbers, StaffCellShape.Profile));
+        Assert.True(book.AddLoose(new IntPtr(3), StaffFeature.Numbers, StaffCellShape.Profile));
+        Assert.False(book.AddLoose(new IntPtr(4), StaffFeature.Numbers, StaffCellShape.Profile));
+
+        Assert.False(book.TryGet(new IntPtr(1), out _));
+        Assert.True(book.TryGet(new IntPtr(3), out _));
+        Assert.Equal(2, book.LooseCount);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-COL-02")]
+    public void UpdatingAKnownLooseCellAtTheLimitForgetsNothing()
+    {
+        StaffCellBook book = new(2, 16);
+        _ = book.AddLoose(new IntPtr(1), StaffFeature.Numbers, StaffCellShape.Profile);
+        _ = book.AddLoose(new IntPtr(2), StaffFeature.Numbers, StaffCellShape.Profile);
+
+        Assert.False(book.AddLoose(new IntPtr(2), StaffFeature.Numbers, StaffCellShape.Scout));
+
+        Assert.True(book.TryGet(new IntPtr(1), out _));
+        Assert.Equal(2, book.LooseCount);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-COL-02")]
+    public void ALooseAddAtTheLimitReportsTheForgetEvenWhenItReplacesATableCell()
+    {
+        StaffCellBook book = new(1, 16);
+        _ = book.AddLoose(new IntPtr(1), StaffFeature.Numbers, StaffCellShape.Profile);
+        Assert.True(book.AddTableCell(TableA, new IntPtr(50), StaffFeature.Numbers, StaffCellShape.Table));
+
+        Assert.True(book.AddLoose(new IntPtr(50), StaffFeature.Numbers, StaffCellShape.Profile));
+
+        Assert.False(book.TryGet(new IntPtr(1), out _));
+        Assert.Equal(0, book.CellsOf(TableA));
+        Assert.Equal(1, book.LooseCount);
+    }
+
+    [Fact]
     [Trait("req", "REQ-STAFF-01")]
     public void AddingTheSameLooseCellTwiceCountsOnce()
     {
