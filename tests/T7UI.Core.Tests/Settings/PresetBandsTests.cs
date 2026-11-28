@@ -9,12 +9,9 @@ namespace T7UI.Core.Tests.Settings;
 public sealed class PresetBandsTests
 {
     private static readonly int[] AttributeThresholds = { 6, 11, 16 };
-    private static readonly int[] ConditionThresholds = { 51, 66, 76, 86 };
-    private static readonly int[] SharpnessThresholds = { 15, 30, 45, 61, 73, 85 };
-    private static readonly int[] JadednessThresholds = { 1, 400, 600, 800 };
     private static readonly int[] OneThreshold = { 10 };
 
-    public static TheoryData<Preset> Presets { get; } = new() { Preset.Game, Preset.KRoll93Style, Preset.ColourBlindSafe };
+    public static TheoryData<Preset> Presets { get; } = new() { Preset.Game, Preset.KRoll93Style };
 
     public static TheoryData<string> ScaleNames { get; } = new() { "Attribute", "Condition", "Sharpness", "Jadedness" };
 
@@ -53,16 +50,6 @@ public sealed class PresetBandsTests
 
     [Fact]
     [Trait("req", "REQ-COL-02")]
-    public void ColourBlindSafeColoursStaffWithFourSteps()
-    {
-        ColourBands bands = PresetBands.AttributeDefault(Preset.ColourBlindSafe)!;
-
-        Assert.Equal(AttributeThresholds, bands.Thresholds);
-        Assert.Equal(new[] { PresetPalette.Cb1, PresetPalette.Cb3, PresetPalette.Cb5, PresetPalette.Cb7 }, bands.Colours);
-    }
-
-    [Fact]
-    [Trait("req", "REQ-COL-02")]
     public void AnUndefinedPresetHasNoStaffColours()
     {
         Assert.Null(PresetBands.AttributeDefault((Preset)7));
@@ -70,45 +57,12 @@ public sealed class PresetBandsTests
 
     [Theory]
     [Trait("req", "REQ-COL-02")]
-    [InlineData(Preset.Game)]
-    [InlineData(Preset.KRoll93Style)]
-    public void GameAndKRoll93StyleUseTheGamesSquadBands(Preset preset)
+    [MemberData(nameof(Presets))]
+    public void EveryPresetUsesTheGamesSquadBands(Preset preset)
     {
         Assert.Same(SquadBands.Condition, PresetBands.SquadDefault(ValueScale.Condition, preset));
         Assert.Same(SquadBands.Sharpness, PresetBands.SquadDefault(ValueScale.Sharpness, preset));
         Assert.Same(SquadBands.Jadedness, PresetBands.SquadDefault(ValueScale.Jadedness, preset));
-    }
-
-    [Fact]
-    [Trait("req", "REQ-COL-02")]
-    public void ColourBlindSafeConditionKeepsTheGamesThresholds()
-    {
-        ColourBands bands = PresetBands.SquadDefault(ValueScale.Condition, Preset.ColourBlindSafe)!;
-
-        Assert.Equal(ConditionThresholds, bands.Thresholds);
-        Assert.Equal(new[] { PresetPalette.Cb1, PresetPalette.Cb3, PresetPalette.Cb4, PresetPalette.Cb5, PresetPalette.Cb7 }, bands.Colours);
-    }
-
-    [Fact]
-    [Trait("req", "REQ-COL-02")]
-    public void ColourBlindSafeSharpnessUsesAllSevenSteps()
-    {
-        ColourBands bands = PresetBands.SquadDefault(ValueScale.Sharpness, Preset.ColourBlindSafe)!;
-
-        Assert.Equal(SharpnessThresholds, bands.Thresholds);
-        Assert.Equal(
-            new[] { PresetPalette.Cb1, PresetPalette.Cb2, PresetPalette.Cb3, PresetPalette.Cb4, PresetPalette.Cb5, PresetPalette.Cb6, PresetPalette.Cb7 },
-            bands.Colours);
-    }
-
-    [Fact]
-    [Trait("req", "REQ-COL-02")]
-    public void ColourBlindSafeJadednessRunsFromGoodToBad()
-    {
-        ColourBands bands = PresetBands.SquadDefault(ValueScale.Jadedness, Preset.ColourBlindSafe)!;
-
-        Assert.Equal(JadednessThresholds, bands.Thresholds);
-        Assert.Equal(new[] { PresetPalette.Cb7, PresetPalette.Cb5, PresetPalette.Cb4, PresetPalette.Cb3, PresetPalette.Cb1 }, bands.Colours);
     }
 
     [Theory]
@@ -123,8 +77,8 @@ public sealed class PresetBandsTests
     [Trait("req", "REQ-COL-03")]
     public void AnUnknownScaleHasNoSquadDefault()
     {
-        Assert.Null(PresetBands.SquadDefault(new ValueScale("Morale", 0, 20), Preset.ColourBlindSafe));
-        Assert.Null(PresetBands.Effective(new ValueScale("Morale", 0, 20), Preset.ColourBlindSafe, null));
+        Assert.Null(PresetBands.SquadDefault(new ValueScale("Morale", 0, 20), Preset.KRoll93Style));
+        Assert.Null(PresetBands.Effective(new ValueScale("Morale", 0, 20), Preset.KRoll93Style, null));
     }
 
     [Fact]
@@ -132,8 +86,8 @@ public sealed class PresetBandsTests
     public void AnEqualScaleMadeElsewhereFindsItsBands()
     {
         Assert.Same(
-            PresetBands.SquadDefault(ValueScale.Jadedness, Preset.ColourBlindSafe),
-            PresetBands.SquadDefault(new ValueScale("Jadedness", -500, 1000), Preset.ColourBlindSafe));
+            PresetBands.SquadDefault(ValueScale.Jadedness, Preset.KRoll93Style),
+            PresetBands.SquadDefault(new ValueScale("Jadedness", -500, 1000), Preset.KRoll93Style));
     }
 
     [Fact]
@@ -148,7 +102,7 @@ public sealed class PresetBandsTests
     [MemberData(nameof(Presets))]
     public void TheUsersOverrideWinsUnderEveryPreset(Preset preset)
     {
-        ColourBands mine = new(OneThreshold, new[] { PresetPalette.Cb1, PresetPalette.Cb7 });
+        ColourBands mine = new(OneThreshold, new[] { PresetPalette.KRollGrey, PresetPalette.KRollOrange });
 
         foreach (ValueScale scale in ValueScale.All)
         {
@@ -221,10 +175,9 @@ public sealed class PresetBandsTests
     public void ThePresetBandsAreMadeOnce()
     {
         Assert.Same(PresetBands.AttributeDefault(Preset.KRoll93Style), PresetBands.AttributeDefault(Preset.KRoll93Style));
-        Assert.Same(PresetBands.AttributeDefault(Preset.ColourBlindSafe), PresetBands.AttributeDefault(Preset.ColourBlindSafe));
         Assert.Same(
-            PresetBands.SquadDefault(ValueScale.Sharpness, Preset.ColourBlindSafe),
-            PresetBands.SquadDefault(ValueScale.Sharpness, Preset.ColourBlindSafe));
+            PresetBands.SquadDefault(ValueScale.Sharpness, Preset.KRoll93Style),
+            PresetBands.SquadDefault(ValueScale.Sharpness, Preset.KRoll93Style));
     }
 
     private static ValueScale ScaleNamed(string name)

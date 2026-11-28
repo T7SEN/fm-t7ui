@@ -62,10 +62,10 @@ public sealed class SettingsTextTests
     {
         ScreenSwitches screens = ScreenSwitches.AllOn.With(Screen.TacticsTable, false).With(Screen.StaffProfile, false);
 
-        string line = SettingsText.Snapshot(false, Preset.ColourBlindSafe, AttributeAndJadedness, MatchTilesOnly, screens, false, true);
+        string line = SettingsText.Snapshot(false, Preset.KRoll93Style, AttributeAndJadedness, MatchTilesOnly, screens, false, true);
 
         Assert.Equal(
-            "T7UI settings debug: Enabled false, Preset ColourBlindSafe, colour overrides Attribute, Jadedness, features off MatchTiles, screens off StaffProfile, TacticsTable, badge main menu off, top bar on",
+            "T7UI settings debug: Enabled false, Preset KRoll93Style, colour overrides Attribute, Jadedness, features off MatchTiles, screens off StaffProfile, TacticsTable, badge main menu off, top bar on",
             line);
     }
 
@@ -93,7 +93,6 @@ public sealed class SettingsTextTests
     [Trait("req", "REQ-COL-02")]
     [InlineData(Preset.Game, "Game")]
     [InlineData(Preset.KRoll93Style, "KRoll93Style")]
-    [InlineData(Preset.ColourBlindSafe, "ColourBlindSafe")]
     [InlineData((Preset)7, "unknown")]
     public void PresetNameIsTheSettingsName(Preset preset, string name)
     {

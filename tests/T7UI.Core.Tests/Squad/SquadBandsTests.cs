@@ -166,26 +166,11 @@ public sealed class SquadBandsTests
     [Trait("req", "REQ-COL-02")]
     [InlineData(Preset.Game)]
     [InlineData(Preset.KRoll93Style)]
-    public void GameAndKRoll93StyleGiveTheGamesSquadBands(Preset preset)
+    public void EveryPresetGivesTheGamesSquadBands(Preset preset)
     {
         Assert.Same(SquadBands.Condition, SquadBands.Default(ValueScale.Condition, preset));
         Assert.Same(SquadBands.Sharpness, SquadBands.Default(ValueScale.Sharpness, preset));
         Assert.Same(SquadBands.Jadedness, SquadBands.Default(ValueScale.Jadedness, preset));
-    }
-
-    [Fact]
-    [Trait("req", "REQ-COL-02")]
-    public void ColourBlindSafeGivesItsOwnSquadBands()
-    {
-        foreach (ValueScale scale in new[] { ValueScale.Condition, ValueScale.Sharpness, ValueScale.Jadedness })
-        {
-            ColourBands bands = SquadBands.Default(scale, Preset.ColourBlindSafe)!;
-
-            Assert.Same(PresetBands.SquadDefault(scale, Preset.ColourBlindSafe), bands);
-            Assert.Same(bands, SquadBands.Effective(scale, Preset.ColourBlindSafe, null));
-            Assert.Equal(SquadBands.Default(scale, Preset.Game)!.Thresholds, bands.Thresholds);
-            Assert.NotEqual(SquadBands.Default(scale, Preset.Game)!.Colours, bands.Colours);
-        }
     }
 
     [Fact]
@@ -229,7 +214,7 @@ public sealed class SquadBandsTests
         ColourBands mine = new(OneThreshold, new[] { Strong1, Strong10 });
 
         Assert.Same(mine, SquadBands.Effective(ValueScale.Condition, Preset.Game, mine));
-        Assert.Same(mine, SquadBands.Effective(ValueScale.Jadedness, Preset.ColourBlindSafe, mine));
+        Assert.Same(mine, SquadBands.Effective(ValueScale.Jadedness, Preset.KRoll93Style, mine));
         Assert.Same(mine, SquadBands.Effective(ValueScale.Attribute, Preset.KRoll93Style, mine));
     }
 
@@ -239,7 +224,7 @@ public sealed class SquadBandsTests
     {
         Assert.Same(SquadBands.Condition, SquadBands.Effective(ValueScale.Condition, Preset.Game, null));
         Assert.Same(SquadBands.Sharpness, SquadBands.Effective(ValueScale.Sharpness, Preset.KRoll93Style, null));
-        Assert.Same(SquadBands.Default(ValueScale.Jadedness, Preset.ColourBlindSafe), SquadBands.Effective(ValueScale.Jadedness, Preset.ColourBlindSafe, null));
+        Assert.Same(SquadBands.Jadedness, SquadBands.Effective(ValueScale.Jadedness, Preset.KRoll93Style, null));
     }
 
     [Theory]

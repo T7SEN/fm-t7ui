@@ -20,11 +20,4 @@ public enum Preset
     /// palette; the squad values keep the game's own bands.
     /// </summary>
     KRoll93Style,
-
-    /// <summary>
-    /// Orange for low to blue for high, readable with protanopia and deuteranopia, for players
-    /// who leave the game's Colour Blind Mode off. That mode is a filter over the whole screen,
-    /// so it also changes these colours.
-    /// </summary>
-    ColourBlindSafe,
 }

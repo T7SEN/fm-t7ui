@@ -112,7 +112,7 @@ public sealed class SelfCheckReportTests
     {
         HealthSummary summary = new(2, 3, BadgeLevel.Warn);
         SettingsReport settings = new(
-            Preset.ColourBlindSafe,
+            Preset.KRoll93Style,
             AttributeAndCondition,
             ScreenSwitches.AllOn.With(Screen.PlayerTooltip, false),
             DebugLog: true);
@@ -127,7 +127,7 @@ public sealed class SelfCheckReportTests
             + "BepInEx: 6.0.0-be.755+3fab71a\n"
             + "Written: 2026-11-28 10:00:00\n"
             + "Badge: T7UI ⚠ 2/3\n"
-            + "Preset: ColourBlindSafe\n"
+            + "Preset: KRoll93Style\n"
             + "Colour overrides: Attribute, Condition\n"
             + "Screens off: PlayerTooltip\n"
             + "Debug log: on\n"

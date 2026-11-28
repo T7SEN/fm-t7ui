@@ -67,11 +67,11 @@ public sealed class StaffColourRuleTests
     [Trait("req", "REQ-COL-03")]
     public void BandsCompareByContent()
     {
-        ColourBands a = new(new List<int> { 6, 11, 16 }, new List<RgbaColour> { PresetPalette.Cb1, PresetPalette.Cb3, PresetPalette.Cb5, PresetPalette.Cb7 });
-        ColourBands same = new(new List<int> { 6, 11, 16 }, new List<RgbaColour> { PresetPalette.Cb1, PresetPalette.Cb3, PresetPalette.Cb5, PresetPalette.Cb7 });
+        ColourBands a = new(new List<int> { 6, 11, 16 }, new List<RgbaColour> { PresetPalette.KRollGrey, PresetPalette.KRollWhite, PresetPalette.KRollGreen, PresetPalette.KRollOrange });
+        ColourBands same = new(new List<int> { 6, 11, 16 }, new List<RgbaColour> { PresetPalette.KRollGrey, PresetPalette.KRollWhite, PresetPalette.KRollGreen, PresetPalette.KRollOrange });
         ColourBands otherThreshold = new(new List<int> { 6, 12, 16 }, a.Colours);
-        ColourBands otherColour = new(a.Thresholds, new List<RgbaColour> { PresetPalette.Cb1, PresetPalette.Cb3, PresetPalette.Cb5, PresetPalette.Cb6 });
-        ColourBands shorter = new(new List<int> { 6, 11 }, new List<RgbaColour> { PresetPalette.Cb1, PresetPalette.Cb3, PresetPalette.Cb5 });
+        ColourBands otherColour = new(a.Thresholds, new List<RgbaColour> { PresetPalette.KRollGrey, PresetPalette.KRollWhite, PresetPalette.KRollGreen, PresetPalette.KRollWhite });
+        ColourBands shorter = new(new List<int> { 6, 11 }, new List<RgbaColour> { PresetPalette.KRollGrey, PresetPalette.KRollWhite, PresetPalette.KRollGreen });
 
         Assert.True(StaffColourRule.SameBands(a, same));
         Assert.True(StaffColourRule.SameBands(null, null));

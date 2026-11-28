@@ -60,7 +60,6 @@ public static class SettingsText
         {
             Preset.Game => nameof(Preset.Game),
             Preset.KRoll93Style => nameof(Preset.KRoll93Style),
-            Preset.ColourBlindSafe => nameof(Preset.ColourBlindSafe),
             _ => Unknown,
         };
     }

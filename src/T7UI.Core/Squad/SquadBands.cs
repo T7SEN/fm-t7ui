@@ -11,8 +11,7 @@ namespace T7UI.Core.Squad;
 /// Condition: thresholds 51, 66, 76, 86; colours strong 1, 3, 5, 8, 10.
 /// Sharpness: thresholds 15, 30, 45, 61, 73, 85; colours strong 1, 2, 3, 5, 7, 8, 10.
 /// Jadedness: thresholds 1, 400, 600, 800; colours strong 10, 8, 5, 3, 1 (higher is more jaded).
-/// The Game and KRoll93Style presets use these bands; ColourBlindSafe keeps the thresholds with
-/// its own colours (P6, <see cref="PresetBands"/>).
+/// Every preset uses these bands (P6, <see cref="PresetBands"/>).
 /// </summary>
 public static class SquadBands
 {
