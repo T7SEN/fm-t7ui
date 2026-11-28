@@ -138,7 +138,7 @@ internal static class T7UISettings
         else if (s_rejectedPreset != preset)
         {
             s_rejectedPreset = preset;
-            Plugin.L.LogWarning(SettingsText.Ignored(General, "Preset", "not one of Game, KRoll93Style, ColourBlindSafe"));
+            Plugin.L.LogWarning(SettingsText.Ignored(General, "Preset", "not one of Game, KRoll93Style"));
         }
 
         foreach (ColourPair pair in Pairs)
@@ -242,7 +242,6 @@ internal static class T7UISettings
         "Colours for the numbers T7UI shows: staff numbers, Condition, Sharpness, Jadedness and the match tiles. "
         + "Game: the game's own colours. "
         + "KRoll93Style: staff attributes 16+ orange, 11+ green, 6+ white, below 6 grey; squad values in the game's colours. "
-        + "ColourBlindSafe: orange for low to blue for high, readable with protanopia and deuteranopia; not meant to be combined with the game's own Colour Blind Mode. "
         + "Player attributes keep the colours chosen in the game's Preferences.";
 
     private sealed class ColourPair
