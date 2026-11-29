@@ -8,7 +8,8 @@ assembly.
 Checks two things:
 1. The references the Core project declares, as MSBuild evaluates them, so anything imported
    from Directory.Build.props counts too.
-2. The assembly references compiled into the built T7UI.Core.dll.
+2. The assembly references compiled into the built T7UI.Core.dll, which may name only .NET
+   framework assemblies.
 Build first (dotnet build -c Release). Exit code 0 means the boundary holds, 1 means it does
 not.
 
@@ -29,7 +30,10 @@ $project = Join-Path $repoRoot 'src\T7UI.Core\T7UI.Core.csproj'
 $assembly = Join-Path $repoRoot "src\T7UI.Core\bin\$Configuration\net6.0\T7UI.Core.dll"
 
 # Names Core must never reference: the loader, Unity, interop, patching, the plugin, the game.
-$forbidden = '^(BepInEx|UnityEngine|Unity\.|Il2Cpp|0Harmony|HarmonyX|MonoMod|Assembly-CSharp|FM\.|SI\.|T7UI$)'
+$forbidden = '^(BepInEx|UnityEngine|Unity\.|Il2Cpp|0Harmony|HarmonyX|MonoMod|Assembly-CSharp|FM\.|FMGame|SI\.|SIShared|T7UI$)'
+# The only assemblies the built Core may reference: the .NET framework itself. Any other name,
+# a game interop assembly the list above does not know included, breaks the boundary.
+$allowed = '^(System(\..+)?|Microsoft\..+|netstandard|mscorlib)$'
 $problems = New-Object 'System.Collections.Generic.List[string]'
 
 function Get-ItemList($items, [string] $kind) {
@@ -58,9 +62,11 @@ foreach ($kind in @('Reference', 'PackageReference', 'ProjectReference')) {
         if ($name -match $forbidden) {
             $problems.Add("Core project declares $kind '$identity'.")
         }
+        # Core needs no assembly from a file path at all, so any HintPath is a problem, whichever
+        # way its slashes lean.
         $hintProperty = $item.PSObject.Properties['HintPath']
-        if ($null -ne $hintProperty -and ([string] $hintProperty.Value) -match '\\BepInEx\\') {
-            $problems.Add("Core project references a file under BepInEx: $($hintProperty.Value)")
+        if ($null -ne $hintProperty -and -not [string]::IsNullOrWhiteSpace([string] $hintProperty.Value)) {
+            $problems.Add("Core project references an assembly by file path: $($hintProperty.Value)")
         }
     }
 }
@@ -92,7 +98,7 @@ else {
     $referenced = @($loaded.GetReferencedAssemblies() | ForEach-Object { $_.Name })
 }
 foreach ($name in $referenced) {
-    if ($name -match $forbidden) {
+    if ($name -match $forbidden -or $name -notmatch $allowed) {
         $problems.Add("T7UI.Core.dll references assembly '$name'.")
     }
 }

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/T7UI.Core/T7UI.Core.csproj" />
