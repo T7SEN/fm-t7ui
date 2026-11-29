@@ -23,7 +23,7 @@ internal static class SquadColours
 
     private static int s_settingsVersion = int.MinValue;
 
-    /// <summary>Goes up by one at every refresh, so a text knows its colour is from older settings.</summary>
+    /// <summary>Goes up by one at every refresh that changed a band, so a text knows its colour is from older settings.</summary>
     internal static int Generation { get; private set; }
 
     /// <summary>True while the colours match the last settings check.</summary>

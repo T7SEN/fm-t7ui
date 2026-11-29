@@ -704,7 +704,7 @@ internal static class MergedPairs
             return;
         }
 
-        // The language is read again before a remembered order is used (one static field read),
+        // The language is read again before a remembered order is used (two static field reads),
         // so a merge after a language change never checks its rows with the old comparer.
         if (MergedCulture.Refresh())
         {

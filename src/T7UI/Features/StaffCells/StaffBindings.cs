@@ -12,7 +12,7 @@ namespace T7UI.Features.StaffCells;
 /// The bindings the engine gives cells, one saved copy per cell shape instead of one per cell
 /// (REQ-SET-02): the game's own word binding, copied from the first unchanged cell of the shape,
 /// and the number binding built once from it. Every cell of a shape shares the template's
-/// binding, so one copy restores any of them (p3-binding recon 5a). Data-table and scout cells
+/// binding, so one copy restores any of them (P3 recon). Data-table and scout cells
 /// keep one pair per binding path, because their function argument names the path, so each cell
 /// gets back the word binding of its own place. Everything built here
 /// stays referenced for the session, which keeps the game objects and strings inside alive.

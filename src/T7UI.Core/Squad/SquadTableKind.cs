@@ -10,6 +10,6 @@ public enum SquadTableKind
     /// <summary>The Squad screen table (list team.FilteredPlayers, PlayerTableFactory). Rows are the players.</summary>
     Squad,
 
-    /// <summary>The Tactics screen table outside a match (list Tactic.FilteredPlayers, TacticTeamSelectionTableFactory). Rows wrap the players; cells bind binding.Player.</summary>
+    /// <summary>The Tactics screen table, outside and during a match (list Tactic.FilteredPlayers; outside a match its factory is TacticTeamSelectionTableFactory, and during a match the cell templates keep T7UI out). Rows wrap the players; cells bind binding.Player.</summary>
     Tactics,
 }

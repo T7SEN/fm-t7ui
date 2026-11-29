@@ -115,7 +115,7 @@ internal static class MatchTileGuard
     }
 
     /// <summary>
-    /// The game-icon state: the text empty and hidden, and the icon's inline width and visibility
+    /// The game-icon state: the text empty and hidden, and the icon's inline width, height and visibility
     /// cleared when T7UI set them. Text and style writes only, so it is safe inside the game's
     /// callbacks and events.
     /// </summary>
@@ -222,8 +222,9 @@ internal static class MatchTileGuard
     }
 
     // The switch can replace its condition icon after T7UI linked a freshly made tile (it clones a
-    // child the first time it shows it): in P5 round 1, 9 of 10 expanded tiles kept the game's heart
-    // while their switch held one visible icon. So the icon T7UI holds must still be the switch's
+    // child the first time it shows it). That was the first guess for the P5 round 1 tiles that kept
+    // the game's heart; their cause was texts never bound (D-056 item 3), and this check stays as a
+    // guard. So the icon T7UI holds must still be the switch's
     // child; when it is not, the switch's current icon takes its place, T7UI's inline styles come
     // off the old one, and the caller hides the new one when a number shows. False when the switch
     // holds no condition icon at the moment.
@@ -270,7 +271,7 @@ internal static class MatchTileGuard
     }
 
     // The switch clones a child the first time it shows it (one child for a fit player, two after
-    // an injury in dump 180310), so the other children are read again only when the count changes.
+    // an injury in a live UI dump), so the other children are read again only when the count changes.
     private static void RefreshOthers(MatchTileLink link)
     {
         VisualElement conditionSwitch = link.Switch;

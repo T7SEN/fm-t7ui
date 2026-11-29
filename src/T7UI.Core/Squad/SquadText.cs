@@ -6,7 +6,7 @@ namespace T7UI.Core.Squad;
 /// <summary>
 /// The text of a squad number. The percent form is the game's own, "[%number#1]%" in its
 /// percentage cells: digits then "%" with no space, a constant in the game's templates for every
-/// language (recon 2026-11-27, p4-runtime R1). Digits are invariant. The strings are made once,
+/// language (recon 2026-11-27). Digits are invariant. The strings are made once,
 /// so a cell bind allocates nothing (REQ-PERF-01).
 /// </summary>
 public static class SquadText

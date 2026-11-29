@@ -33,7 +33,7 @@ public static class MergeHosts
     /// <see cref="MaxDepth"/> names is a tooltip host, otherwise PlayerProfile. Null names (an
     /// element without a name, or the unused end of the plugin's reused name buffer) are
     /// skipped; a null list reads as the profile. The plugin's walk calls this with the names it
-    /// collected, so these tests cover the rule it runs.
+    /// collected, so the Core tests cover the rule it runs.
     /// </summary>
     public static Screen ScreenOf(IReadOnlyList<string?>? ancestorNames)
     {

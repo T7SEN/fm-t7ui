@@ -110,7 +110,7 @@ internal static class StaffTexts
         return null;
     }
 
-    /// <summary>True for the profile word cell (proof A's rule: name and path).</summary>
+    /// <summary>True when the path is the profile word path (proof A's rule; the name is tested where the cell is found).</summary>
     internal static bool IsProfileWordPath(string? path)
     {
         return string.Equals(path, StaffAttributeBinding.WordPath, StringComparison.Ordinal);

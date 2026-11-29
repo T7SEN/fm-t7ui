@@ -11,7 +11,7 @@ and deletes nothing. To remove a dev build, delete that folder by hand.
 
 .PARAMETER Install
 The game folder that holds fm.exe and BepInEx. Defaults to the FM27_INSTALL environment
-variable, then to the default Game Pass folder.
+variable, then to D:\Games\Football Manager 27\Content, the install on the test machine.
 
 .PARAMETER Configuration
 The build configuration. Release by default, so a dev test runs what a release would ship.

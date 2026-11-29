@@ -76,7 +76,7 @@ public sealed class SquadHeaderNamesTests
     [Theory]
     [Trait("req", "REQ-SQUAD-05")]
     [MemberData(nameof(SquadColumnsTests.ChangedColumns), MemberType = typeof(SquadColumnsTests))]
-    public void EveryChangedCellButFatigueHasAFullName(SquadTableKind table, string columnId, string cellTemplate, SquadCellKind kind)
+    public void EveryChangedCellButFatigueAndTacticsMoraleHasAFullName(SquadTableKind table, string columnId, string cellTemplate, SquadCellKind kind)
     {
         int? id = SquadHeaderNames.FullNameId(table, columnId, cellTemplate);
 

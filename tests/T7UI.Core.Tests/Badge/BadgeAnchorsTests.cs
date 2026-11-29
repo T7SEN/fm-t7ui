@@ -30,7 +30,7 @@ public sealed class BadgeAnchorsTests
 
     [Fact]
     [Trait("req", "REQ-HEALTH-02")]
-    public void MainMenuBadgeGoesFirstInTheRow()
+    public void MainMenuBadgeGoesLastInTheRow()
     {
         Assert.Equal(int.MaxValue, BadgeAnchors.InsertIndex(BadgePlace.MainMenu, -1));
         Assert.Equal(int.MaxValue, BadgeAnchors.InsertIndex(BadgePlace.MainMenu, 3));

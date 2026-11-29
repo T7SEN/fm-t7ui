@@ -49,7 +49,7 @@ insert_final_newline = true
 #### .NET Coding Conventions ####
 [*.{cs,vb}]
 
-# Organize usings
+# Organise usings
 dotnet_separate_import_directive_groups = true
 dotnet_sort_system_directives_first = true
 # Every C# file starts with the SPDX licence line; dotnet format enforces it (IDE0073).

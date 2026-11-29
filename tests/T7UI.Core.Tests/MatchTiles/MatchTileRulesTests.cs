@@ -18,7 +18,7 @@ public sealed class MatchTileRulesTests
         Assert.Equal(MatchListKind.Squad, MatchTileRules.ListKindOf(path, name));
     }
 
-    // The template outline binds every substitutes' list to the remapped key "sublist" itself.
+    // The template outline binds each substitutes list to the remapped key "sublist" itself.
     [Theory]
     [Trait("req", "REQ-MATCH-01")]
     [InlineData("SubsPlayersList")]

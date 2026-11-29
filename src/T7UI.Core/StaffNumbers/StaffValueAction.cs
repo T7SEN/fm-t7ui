@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 namespace T7UI.Core.StaffNumbers;
 
-/// <summary>What a staff attribute cell shows for the value it received (decision D-016).</summary>
+/// <summary>What a staff attribute cell shows for the value it received (decision D-032).</summary>
 public enum StaffValueAction
 {
     /// <summary>The value is a whole number from 1 to 20: the cell keeps the number the game wrote.</summary>

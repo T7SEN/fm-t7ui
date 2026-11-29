@@ -40,7 +40,7 @@ public sealed class ContrastTests
     [Trait("req", "REQ-HEALTH-07")]
     public void LuminanceUsesTheSrgbCurve()
     {
-        // Mid grey 0x77 is the usual 4.5:1 example against white.
+        // Mid grey 0x77 against white is the usual example just under 4.5:1 (about 4.48:1).
         RgbaColour grey = new(0x77, 0x77, 0x77, 0xFF);
 
         Assert.Equal(0.0, Contrast.Luminance(Black), 9);

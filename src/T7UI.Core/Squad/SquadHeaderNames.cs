@@ -4,26 +4,23 @@ namespace T7UI.Core.Squad;
 /// <summary>
 /// Full column headers (REQ-SQUAD-05): for each column T7UI changes, the game's own translation id
 /// of the column's full name, the name the game's column menu shows for that column (its
-/// DisplayValue; recon 2026-11-27, p4-tables context-menus.txt and squad-header-ids.txt). T7UI
+/// DisplayValue; recon 2026-11-27 of the column menus and header ids). T7UI
 /// shows the game's translated text for that id, so every game language works; no English text
 /// is in the code. The plugin logs the translated text once per column so the choice is checked
 /// in game.
 /// </summary>
 public static class SquadHeaderNames
 {
-    // Menu ids, with the recon lines they come from (p4-tables, 2026-11-27).
-    // In every Squad and Tactics column menu, under the same items: context-menus.txt Squad
-    // collection lines 299, 306, 313, 314; international Squad lines 1314, 1321, 1328, 1329;
-    // Tactics Overview lines 967, 969, 976, 977 (and the other Tactics collections). findings.md T5
-    // line 155 lists the same four.
+    // Menu ids from the recon of 2026-11-27: the column menus of every Squad and Tactics
+    // collection, the international Squad included.
 
     /// <summary>The menu item that adds `match-sharpness`.</summary>
     private const int MatchSharpnessId = 13710;
 
     /// <summary>
-    /// The menu item that adds `morale`; also the `morale` header id (squad-header-ids.txt line 26),
-    /// shown rendered in game. Two Tactics top-level items also add `morale`, 26900 (Possession
-    /// line 897) and 26890 (OverviewCollapsed line 1232), but differ by tab; 13695 is the one in
+    /// The menu item that adds `morale`; also the `morale` header id,
+    /// shown rendered in game. Two Tactics top-level items also add `morale`, 26900 (Possession)
+    /// and 26890 (OverviewCollapsed), but differ by tab; 13695 is the one in
     /// every collection. No menu item adds `morale-icon-only` in any collection, so that column
     /// takes the same id.
     /// </summary>
@@ -32,23 +29,22 @@ public static class SquadHeaderNames
     /// <summary>
     /// "Condition" (seen in game, P4 round 1), used for every Condition column, Squad included:
     /// T7SEN chose it over the Squad column menu's "Overall Physical Condition" (13712), 2026-11-27.
-    /// The Tactics top-level item that adds `condition`: context-menus.txt Overview line 1052, also
-    /// OverviewCollapsed line 1230 and OverviewInMatch line 1616. Possession uses 26898 (line 895)
-    /// and Both 26855 (line 743); Overview is the default tab.
+    /// The Tactics top-level item that adds `condition` in the Overview tab, also in OverviewCollapsed
+    /// and OverviewInMatch. Possession uses 26898 and Both 26855; Overview is the default tab.
     /// </summary>
     private const int TacticsConditionId = 26889;
 
     /// <summary>
-    /// The Tactics top-level item that adds `sharpness`: context-menus.txt Overview line 1053, also
-    /// OverviewCollapsed line 1231 and OverviewInMatch line 1617. Possession uses 26899 (line 896).
+    /// The Tactics top-level item that adds `sharpness` in the Overview tab, also in OverviewCollapsed
+    /// and OverviewInMatch. Possession uses 26899.
     /// </summary>
     private const int TacticsSharpnessId = 26856;
 
     /// <summary>
     /// The translation id of the full name for a column of this table kind, or null when T7UI
     /// leaves that header as the game shows it. The cell template must be the column's
-    /// outside-match cell (the same pairs as SquadColumns.CellKindOf, plus the Squad `morale`
-    /// column with PlayerMoraleCell); any other template, an in-match cell included, gives null.
+    /// outside-match cell (the pairs of SquadColumns.CellKindOf without the Fatigue columns and the
+    /// Tactics `morale` column); any other template, an in-match cell included, gives null.
     /// Squad: condition-icon and condition-icon-large 26889, match-sharpness and
     /// match-sharpness-large 13710, morale-icon-only and morale 13695. Tactics: condition 26889,
     /// condition-icon 26889, sharpness 26856, match-sharpness 13710, morale-icon-only 13695. The

@@ -125,7 +125,7 @@ internal static class SquadValueGuard
         // Both written on every value (a text found again on a returning table may never have had
         // the width set): the game's own icon code sets the icon's display again when its value
         // arrives after T7UI's (a cell filled after it was made), and the zero maximum width keeps
-        // it hidden then (P4 round 1, D-050).
+        // it hidden then (P4 round 1, D-051 item 1).
         link.IconStyle.maxWidth = SquadTexts.ZeroWidth;
         link.IconStyle.display = SquadTexts.HiddenDisplay;
         link.IconHidden = true;

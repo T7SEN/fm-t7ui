@@ -2,8 +2,8 @@
 namespace T7UI.Core.Squad;
 
 /// <summary>
-/// The anchors of the squad features, all names from the game's own templates (recon 2026-11-27,
-/// p4-tables): which list binding makes a table a squad or tactics table, which columns T7UI
+/// The anchors of the squad features, all names from the game's own templates (recon
+/// 2026-11-27): which list binding makes a table a squad or tactics table, which columns T7UI
 /// changes in each (by column id and cell template name), the feature each change belongs to,
 /// and the binding path the added text uses inside each cell (the same path the game's own icon
 /// or tooltip uses in that cell). The cell template name keeps the in-match Tactics tables, whose
@@ -42,7 +42,7 @@ public static class SquadColumns
     public const string SharpnessCellInMatch = "PlayerSharpnessCellInMatch";
 
     // The asset GUID of each cell template, as the game's table factories reference it (recon
-    // 2026-11-27, p4-tables findings T3). In game the column's template is not loaded into the
+    // 2026-11-27). In game the column's template is not loaded into the
     // column's own data, but its asset reference keeps the GUID (P4 round 1, D-050).
     private static readonly KeyValuePair<string, string>[] TemplateGuids =
     {
@@ -141,8 +141,8 @@ public static class SquadColumns
     /// The Direct binding path of the text T7UI adds to a cell of this kind, the path the game's
     /// own element in that cell binds: Condition "player.Condition" (PlayerConditionIconCell's
     /// icon), Sharpness "binding.Sharpness" (PlayerSharpnessCell's icon), Fatigue "binding"
-    /// (PlayerFatigueIconCell, whose column maps binding to the player's fatigue), MoraleWord
-    /// "binding.MoraleString" (PlayerMoraleCellNoText's tooltip). Throws ArgumentOutOfRangeException for None.
+    /// (PlayerFatigueIconCell, whose column maps binding to the player's fatigue), MoraleWord and
+    /// MoraleIcon "binding.MoraleString" (the game's Morale word). Throws ArgumentOutOfRangeException for None.
     /// </summary>
     public static string TextPath(SquadCellKind kind)
     {
@@ -156,7 +156,7 @@ public static class SquadColumns
         };
     }
 
-    /// <summary>True for the kinds whose value T7UI turns into text and colour (Condition, Sharpness, Fatigue); false for MoraleWord, whose text is the game's own word, and None.</summary>
+    /// <summary>True for the kinds whose value T7UI turns into text and colour (Condition, Sharpness, Fatigue); false for MoraleWord and MoraleIcon, whose text is the game's own word, and None.</summary>
     public static bool HasValueRule(SquadCellKind kind)
     {
         return kind is SquadCellKind.Condition or SquadCellKind.Sharpness or SquadCellKind.Fatigue;

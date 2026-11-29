@@ -18,7 +18,7 @@ namespace T7UI.Features.MatchTiles;
 internal static class MatchTileParts
 {
     // The row element the list hands over is the tile's TemplateContainer; its binding root is
-    // its child (dumps 180310 and 180316). One more level covers a wrapper the game may add.
+    // its child (live UI dumps). One more level covers a wrapper the game may add.
     private const int MaxRootDepth = 2;
 
     /// <summary>The tile's binding root (BindingRoot#BindingRoot_SquadOverviewPlayerBlock) at or just under the row, or null.</summary>
@@ -170,7 +170,7 @@ internal static class MatchTileParts
     }
 
     /// <summary>
-    /// Hides the game's icon without touching its display, which the game's switch owns (D-055):
+    /// Hides the game's icon without touching its display, which the game's switch owns (D-054):
     /// no width, no height and invisible. The height matters in the collapsed tile, whose icon
     /// container stacks its children, so a hidden icon with its height pushed the number below it
     /// (P5 round 1, D-056).

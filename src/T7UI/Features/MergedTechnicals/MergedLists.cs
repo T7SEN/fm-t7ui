@@ -21,7 +21,7 @@ internal static class MergedLists
 {
     // The merged lists T7UI made most recently, so a list that still shows one is never taken
     // for the game's own list. The wrappers are held, not only their addresses: a wrapper keeps
-    // its IL2CPP object alive through its GC handle (Il2CppInterop 1.5.1), so a remembered
+    // its IL2CPP object alive through its GC handle (Il2CppInterop 1.5.3), so a remembered
     // address can never be reused by another object, such as the game's next attribute list.
     // The IL2CPP heap does not move objects, so the address read once stays the object's.
     private const int OursKept = 32;

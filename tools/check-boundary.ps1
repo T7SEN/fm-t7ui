@@ -32,7 +32,7 @@ $assembly = Join-Path $repoRoot "src\T7UI.Core\bin\$Configuration\net6.0\T7UI.Co
 # Names Core must never reference: the loader, Unity, interop, patching, the plugin, the game.
 $forbidden = '^(BepInEx|UnityEngine|Unity\.|Il2Cpp|0Harmony|HarmonyX|MonoMod|Assembly-CSharp|FM\.|FMGame|SI\.|SIShared|T7UI$)'
 # The only assemblies the built Core may reference: the .NET framework itself. Any other name,
-# a game interop assembly the list above does not know included, breaks the boundary.
+# including a game interop assembly the list above does not know, breaks the boundary.
 $allowed = '^(System(\..+)?|Microsoft\..+|netstandard|mscorlib)$'
 $problems = New-Object 'System.Collections.Generic.List[string]'
 

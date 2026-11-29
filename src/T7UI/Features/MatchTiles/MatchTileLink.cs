@@ -29,7 +29,7 @@ internal sealed class MatchTileLink
     /// <summary>Band when no inline colour is set.</summary>
     internal const int NoBand = -1;
 
-    // A switch holds the condition icon and the injury image (dump 180310); a few more fit.
+    // A switch holds the condition icon and the injury image (a live UI dump); a few more fit.
     private const int MaxOthers = 4;
 
     internal MatchTileLink(SIText text, SIImage icon, VisualElement conditionSwitch, VisualElement line, VisualElement row, MatchTileKind kind, IntPtr list, MatchListKind listKind, int textState)

@@ -3,7 +3,7 @@ namespace T7UI.Core.MatchTiles;
 
 /// <summary>
 /// The element names and style classes of the match screen's squad bar tiles, all from the game's
-/// own templates and live dumps (recon 2026-11-27, p5-match; dumps 180310, 180316, 180324). Names
+/// own templates and live UI dumps (recon 2026-11-27). Names
 /// and classes are template anchors, never text the player reads, so they are the same in every
 /// game language (REQ-CORE-06).
 /// </summary>

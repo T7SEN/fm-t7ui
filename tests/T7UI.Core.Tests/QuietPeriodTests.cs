@@ -8,7 +8,7 @@ namespace T7UI.Core.Tests;
 public sealed class QuietPeriodTests
 {
     [Fact]
-    [Trait("req", "REQ-SET-06")]
+    [Trait("req", "REQ-SET-02")]
     public void NothingIsDueBeforeAMark()
     {
         QuietPeriod quiet = new(500);
@@ -17,7 +17,7 @@ public sealed class QuietPeriodTests
     }
 
     [Fact]
-    [Trait("req", "REQ-SET-06")]
+    [Trait("req", "REQ-SET-02")]
     public void NotDueUntilTheQuietTimeHasPassed()
     {
         QuietPeriod quiet = new(500);
@@ -28,7 +28,7 @@ public sealed class QuietPeriodTests
     }
 
     [Fact]
-    [Trait("req", "REQ-SET-06")]
+    [Trait("req", "REQ-SET-02")]
     public void ADueMarkIsTakenOnce()
     {
         QuietPeriod quiet = new(500);
@@ -39,7 +39,7 @@ public sealed class QuietPeriodTests
     }
 
     [Fact]
-    [Trait("req", "REQ-SET-06")]
+    [Trait("req", "REQ-SET-02")]
     public void ANewMarkRestartsTheQuietTime()
     {
         QuietPeriod quiet = new(500);
@@ -51,7 +51,7 @@ public sealed class QuietPeriodTests
     }
 
     [Fact]
-    [Trait("req", "REQ-SET-06")]
+    [Trait("req", "REQ-SET-02")]
     public void AMarkAtTimeZeroStillCounts()
     {
         QuietPeriod quiet = new(500);

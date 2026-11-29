@@ -18,8 +18,8 @@ using UnityEngine;
 namespace T7UI.Features.StaffCells;
 
 /// <summary>
-/// The game's own word for a staff attribute value that is not shown as a number (D-016, rule
-/// A11): the band from the game's NonPlayerAttributeDataCollection (Quantise), then the
+/// The game's own word for a staff attribute value that is not shown as a number (D-016,
+/// D-032): the band from the game's NonPlayerAttributeDataCollection (Quantise), then the
 /// translation in the TranslationNonGendered column the word cells use. No text is parsed and
 /// no word is written by T7UI, so every game language works (REQ-CORE-06).
 /// </summary>

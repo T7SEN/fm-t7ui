@@ -90,7 +90,7 @@ public sealed class StaffValueRuleTests
 
     [Fact]
     [Trait("req", "REQ-CORE-06")]
-    public void EveryNumberShownLiesOutsideTheGameLowestBand()
+    public void EveryNumberShownLiesOutsideTheGamesLowestBand()
     {
         // The rule is checked against the game's band ends; the bands are never a word source.
         for (long value = -5; value <= 1_000; value++)

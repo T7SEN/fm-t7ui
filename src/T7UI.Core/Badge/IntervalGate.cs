@@ -3,8 +3,8 @@ namespace T7UI.Core.Badge;
 
 /// <summary>
 /// Lets work through at most once per interval, so the badge checks its hosts every half
-/// second and searches the UI at most once a second instead of every frame (performance
-/// budgets section 3). Times are in seconds from any steady clock. One thread only.
+/// second and searches the UI at most once a second instead of every frame (REQ-PERF-01).
+/// Times are in seconds from any steady clock. One thread only.
 /// </summary>
 public sealed class IntervalGate
 {

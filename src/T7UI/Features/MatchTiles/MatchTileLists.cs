@@ -285,7 +285,7 @@ internal static class MatchTileLists
 
     /// <summary>
     /// Frame step: lists that left the screen and did not come back have their texts taken out
-    /// (texts hidden, unbound and removed, the game's icon and layout given back) and are let go;
+    /// (texts hidden, unbound and removed, the game's icon given back) and are let go;
     /// then the tiles that kept the game's look are reported.
     /// </summary>
     internal static void ProcessLeft()
@@ -328,8 +328,9 @@ internal static class MatchTileLists
     }
 
     /// <summary>
-    /// Frame step, until the game's detach event is seen once: a followed list no longer on any
-    /// panel is treated as having left the screen.
+    /// Frame step, every MatchTileRules.ValidityFrames frames while lists are followed, whatever
+    /// the detach events did: a followed list no longer on any panel is treated as having left the
+    /// screen.
     /// </summary>
     internal static void CheckOnScreen()
     {
@@ -706,7 +707,7 @@ internal static class MatchTileLists
         Depths.Clear();
     }
 
-    // One tile to the feature's state: its text added (or found again and linked), its layout set.
+    // One tile to the feature's state: its text added (or found again and linked).
     private static TileResult Visit(MatchListState state, VisualElement root, bool inGame, out IntPtr linked)
     {
         linked = IntPtr.Zero;

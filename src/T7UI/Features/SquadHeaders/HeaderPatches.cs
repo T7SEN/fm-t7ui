@@ -22,7 +22,7 @@ namespace T7UI.Features.SquadHeaders;
 /// are postfixes, so the game method always runs first and in full. Headers bind only when a
 /// table builds or rebuilds its columns, never while scrolling, and each body returns after one
 /// cheap test for every header and table T7UI does not track (REQ-PERF-01). Patches of their own,
-/// apart from the cell engines' (recon 2026-11-27, p4-engine E1).
+/// apart from the cell engines' (recon 2026-11-27).
 /// </summary>
 internal static class HeaderPatches
 {

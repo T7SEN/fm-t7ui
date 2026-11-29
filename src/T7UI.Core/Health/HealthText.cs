@@ -75,7 +75,7 @@ public static class HealthText
     /// <summary>
     /// The panel line for one feature: icon, name (with " (dev)" added for a Dev feature),
     /// state word and, when disabled, the reason. For example "✓ Health badge: OK" or
-    /// "✗ Staff table proof (dev): disabled: InvalidOperationException: T7UI test throw".
+    /// "✗ Jadedness: disabled: InvalidOperationException: T7UI test throw".
     /// </summary>
     public static string Row(FeatureRow row)
     {
@@ -94,8 +94,8 @@ public static class HealthText
     }
 
     /// <summary>
-    /// Shortens an informational version such as "6.0.0-be.755+3fab71a1914132a1..." to at most
-    /// seven characters after the "+" ("6.0.0-be.755+3fab71a"). Null or blank reads "unknown".
+    /// Shortens an informational version such as "6.0.0-be.793+dbc82f05b8ea3483..." to at most
+    /// seven characters after the "+" ("6.0.0-be.793+dbc82f0"). Null or blank reads "unknown".
     /// </summary>
     public static string ShortVersion(string? informationalVersion)
     {
@@ -116,8 +116,8 @@ public static class HealthText
 
     /// <summary>
     /// The block a user copies into the issue form, lines joined with "\n" and no trailing line
-    /// break: "T7UI 0.0.1", "Game 27.1.1+2511875 (GamePass 0.9.2562.0)",
-    /// "BepInEx 6.0.0-be.755+3fab71a", then one line per row: "id: word", plus ": reason" when
+    /// break: "T7UI 1.0.0-beta.1", "Game 27.1.1+2511875 (GamePass 0.9.2562.0)",
+    /// "BepInEx 6.0.0-be.793+dbc82f0", then one line per row: "id: word", plus ": reason" when
     /// disabled. A null build reads "Game unknown".
     /// </summary>
     public static string IssueText(string t7uiVersion, BuildId? build, string bepInExVersion, IReadOnlyList<FeatureRow> rows)

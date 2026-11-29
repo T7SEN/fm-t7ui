@@ -2,7 +2,7 @@
 namespace T7UI.Core.StaffNumbers;
 
 /// <summary>
-/// The value rule for staff attribute numbers (decision D-016): a number shows only when the
+/// The value rule for staff attribute numbers (decision D-032): a number shows only when the
 /// bound value is a whole number from 1 to 20. Any other whole number shows the game's own word
 /// for its band, a fraction or a value that is not a number goes back to the game's own word
 /// binding, and no value at all leaves the cell empty as the game shows it. A cell never shows

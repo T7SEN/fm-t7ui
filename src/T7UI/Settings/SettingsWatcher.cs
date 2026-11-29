@@ -7,7 +7,7 @@ namespace T7UI.Settings;
 
 /// <summary>
 /// Reads t7sen.fm27.ui.cfg again after it is saved, so every section applies live (REQ-SET-02,
-/// decision D-015 replaced). The file watcher only records the time on a thread-pool thread;
+/// decision D-025, which replaced D-015). The file watcher only records the time on a thread-pool thread;
 /// the reload itself runs on the main thread from the plugin behaviour, half a second after the
 /// last write, because editors save a file in several writes.
 /// </summary>

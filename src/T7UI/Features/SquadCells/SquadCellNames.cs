@@ -5,7 +5,7 @@ namespace T7UI.Features.SquadCells;
 
 /// <summary>
 /// The element names and style classes the squad cells use, all from the game's own templates
-/// (recon 2026-11-27, p4-tables cell trees). Names and classes are template anchors, never text
+/// (recon 2026-11-27, the cell trees). Names and classes are template anchors, never text
 /// the player reads, so they are the same in every game language.
 /// </summary>
 internal static class SquadCellNames
