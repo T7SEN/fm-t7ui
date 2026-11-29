@@ -75,7 +75,7 @@ Settings export and import.
 ## 5. Constraints
 
 - Developed and tested on FM27 Game Pass 0.9.2562.0 (27.1.1+2511875), Unity 6000.3.18f1, IL2CPP, 1920×1080, English UI. The code must not depend on any of these.
-- BepInEx 6.0.0-be.755 IL2CPP, which runs plugins on its bundled .NET 6.0.7 runtime. The plugin and Core target net6.0; the Core unit tests target net10.0 (D-001). The newest bleeding-edge BepInEx build is tested before the beta (D-002).
+- BepInEx 6.0.0-be.793 IL2CPP (D-068; be.755 until 2026-11-29), which runs plugins on its bundled .NET 6.0.7 runtime. The plugin and Core target net6.0; the Core unit tests target net10.0 (D-001).
 - The plugin builds against `<install>\BepInEx\core` and `<install>\BepInEx\interop` and ships none of those files.
 - GPL-3.0 `LICENSE` from the first commit.
 - Dev builds are copied by `tools/deploy-dev.ps1` into `<install>\BepInEx\plugins\T7UI\` only, and only while the game is closed. Runtime files (settings, report, logs) are not tracked.

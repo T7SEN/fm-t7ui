@@ -10,7 +10,7 @@ Needs
 -----
 - Windows
 - Football Manager 27
-- BepInEx 6 IL2CPP, build be.755
+- BepInEx 6 IL2CPP, build be.793
 
 New to BepInEx? Step-by-step guide:
 https://github.com/T7SEN/fm-t7ui/blob/main/docs/bepinex-guide.md

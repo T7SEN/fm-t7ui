@@ -49,7 +49,7 @@ T7UI reads the numbers from the game's data, not from the words on screen, so it
 
 - Windows, 64-bit.
 - Football Manager 27 from Steam, Epic or Game Pass. Only Game Pass 27.1.1 is tested so far.
-- BepInEx 6 IL2CPP, build be.755, where every check ran. The newest bleeding-edge build, be.793, was also tried: T7UI loaded, its staff, squad and merged list screens worked and nothing logged an error.
+- BepInEx 6 IL2CPP, build be.793, the newest bleeding-edge build. T7UI is built against it and checked on it. Older builds are not tested with this version of T7UI.
 
 BepInEx brings its own .NET runtime, so you do not need to install .NET.
 
@@ -222,7 +222,7 @@ To remove BepInEx as well, see [Uninstall in the BepInEx guide](docs/bepinex-gui
 You need:
 
 - The .NET SDK 10.0.404 exactly (`global.json` pins it with no roll forward).
-- FM27 installed with BepInEx 6 IL2CPP be.755, started once so BepInEx has generated its interop assemblies. The build references them from your install; they are never part of this repository or a release.
+- FM27 installed with BepInEx 6 IL2CPP be.793, started once so BepInEx has generated its interop assemblies. The build references them from your install; they are never part of this repository or a release.
 
 Steps:
 

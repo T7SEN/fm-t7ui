@@ -46,9 +46,8 @@ Nothing. Every feature passed its checks on the tested build.
 
 - Windows 11
 - FM27 27.1.1+2511875 (Game Pass 0.9.2562.0)
-- BepInEx 6.0.0-be.755
+- BepInEx 6.0.0-be.793. On this build: the load check, a staff value check against FMLibreEditor, a save and load, and a match. The earlier rounds, the fail-safe's forced-error check among them, ran on be.755.
 - Steam and Epic: not tested yet.
-- Newest BepInEx bleeding-edge build: be.793 tried in one session. T7UI loaded, its staff, squad and merged list screens worked, and nothing logged an error.
 - Game language: English only. T7UI reads the numbers from the game's data, not from the words on screen, so it does not depend on the game's language.
 
 Not checked in game yet (mapped from the game's screens): job applicants, set-piece coaches and the recruitment focus analysts (staff numbers), the staff shortlist (staff search numbers), the pre-match team selection (squad condition and jadedness), the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals).

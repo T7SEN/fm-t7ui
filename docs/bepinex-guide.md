@@ -2,14 +2,14 @@
 
 This guide is for players who have never used BepInEx. BepInEx is the mod loader T7UI runs on. You install it once, then T7UI goes into its plugins folder.
 
-T7UI is tested with BepInEx 6 IL2CPP build **be.755**. The newest bleeding-edge build, be.793, was also tried: T7UI loaded, its staff, squad and merged list screens worked and nothing logged an error. This guide uses be.755.
+T7UI is tested with BepInEx 6 IL2CPP build **be.793**, the newest bleeding-edge build. This guide uses be.793.
 
 In this guide, `<game folder>` means the folder that holds `fm.exe`. Step 3 shows how to find it.
 
 ## Contents
 
 1. Before you start
-2. Download BepInEx be.755
+2. Download BepInEx be.793
 3. Find your game folder
 4. Extract BepInEx into the game folder
 5. Start the game once and check the log
@@ -22,21 +22,21 @@ In this guide, `<game folder>` means the folder that holds `fm.exe`. Step 3 show
 - You need a tool that opens zip files. Windows can open them on its own.
 - BepInEx brings its own .NET runtime, so you do not need to install .NET.
 
-## 2. Download BepInEx be.755
+## 2. Download BepInEx be.793
 
 1. Open the BepInEx bleeding-edge builds page: https://builds.bepinex.dev/projects/bepinex_be
-2. Find build **#755**.
+2. Find build **#793**.
 3. Download the **IL2CPP win-x64** file. Its exact name is:
 
    ```
-   BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.755+3fab71a.zip
+   BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793+dbc82f0.zip
    ```
 
-   Direct link: https://builds.bepinex.dev/projects/bepinex_be/755/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.755%2B3fab71a.zip
+   Direct link: https://builds.bepinex.dev/projects/bepinex_be/793/BepInEx-Unity.IL2CPP-win-x64-6.0.0-be.793%2Bdbc82f0.zip
 
 Pick that file and no other. FM27 is a 64-bit IL2CPP game, and the IL2CPP win-x64 file is the one made for such games.
 
-BepInEx 6 has no stable release. T7UI is tested on bleeding-edge build be.755 from the builds page above. The older BepInEx 6.0.0 pre-releases are not tested with T7UI.
+BepInEx 6 has no stable release. T7UI is tested on bleeding-edge build be.793 from the builds page above. Older builds and the BepInEx 6.0.0 pre-releases are not tested with this version of T7UI.
 
 ## 3. Find your game folder
 
@@ -69,7 +69,7 @@ If you see a folder named like the zip with `BepInEx` inside it, the files went 
 5. Open `LogOutput.log` in a text editor. Near the top you should see BepInEx's own lines, for example:
 
    ```
-   [Message: Preloader] BepInEx 6.0.0-be.755 - fm (...)
+   [Message: Preloader] BepInEx 6.0.0-be.793 - fm (...)
    [Message:   BepInEx] Chainloader initialized
    ```
 
@@ -77,7 +77,7 @@ If you see a folder named like the zip with `BepInEx` inside it, the files went 
 
 On Game Pass, if step 4 looks right and there is still no `LogOutput.log`: close the game, rename `winhttp.dll` to `version.dll`, and start the game again. Do this only when the game folder has no `version.dll` already. `version.dll` is the name in the setup T7UI was tested with; whether the rename fixes a Game Pass install where BepInEx does not start is [CONFIRM].
 
-The BepInEx documentation names the log `LogOutput.txt`; build be.755 writes `LogOutput.log`.
+The BepInEx documentation names the log `LogOutput.txt`; build be.793 writes `LogOutput.log`.
 
 ## 6. Install T7UI
 

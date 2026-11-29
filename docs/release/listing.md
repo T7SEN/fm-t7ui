@@ -47,12 +47,12 @@ Numbers where FM27 shows words, built so a patch never crashes your game.
 
 - Windows, 64-bit
 - Football Manager 27 (Steam, Epic or Game Pass; only Game Pass 27.1.1 is tested so far)
-- BepInEx 6 IL2CPP, build be.755
+- BepInEx 6 IL2CPP, build be.793
 - Game language: T7UI reads the numbers from the game's data, not from the words on screen, so it does not depend on the game's language. Tested in English only.
 
 ## Install
 
-1. Install BepInEx be.755: extract its zip into the game folder as it is and start the game once. New to BepInEx, or on Game Pass? Follow the step-by-step guide: https://github.com/T7SEN/fm-t7ui/blob/main/docs/bepinex-guide.md
+1. Install BepInEx be.793: extract its zip into the game folder as it is and start the game once. New to BepInEx, or on Game Pass? Follow the step-by-step guide: https://github.com/T7SEN/fm-t7ui/blob/main/docs/bepinex-guide.md
 2. Close FM27.
 3. Copy the `T7UI` folder from the zip into `BepInEx\plugins` in your game folder, so the files sit in `BepInEx\plugins\T7UI\`.
 4. Start FM27. The T7UI badge shows on the main menu.
