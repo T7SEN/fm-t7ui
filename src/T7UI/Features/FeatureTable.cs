@@ -8,8 +8,8 @@ using T7UI.Settings;
 namespace T7UI.Features;
 
 /// <summary>
-/// The features in this build, their switches and their health (coding patterns section 2,
-/// REQ-SET-03, REQ-HEALTH-01). A feature joins the table in the phase that builds it: the
+/// The features in this build, their switches and their health (REQ-SET-03,
+/// REQ-HEALTH-01). A feature joins the table in the phase that builds it: the
 /// health badge in P2, the staff numbers and staff search numbers in P3, squad condition and
 /// jadedness in P4 (the M0 jadedness proof it replaces is removed), merged technicals and match tiles in P5. From P6 a
 /// feature whose screens are all off counts as switched off. The table is changed on the main

@@ -869,7 +869,7 @@ internal static class MergedPairs
         return MergedLists.IsOurs(pointer) || IsMergedSource(pair, pointer);
     }
 
-    // The merged list showed in order on screen: the feature has applied (rule A11).
+    // The merged list showed in order on screen: the feature has applied, and only then shows OK.
     private static void Confirmed(MergedPair pair)
     {
         pair.ShownItemCount = pair.Technical.ItemCount;

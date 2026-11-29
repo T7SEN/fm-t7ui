@@ -273,7 +273,7 @@ internal sealed class BadgeView
         button.Add(icon);
         button.Add(count);
 
-        // Converted once and kept, so the game holds a delegate that stays alive (coding patterns section 5).
+        // Converted once and kept, so the game holds a delegate that stays alive.
         _clicked ??= (Il2CppSystem.Action)_onClick;
         button.add_clicked(_clicked);
 

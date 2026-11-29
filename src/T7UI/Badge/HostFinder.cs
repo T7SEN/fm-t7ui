@@ -9,7 +9,7 @@ using UnityEngine.UIElements;
 namespace T7UI.Badge;
 
 /// <summary>
-/// Finds the game's UI root and the rows the badge goes into, by element name only (pillar 3).
+/// Finds the game's UI root and the rows the badge goes into, by element name only.
 /// A search walks one layer of the UI, not the whole tree, and the caller limits how often it
 /// runs. Main thread only.
 /// </summary>

@@ -11,7 +11,7 @@ namespace T7UI.Features.StaffSearch;
 /// <summary>
 /// The game's own words for the staff attribute bands, and the 1 to 20 range of each band, read
 /// at runtime from NonPlayerAttributeDataCollection, the same source the cell engine uses
-/// (REQ-STAFF-05, REQ-CORE-06, pillar 3): the band of every value from 1 to 20 (Quantise) gives
+/// (REQ-STAFF-05, REQ-CORE-06): the band of every value from 1 to 20 (Quantise) gives
 /// the ranges, and the words come from both translation columns at one value of each band. The
 /// copy of the 27.1.1 band table in Core is only a cross-check for the log.
 /// <para>

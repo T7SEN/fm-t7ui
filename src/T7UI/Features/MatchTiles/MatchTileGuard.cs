@@ -11,12 +11,12 @@ using UnityEngine.UIElements;
 namespace T7UI.Features.MatchTiles;
 
 /// <summary>
-/// The value rule where the game hands a bound value to a T7UI match tile text (REQ-MATCH-01,
-/// rule A11). A whole Condition from 0 to 100 shows as the coloured "NN%" and hides the game's
+/// The value rule where the game hands a bound value to a T7UI match tile text (REQ-MATCH-01).
+/// A whole Condition from 0 to 100 shows as the coloured "NN%" and hides the game's
 /// condition icon, unless the game shows another icon in the tile's switch (the injury image);
 /// anything else empties and hides the text and shows the game's own icon. Before the game binds
 /// a text to another player it goes back to the game's icon, so a recycled tile never keeps
-/// another player's number (pillar 5). Only the text and the icon's style are written here, never
+/// another player's number. Only the text and the icon's style are written here, never
 /// the tree or a binding, so it is safe inside the game's callbacks.
 /// </summary>
 internal static class MatchTileGuard

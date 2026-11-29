@@ -9,7 +9,7 @@ namespace T7UI.Features.StaffSearch;
 /// The level dropdowns and level texts of the staff search filter editor that T7UI tracks
 /// (REQ-STAFF-05). Both sets are small and capped; a text is only ever given a new text through
 /// the game's own SetText, never a new binding, so the filter's selection, choices, events and
-/// stored value stay the game's (pillar 2). Main thread only.
+/// stored value stay the game's (read only). Main thread only.
 /// </summary>
 internal static class FilterLevelTexts
 {
