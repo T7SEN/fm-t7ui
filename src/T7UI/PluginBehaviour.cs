@@ -12,8 +12,9 @@ namespace T7UI;
 
 /// <summary>
 /// T7UI's one frame hook, injected into the game once at start. Each frame, on the main thread
-/// and each in its own fail-safe: the settings reload (REQ-SET-02), the self-check report
-/// (REQ-HEALTH-01), the badge (REQ-HEALTH-02, REQ-HEALTH-03), the user features and the dev tools.
+/// and each in its own fail-safe, in this order: the settings reload (REQ-SET-02), the user
+/// features, the self-check report (REQ-HEALTH-01), the badge (REQ-HEALTH-02, REQ-HEALTH-03) and
+/// the dev tools.
 /// </summary>
 internal sealed class PluginBehaviour : MonoBehaviour
 {
@@ -45,7 +46,13 @@ internal sealed class PluginBehaviour : MonoBehaviour
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1822:Mark members as static", Justification = "Unity calls Update on the component instance.")]
     public void Update()
     {
+        // First, so a switch change reaches the features in the same frame.
         _ = SafeHook.RunTool("settings-reload", ReloadTick);
+
+        // The user features: patches on first switch-on, then their frame step (P3). Before the
+        // report and the badge, so the first report and its summary line come after the first
+        // install pass, a dry run and any failed resolve included.
+        FeatureHost.Tick();
 
         _ = SafeHook.RunTool("self-check", SelfCheckTick);
 
@@ -54,9 +61,6 @@ internal sealed class PluginBehaviour : MonoBehaviour
         {
             _ = SafeHook.RunTool(FeatureTable.Badge, badgeTick);
         }
-
-        // The user features: patches on first switch-on, then their frame step (P3).
-        FeatureHost.Tick();
 
         DevTools.Tick();
     }

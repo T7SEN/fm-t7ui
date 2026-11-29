@@ -5,23 +5,31 @@ using System.Text;
 using T7UI.Core;
 using T7UI.Core.Health;
 using T7UI.Core.Settings;
+using T7UI.Dev;
 using T7UI.Features;
 using T7UI.Settings;
 
 namespace T7UI.Health;
 
 /// <summary>
-/// Writes BepInEx\T7UI\selfcheck-&lt;build&gt;.txt on the first start on a new game build and
-/// keeps it current while that session runs, with one summary line in LogOutput.log
-/// (REQ-HEALTH-01, decision D-022). A build that already has a report is not written again, so
-/// the file shows the first session on that build. The report also lists the settings in use
-/// (preset, colour overrides, screens off, debug log) and is written again after a settings
-/// check as well as after a health change.
+/// Writes BepInEx\T7UI\selfcheck-&lt;build&gt;.txt and keeps it current while the session runs,
+/// with one summary line in LogOutput.log (REQ-HEALTH-01, decisions D-022 and D-064). One report
+/// per game build: a session writes it when no report exists for the build, when the report was
+/// written by another T7UI version, when the report carries a "Dev: " header line (a dry run, or
+/// Dev.SimulateAllDisabled on while it was written), or when this session is a dry run
+/// (Dev.SimulateMissingAnchors); otherwise the file keeps showing the first session of this
+/// version on this build. The report also lists the settings in use (preset, colour overrides,
+/// screens off, debug log) and is written again after a settings check as well as after a health
+/// change. The plugin's frame hook runs the features' frame step before this one, so the first
+/// write and the summary line come after the features' first install pass.
 /// </summary>
 internal static class SelfCheckWriter
 {
     // Health can change several times in a second while a screen opens; one write covers them.
     private const long MinGapMs = 2000;
+
+    // Only the header is needed to decide; a report's header is a few hundred characters.
+    private const int HeadLimit = 4096;
 
     private static string? s_path;
     private static string s_fileName = string.Empty;
@@ -29,12 +37,29 @@ internal static class SelfCheckWriter
     private static int s_writtenSettings = -1;
     private static long s_lastWriteMs;
 
-    /// <summary>Main thread, once at start: decides whether this session writes the report.</summary>
+    /// <summary>
+    /// Main thread, once at start, after DevSettings.Bind: decides whether this session writes
+    /// the report. Never throws: a report that cannot be read is left alone for the session.
+    /// </summary>
     internal static void Start(string bepInExRoot, BuildId build)
     {
-        s_fileName = SelfCheckReport.FileName(build);
-        string path = Path.Combine(bepInExRoot, "T7UI", s_fileName);
-        s_path = File.Exists(path) ? null : path;
+        s_path = null;
+        try
+        {
+            s_fileName = SelfCheckReport.FileName(build);
+            string path = Path.Combine(bepInExRoot, "T7UI", s_fileName);
+            string? head = ReadHead(path);
+            if (SelfCheckReport.ShouldWrite(head, Plugin.Version, DevSettings.MissingAnchors.Any))
+            {
+                s_path = path;
+            }
+        }
+        catch (Exception ex)
+        {
+            // Writing over a report that could not be read could lose the first session's record.
+            s_path = null;
+            Plugin.L.LogWarning($"T7UI self-check report not read: {LogText.OneLine(ex.Message)}");
+        }
     }
 
     /// <summary>
@@ -65,6 +90,31 @@ internal static class SelfCheckWriter
         Write(path, version, settings, now);
     }
 
+    // The first characters of the report, or null when there is none. IOException and
+    // UnauthorizedAccessException go to the caller, which then leaves the report alone.
+    private static string? ReadHead(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            // Shared, so an editor or a scanner that holds the file open does not stop the read.
+            using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using StreamReader reader = new(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), detectEncodingFromByteOrderMarks: true);
+            char[] buffer = new char[HeadLimit];
+            int read = reader.ReadBlock(buffer, 0, HeadLimit);
+            return new string(buffer, 0, read);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            // Deleted between the check and the read: there is no report, so this session writes one.
+            return null;
+        }
+    }
+
     private static void Write(string path, int version, int settingsVersion, long now)
     {
         IReadOnlyList<FeatureRow> rows = FeatureTable.Health.Rows();
@@ -76,7 +126,7 @@ internal static class SelfCheckWriter
             T7UISettings.OverrideNames(),
             T7UISettings.Screens,
             T7UISettings.DebugLogOn);
-        string text = SelfCheckReport.Text(Plugin.Version, build, Plugin.BepInExVersion, writtenAt, rows, summary, settings);
+        string text = SelfCheckReport.Text(Plugin.Version, build, Plugin.BepInExVersion, writtenAt, rows, summary, settings, DevSettings.MissingAnchors.Ids, FeatureTable.Health.SimulateAllDisabled);
 
         try
         {

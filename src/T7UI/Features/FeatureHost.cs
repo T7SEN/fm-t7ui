@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using HarmonyLib;
 
+using T7UI.Core.Health;
+using T7UI.Dev;
 using T7UI.Features.MatchTiles;
 using T7UI.Features.MergedTechnicals;
 using T7UI.Features.SquadCells;
@@ -16,7 +18,9 @@ namespace T7UI.Features;
 /// runs their frame step (coding patterns section 1). A feature switched off from the start
 /// patches no game method, so a frame-time run with T7UI switched off is the game's own
 /// (performance budgets section 2). Patches stay installed after a switch-off; every patch body
-/// checks its feature's switch first. Main thread only.
+/// checks its feature's switch first. Before the first install, the features
+/// Dev.SimulateMissingAnchors lists switch themselves off as after a failed resolve (the
+/// patch-day dry run, decision D-065), so they install nothing of their own. Main thread only.
 /// </summary>
 internal static class FeatureHost
 {
@@ -47,6 +51,7 @@ internal static class FeatureHost
     private static bool s_mergedReady;
     private static bool s_matchTilesTried;
     private static bool s_matchTilesReady;
+    private static bool s_simulated;
 
     /// <summary>Main thread, every frame. Each step runs in its own tool guard.</summary>
     internal static void Tick()
@@ -99,6 +104,12 @@ internal static class FeatureHost
     // installed apart, so a failure of one never switches off the other's features.
     private static void InstallSwitchedOn()
     {
+        // One bool test per frame once the dry run has been applied.
+        if (!s_simulated)
+        {
+            SimulateMissingAnchors();
+        }
+
         InstallCells();
         InstallFilters();
         InstallSquad();
@@ -107,10 +118,25 @@ internal static class FeatureHost
         InstallMatchTiles();
     }
 
-    // Merged technicals have their own patches (feature 2); a failed install switches only that feature off.
+    // The patch-day dry run, once a session and before any install: each listed feature takes
+    // the path of a real missing anchor (REQ-CORE-05), so the log line, the badge, the panel and
+    // the report show it, with a reason that says it is simulated. The flag is set first, so a
+    // failure here is never repeated every frame.
+    private static void SimulateMissingAnchors()
+    {
+        s_simulated = true;
+        IReadOnlyList<string> ids = DevSettings.MissingAnchors.Ids;
+        for (int i = 0; i < ids.Count; i++)
+        {
+            FeatureTable.ResolveFailed(ids[i], SimulatedAnchors.Reason);
+        }
+    }
+
+    // Merged technicals have their own patches (feature 2); a failed install switches only that
+    // feature off. IsOn, so a feature already switched off for the session patches nothing.
     private static void InstallMerged()
     {
-        if (s_mergedTried || !FeatureTable.IsSwitchedOn(FeatureTable.MergedTechnicals))
+        if (s_mergedTried || !FeatureTable.IsOn(FeatureTable.MergedTechnicals))
         {
             return;
         }
@@ -125,10 +151,10 @@ internal static class FeatureHost
     }
 
     // The match tiles have their own engine and fail-safe (D-043): a failed install switches only
-    // match-tiles off.
+    // match-tiles off. IsOn, as for merged technicals.
     private static void InstallMatchTiles()
     {
-        if (s_matchTilesTried || !FeatureTable.IsSwitchedOn(FeatureTable.MatchTiles))
+        if (s_matchTilesTried || !FeatureTable.IsOn(FeatureTable.MatchTiles))
         {
             return;
         }
@@ -142,10 +168,13 @@ internal static class FeatureHost
         }
     }
 
+    // Shared by squad-condition and jadedness: it installs while either is on, and each feature's
+    // bodies check their own state, so one feature switched off for the session leaves the
+    // other working.
     private static void InstallSquad()
     {
         if (s_squadTried
-            || !(FeatureTable.IsSwitchedOn(FeatureTable.SquadCondition) || FeatureTable.IsSwitchedOn(FeatureTable.Jadedness)))
+            || !(FeatureTable.IsOn(FeatureTable.SquadCondition) || FeatureTable.IsOn(FeatureTable.Jadedness)))
         {
             return;
         }
@@ -178,10 +207,11 @@ internal static class FeatureHost
         }
     }
 
+    // Shared by staff-numbers and staff-search, as the squad engine is shared.
     private static void InstallCells()
     {
         if (s_cellsTried
-            || !(FeatureTable.IsSwitchedOn(FeatureTable.StaffNumbers) || FeatureTable.IsSwitchedOn(FeatureTable.StaffSearch)))
+            || !(FeatureTable.IsOn(FeatureTable.StaffNumbers) || FeatureTable.IsOn(FeatureTable.StaffSearch)))
         {
             return;
         }
