@@ -91,7 +91,7 @@ body:
     id: self-check
     attributes:
       label: Self-check report
-      description: Attach the file from BepInEx\T7UI\ in your game folder named selfcheck-<build>.txt, for example selfcheck-27.1.1-2511875.txt. T7UI writes it on the first start on each new game build or a new T7UI version.
+      description: Attach the file from BepInEx\T7UI\ in your game folder named selfcheck-<build>.txt, for example selfcheck-27.1.1-2511875.txt. T7UI writes it on its first start and again after a new version of T7UI, the game or BepInEx.
     validations:
       required: false
       accept: ".txt"

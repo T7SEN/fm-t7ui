@@ -25,7 +25,7 @@ Pitch: "Numbers where FM27 shows words, built so a patch never crashes your game
 | 9 | Jadedness as a number | The game's own Fatigue column in the Squad and Tactics tables; T7UI adds no column (D-045) | Wherever the Fatigue column shows, each player's jadedness value shows in place of the fatigue icon, coloured by the game's fatigue bands. The value runs from about -500 to 1000, higher is more jaded (M0) |
 | 12 | Switches per feature and per screen | Settings file | Each feature and each screen has its own switch. Saving the file applies the change live |
 | 13 | Fail-safe | Whole mod | A feature that cannot find what it needs switches itself off with one log line; a feature that throws logs its first error and switches itself off at the third in a session, with one more line (D-018). The game never crashes or freezes because of T7UI |
-| 14 | Self-check and health badge | Whole mod; main menu and in-game top bar | On the first start on a new game build or a new T7UI version, a report lists each feature as OK, disabled (with its reason) or unverified, with one summary line in the log. A badge ("T7UI ✓ 6/6", "T7UI ⚠ 5/6", "T7UI ✗ 0/6") shows the state, and clicking it opens a panel listing each feature with its reason |
+| 14 | Self-check and health badge | Whole mod; main menu and in-game top bar | On the first start, and again after a new version of T7UI, the game or BepInEx, a report lists each feature as OK, disabled (with its reason) or unverified, with one summary line in the log. A badge ("T7UI ✓ 6/6", "T7UI ⚠ 5/6", "T7UI ✗ 0/6") shows the state, and clicking it opens a panel listing each feature with its reason |
 
 Version 1 also has a debug log switch.
 
