@@ -9,7 +9,7 @@ Every departure from the project brief, and every choice later work depends on, 
 - **Why:** .NET 8 and .NET 9 reached end of support on 2026-11-10. .NET 10 is the long-term support release, supported to 2028-11-14. Decided by T7SEN.
 - **Effect:** the plugin and Core still target net6.0, the runtime BepInEx bundles (6.0.7).
 
-## D-002 BepInEx be.755 now, the newest bleeding-edge build before the beta (2026-11-25)
+## D-002 BepInEx be.755 now, the newest bleeding-edge build before the beta (2026-11-25, replaced by D-068)
 
 - **Decision:** development runs on BepInEx 6.0.0-be.755. Before the public beta, T7UI is tested on the newest bleeding-edge build (be.793 at setup).
 - **Brief said:** test be.788 before the beta.
@@ -478,3 +478,10 @@ Every departure from the project brief, and every choice later work depends on, 
   14. A Morale icon T7UI always hides (D-051 item 2) also gets an inline minimum width of 0 and a hidden visibility, both cleared again on removal. In the final in-game round the icon of the icon-plus-word column still showed: its element is an image whose own class gives it a minimum width, which beats the zero maximum width, and the game shows it again when its value arrives. With the fix only the word shows.
 - **Why:** the final review read every file built in P0 to P7; each finding was checked against the code or the docs before a change. Item 14 comes from the final in-game round.
 - **Effect:** 9 new Core tests and 11 removed with the helpers (1438 in all). The final in-game round passed on this build: the Morale column, 19 of 19 staff values, save and load then a match, the merged list's culture line, the forced error (docs/results/2026-11-29-final-ingame.md).
+
+## D-068 BepInEx be.793 from the pin refresh (2026-11-29)
+
+- **Decision:** T7UI moves from BepInEx 6.0.0-be.755 to 6.0.0-be.793+dbc82f0, the newest bleeding-edge build on the builds page on 2026-11-29. Decided by T7SEN ("Move to be.793").
+- **Why:** the 29 builds after be.755 are fixes and small additions, and their changelog lists no change to what T7UI uses (`BasePlugin.Load`, `ConfigFile`, Harmony, Il2CppInterop type injection). Several of them keep the game starting where an earlier build stopped: be.761 carries on without the interop assemblies instead of crashing, be.763 starts when the config file cannot be written, be.786 and be.787 keep the chainloader running when Unity members are stripped. T7UI 0.0.1, built against be.755, ran on be.793 in one session with every feature, ManagerLife and Ewige Tabelle (test log, 2026-11-29).
+- **What changes with it:** be.793 bundles Il2CppInterop 1.5.3 (be.755: 1.5.1-ci.829) and Doorstop 4.6.0 (4.5.0). HarmonyX stays 2.10.2: be.793 ships the same `0Harmony.dll`. The trial install left the `dotnet` folder as it was, so be.793 ran on the bundled .NET 6.0.7 runtime; the reinstall records whether its zip carries the same runtime. The interop assemblies are generated again on the first start, and T7UI is built against them.
+- **Effect:** T7UI is built against the be.793 interop (it references Il2CppInterop 1.5.3), so the release needs be.793; whether it loads on be.755 is not checked. On be.793 the gate passed, then the load check, the staff value spot check against FMLibreEditor, and a save and load followed by a match (docs/results/2026-11-29-pins-gate.md and 2026-11-29-pins-ingame.md). The forced-error check was not run again on be.793: T7SEN judged the move did not break the plugin ("There is no need to test everything again"); it last passed on be.755 with the final build. The README, the BepInEx guide, the release drafts, the plugin readme, the issue form example and the design name be.793. The test packages, the .NET SDK, ilspycmd, UnityPy and the pinned Actions were already the newest versions on 2026-11-29 and do not change; .NET SDK 11 and Python 3.15 are not taken.
