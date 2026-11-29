@@ -41,7 +41,7 @@ Safety and health
 - **The game's word, never a guess.** Where T7UI cannot read a value, the game's own word stays on screen.
 - **Health badge.** A small badge on the main menu and in the game's top bar shows how many of the switched-on features work, with a tick, a warning sign or a cross so it reads the same without colour: `T7UI ✓ 6/6`, `T7UI ⚠ 4/6` or `T7UI ✗ 0/6`.
 - **Health panel.** Click the badge to see each feature's state (OK, not checked yet, off, or disabled with the reason). The Copy button copies a block for issue reports.
-- **Self-check report.** On the first start on a new game build or a new T7UI version, T7UI writes `BepInEx\T7UI\selfcheck-<build>.txt`, keeps it current for that session, and writes one summary line in `LogOutput.log`.
+- **Self-check report.** On the first start, and again after a new version of T7UI, the game or BepInEx, T7UI writes `BepInEx\T7UI\selfcheck-<build>.txt`, keeps it current for that session, and writes one summary line in `LogOutput.log`.
 
 ### What is switched off
 
@@ -59,7 +59,6 @@ Nothing. Every feature is on by default. On the tested build every feature found
 ### Known issues
 
 - The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
-- After a BepInEx update on the same game build and T7UI version, the self-check report is not written again: it keeps the old BepInEx build and the feature states from its first session. The health panel and its Copy text always show the current state. For a fresh report, delete `selfcheck-<build>.txt` in `BepInEx\T7UI\` and start the game again.
 - Mapped from the game's screens but not checked in game yet: job applicants, set-piece coaches and the recruitment focus analysts (staff numbers), the staff shortlist (staff search numbers), the pre-match team selection (squad condition and jadedness), the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
 
 ### How to report a problem
