@@ -9,6 +9,14 @@ namespace T7UI.Core.Tests.Health;
 
 public sealed class SelfCheckReportTests
 {
+    // The BepInEx build these tests run on, and the one before it.
+    private const string Be793 = "6.0.0-be.793+dbc82f0";
+    private const string Be755 = "6.0.0-be.755+3fab71a";
+
+    // The header lines that name the session, as the writer makes them, for T7UI 0.0.1 on
+    // Build and Be793.
+    private const string SessionLines = "T7UI self-check\nT7UI: 0.0.1\nGame: 27.1.1+2511875\nStore: GamePass 0.9.2562.0\nBepInEx: " + Be793 + "\n";
+
     private static readonly BuildId Build = BuildId.Create("27.1.1+2511875", "0.9.2562.0");
     private static readonly string[] AttributeAndCondition = { "Attribute", "Condition" };
     private static readonly string[] BrokenName = { "Attribute\nfake: row" };
@@ -246,14 +254,14 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void ANewBuildWithNoReportIsWritten()
     {
-        Assert.True(SelfCheckReport.ShouldWrite(null, "0.0.1", simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(null, "0.0.1", Build, Be793, simulating: false));
     }
 
     [Fact]
     [Trait("req", "REQ-HEALTH-01")]
     public void AReportOfTheSameVersionIsKept()
     {
-        Assert.False(SelfCheckReport.ShouldWrite(ReportHead("0.0.1"), "0.0.1", simulating: false));
+        Assert.False(SelfCheckReport.ShouldWrite(ReportHead("0.0.1"), "0.0.1", Build, Be793, simulating: false));
     }
 
     [Theory]
@@ -265,7 +273,7 @@ public sealed class SelfCheckReportTests
     [InlineData("")]
     public void AReportOfAnotherVersionIsWrittenAgain(string written)
     {
-        Assert.True(SelfCheckReport.ShouldWrite(ReportHead(written), "0.0.1", simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(ReportHead(written), "0.0.1", Build, Be793, simulating: false));
     }
 
     [Fact]
@@ -274,19 +282,19 @@ public sealed class SelfCheckReportTests
     {
         string head = ReportHead("0.0.1").Replace("\n", "\r\n", StringComparison.Ordinal);
 
-        Assert.False(SelfCheckReport.ShouldWrite(head, "0.0.1", simulating: false));
+        Assert.False(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: false));
     }
 
     [Theory]
     [Trait("req", "REQ-HEALTH-01")]
     [InlineData("")]
     [InlineData("T7UI self-check\n")]
-    [InlineData("T7UI self-check\nGame: 27.1.1+2511875\n\nOK: badge (Health badge)\n")]
-    [InlineData("T7UI:0.0.1\n")]
-    [InlineData("\nT7UI: 0.0.1\n")]
+    [InlineData("T7UI self-check\nGame: 27.1.1+2511875\nStore: GamePass 0.9.2562.0\nBepInEx: 6.0.0-be.793+dbc82f0\n\nOK: badge (Health badge)\n")]
+    [InlineData("T7UI self-check\nT7UI:0.0.1\nGame: 27.1.1+2511875\nStore: GamePass 0.9.2562.0\nBepInEx: 6.0.0-be.793+dbc82f0\n\n")]
+    [InlineData("\nT7UI: 0.0.1\nGame: 27.1.1+2511875\nStore: GamePass 0.9.2562.0\nBepInEx: 6.0.0-be.793+dbc82f0\n\n")]
     public void AReportWithoutAVersionLineIsWrittenAgain(string head)
     {
-        Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: false));
     }
 
     [Fact]
@@ -294,34 +302,152 @@ public sealed class SelfCheckReportTests
     public void OnlyTheHeaderIsRead()
     {
         // A version line below the blank line is a row, not the header.
-        Assert.True(SelfCheckReport.ShouldWrite("T7UI self-check\n\nT7UI: 0.0.1\n", "0.0.1", simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(
+            "T7UI self-check\nGame: 27.1.1+2511875\nStore: GamePass 0.9.2562.0\nBepInEx: 6.0.0-be.793+dbc82f0\n\nT7UI: 0.0.1\n", "0.0.1", Build, Be793, simulating: false));
 
         // So is a dry-run line: the report is kept.
-        Assert.False(SelfCheckReport.ShouldWrite(ReportHead("0.0.1") + "Dev: simulated missing anchors: staff-search\n", "0.0.1", simulating: false));
+        Assert.False(SelfCheckReport.ShouldWrite(ReportHead("0.0.1") + "Dev: simulated missing anchors: staff-search\n", "0.0.1", Build, Be793, simulating: false));
     }
 
     [Fact]
     [Trait("req", "REQ-HEALTH-01")]
     public void AHeadCutWithoutABlankLineIsStillRead()
     {
-        Assert.False(SelfCheckReport.ShouldWrite("T7UI self-check\nT7UI: 0.0.1\nGame: 27.1", "0.0.1", simulating: false));
-        Assert.False(SelfCheckReport.ShouldWrite("T7UI self-check\nT7UI: 0.0.1", "0.0.1", simulating: false));
+        Assert.False(SelfCheckReport.ShouldWrite(SessionLines + "Written: 2026-11", "0.0.1", Build, Be793, simulating: false));
+        Assert.False(SelfCheckReport.ShouldWrite(SessionLines.TrimEnd('\n'), "0.0.1", Build, Be793, simulating: false));
     }
 
     [Fact]
     [Trait("req", "REQ-HEALTH-01")]
     public void TheFirstVersionLineCounts()
     {
-        Assert.False(SelfCheckReport.ShouldWrite("T7UI: 0.0.1\nT7UI: 0.0.2\n\n", "0.0.1", simulating: false));
+        string head = SessionLines.Replace("T7UI: 0.0.1\n", "T7UI: 0.0.1\nT7UI: 0.0.2\n", StringComparison.Ordinal) + "\n";
+
+        Assert.False(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: false));
+    }
+
+    [Theory]
+    [Trait("req", "REQ-HEALTH-01")]
+    [InlineData(Be755)]
+    [InlineData("6.0.0-be.793")]
+    [InlineData("6.0.0-be.793+dbc82f1")]
+    [InlineData("6.0.0-be.793+dbc82f0 ")]
+    [InlineData("6.0.0-be.793+DBC82F0")]
+    [InlineData("unknown")]
+    [InlineData("")]
+    public void AReportFromAnotherBepInExBuildIsWrittenAgain(string written)
+    {
+        string head = ReportHead("0.0.1").Replace("BepInEx: " + Be793, "BepInEx: " + written, StringComparison.Ordinal);
+
+        Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(head.Replace("\n", "\r\n", StringComparison.Ordinal), "0.0.1", Build, Be793, simulating: false));
+    }
+
+    [Theory]
+    [Trait("req", "REQ-HEALTH-01")]
+    [InlineData("GamePass 0.9.2570.0")]
+    [InlineData("GamePass unknown")]
+    [InlineData("gamepass 0.9.2562.0")]
+    [InlineData("Steam/Epic")]
+    [InlineData("")]
+    public void AReportFromAnotherStoreBuildIsWrittenAgain(string written)
+    {
+        string head = ReportHead("0.0.1").Replace("Store: GamePass 0.9.2562.0", "Store: " + written, StringComparison.Ordinal);
+
+        Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: false));
+    }
+
+    [Theory]
+    [Trait("req", "REQ-HEALTH-01")]
+    [InlineData("27.1.1-2511875")]
+    [InlineData("27.1.2+2520000")]
+    [InlineData("unknown")]
+    [InlineData("")]
+    public void AReportFromAnotherGameBuildIsWrittenAgain(string written)
+    {
+        // "27.1.1-2511875" has the same file name as the running build, so only the line tells them apart.
+        string head = ReportHead("0.0.1").Replace("Game: 27.1.1+2511875", "Game: " + written, StringComparison.Ordinal);
+
+        Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: false));
+    }
+
+    [Theory]
+    [Trait("req", "REQ-HEALTH-01")]
+    [InlineData("Game: 27.1.1+2511875\n")]
+    [InlineData("Store: GamePass 0.9.2562.0\n")]
+    [InlineData("BepInEx: 6.0.0-be.793+dbc82f0\n")]
+    public void AReportWithoutAGameStoreOrBepInExLineIsWrittenAgain(string missing)
+    {
+        string head = ReportHead("0.0.1").Replace(missing, string.Empty, StringComparison.Ordinal);
+
+        Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: false));
+    }
+
+    [Theory]
+    [Trait("req", "REQ-HEALTH-01")]
+    [InlineData("BepInEx:6.0.0-be.793+dbc82f0")]
+    [InlineData("bepinex: 6.0.0-be.793+dbc82f0")]
+    [InlineData(" BepInEx: 6.0.0-be.793+dbc82f0")]
+    [InlineData("BepInEx 6.0.0-be.793+dbc82f0")]
+    public void ALineThatOnlyLooksLikeTheBepInExLineDoesNotCount(string line)
+    {
+        string head = ReportHead("0.0.1").Replace("BepInEx: " + Be793, line, StringComparison.Ordinal);
+
+        Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: false));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void ABepInExLineBelowTheHeaderDoesNotCount()
+    {
+        string head = ReportHead("0.0.1").Replace("BepInEx: " + Be793 + "\n", string.Empty, StringComparison.Ordinal) + "BepInEx: " + Be793 + "\n";
+
+        Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: false));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void TheFirstBepInExLineCounts()
+    {
+        string keep = ReportHead("0.0.1").Replace("BepInEx: " + Be793 + "\n", "BepInEx: " + Be793 + "\nBepInEx: " + Be755 + "\n", StringComparison.Ordinal);
+        string write = ReportHead("0.0.1").Replace("BepInEx: " + Be793 + "\n", "BepInEx: " + Be755 + "\nBepInEx: " + Be793 + "\n", StringComparison.Ordinal);
+
+        Assert.False(SelfCheckReport.ShouldWrite(keep, "0.0.1", Build, Be793, simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(write, "0.0.1", Build, Be793, simulating: false));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void AReportWrittenOnBe755IsReplacedOnBe793AndThenKept()
+    {
+        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        string old = SelfCheckReport.Text("0.0.1", Build, Be755, "2026-11-29 02:04:04", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, Array.Empty<string>());
+        string fresh = SelfCheckReport.Text("0.0.1", Build, Be793, "2026-11-29 12:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, Array.Empty<string>());
+
+        Assert.True(SelfCheckReport.ShouldWrite(old, "0.0.1", Build, Be793, simulating: false));
+        Assert.False(SelfCheckReport.ShouldWrite(fresh, "0.0.1", Build, Be793, simulating: false));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void AReportWithUnreadBuildsIsKeptOnlyWhileTheyStayUnread()
+    {
+        BuildId unread = BuildId.Create(null, null);
+        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        string text = SelfCheckReport.Text("0.0.1", unread, BuildId.Unknown, "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, Array.Empty<string>());
+
+        Assert.False(SelfCheckReport.ShouldWrite(text, "0.0.1", unread, BuildId.Unknown, simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(text, "0.0.1", Build, BuildId.Unknown, simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(text, "0.0.1", unread, Be793, simulating: false));
     }
 
     [Fact]
     [Trait("req", "REQ-HEALTH-01")]
     public void AReportFromADryRunIsWrittenAgain()
     {
-        string head = "T7UI self-check\nT7UI: 0.0.1\nBadge: T7UI ⚠ 4/6\nDev: simulated missing anchors: staff-search, match-tiles\nPreset: Game\n\n";
+        string head = SessionLines + "Badge: T7UI ⚠ 4/6\nDev: simulated missing anchors: staff-search, match-tiles\nPreset: Game\n\n";
 
-        Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: false));
     }
 
     [Theory]
@@ -332,14 +458,28 @@ public sealed class SelfCheckReportTests
     {
         string? head = written is null ? null : ReportHead(written);
 
-        Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", simulating: true));
+        Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: true));
     }
 
     [Fact]
     [Trait("req", "REQ-HEALTH-01")]
     public void ShouldWriteWithANullVersionThrows()
     {
-        _ = Assert.Throws<ArgumentNullException>(() => SelfCheckReport.ShouldWrite(null, null!, simulating: false));
+        _ = Assert.Throws<ArgumentNullException>(() => SelfCheckReport.ShouldWrite(null, null!, Build, Be793, simulating: false));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void ShouldWriteWithANullBuildThrows()
+    {
+        _ = Assert.Throws<ArgumentNullException>(() => SelfCheckReport.ShouldWrite(null, "0.0.1", null!, Be793, simulating: false));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void ShouldWriteWithANullBepInExVersionThrows()
+    {
+        _ = Assert.Throws<ArgumentNullException>(() => SelfCheckReport.ShouldWrite(null, "0.0.1", Build, null!, simulating: false));
     }
 
     [Fact]
@@ -349,8 +489,8 @@ public sealed class SelfCheckReportTests
         SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
         string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, Array.Empty<string>());
 
-        Assert.False(SelfCheckReport.ShouldWrite(text, "0.0.1", simulating: false));
-        Assert.True(SelfCheckReport.ShouldWrite(text, "0.0.2", simulating: false));
+        Assert.False(SelfCheckReport.ShouldWrite(text, "0.0.1", Build, "unknown", simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(text, "0.0.2", Build, "unknown", simulating: false));
     }
 
     [Fact]
@@ -360,7 +500,7 @@ public sealed class SelfCheckReportTests
         SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
         string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, StaffSearchAndMatchTiles);
 
-        Assert.True(SelfCheckReport.ShouldWrite(text, "0.0.1", simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(text, "0.0.1", Build, "unknown", simulating: false));
     }
 
     [Fact]
@@ -441,10 +581,10 @@ public sealed class SelfCheckReportTests
     [InlineData("Dev: a line a later version adds")]
     public void AReportWithAnyDevHeaderLineIsWrittenAgain(string devLine)
     {
-        string head = "T7UI self-check\nT7UI: 0.0.1\nBadge: T7UI ✗ 0/6\n" + devLine + "\nPreset: Game\n\n";
+        string head = SessionLines + "Badge: T7UI ✗ 0/6\n" + devLine + "\nPreset: Game\n\n";
 
-        Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", simulating: false));
-        Assert.True(SelfCheckReport.ShouldWrite(head.Replace("\n", "\r\n", StringComparison.Ordinal), "0.0.1", simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(head.Replace("\n", "\r\n", StringComparison.Ordinal), "0.0.1", Build, Be793, simulating: false));
     }
 
     [Theory]
@@ -455,16 +595,16 @@ public sealed class SelfCheckReportTests
     [InlineData("dev: simulated all disabled")]
     public void ALineThatOnlyLooksLikeADevLineKeepsTheReport(string line)
     {
-        string head = "T7UI self-check\nT7UI: 0.0.1\n" + line + "\n\n";
+        string head = SessionLines + line + "\n\n";
 
-        Assert.False(SelfCheckReport.ShouldWrite(head, "0.0.1", simulating: false));
+        Assert.False(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: false));
     }
 
     [Fact]
     [Trait("req", "REQ-HEALTH-01")]
     public void AnAllDisabledLineBelowTheHeaderKeepsTheReport()
     {
-        Assert.False(SelfCheckReport.ShouldWrite(ReportHead("0.0.1") + SelfCheckReport.SimulatedAllLine + "\n", "0.0.1", simulating: false));
+        Assert.False(SelfCheckReport.ShouldWrite(ReportHead("0.0.1") + SelfCheckReport.SimulatedAllLine + "\n", "0.0.1", Build, Be793, simulating: false));
     }
 
     [Fact]
@@ -474,7 +614,7 @@ public sealed class SelfCheckReportTests
         SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
         string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(0, 3, BadgeLevel.Bad), settings, Array.Empty<string>(), simulatedAllDisabled: true);
 
-        Assert.True(SelfCheckReport.ShouldWrite(text, "0.0.1", simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(text, "0.0.1", Build, "unknown", simulating: false));
     }
 
     [Fact]
@@ -484,12 +624,24 @@ public sealed class SelfCheckReportTests
         SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
         string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, Array.Empty<string>(), simulatedAllDisabled: false);
 
-        Assert.False(SelfCheckReport.ShouldWrite(text, "0.0.1", simulating: false));
+        Assert.False(SelfCheckReport.ShouldWrite(text, "0.0.1", Build, "unknown", simulating: false));
     }
 
-    // The header of a report as the writer makes it, ending with the blank line.
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void TheHeaderPrefixesAreTheLinesTheReportWrites()
+    {
+        string text = SelfCheckReport.Text("0.0.1", Build, Be793, "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn));
+
+        Assert.Contains("\n" + SelfCheckReport.VersionLinePrefix + "0.0.1\n", text, StringComparison.Ordinal);
+        Assert.Contains("\n" + SelfCheckReport.GameLinePrefix + Build.Product + "\n", text, StringComparison.Ordinal);
+        Assert.Contains("\n" + SelfCheckReport.StoreLinePrefix + Build.Store + "\n", text, StringComparison.Ordinal);
+        Assert.Contains("\n" + SelfCheckReport.BepInExLinePrefix + Be793 + "\n", text, StringComparison.Ordinal);
+    }
+
+    // The header of a report as the writer makes it, ending with the blank line and one row.
     private static string ReportHead(string version)
     {
-        return "T7UI self-check\nT7UI: " + version + "\nGame: 27.1.1+2511875\nStore: GamePass 0.9.2562.0\nBadge: T7UI ✓ 6/6\nPreset: Game\n\nOK: badge (Health badge)\n";
+        return "T7UI self-check\nT7UI: " + version + "\nGame: 27.1.1+2511875\nStore: GamePass 0.9.2562.0\nBepInEx: " + Be793 + "\nWritten: 2026-11-29 10:00:00\nBadge: T7UI ✓ 6/6\nPreset: Game\n\nOK: badge (Health badge)\n";
     }
 }

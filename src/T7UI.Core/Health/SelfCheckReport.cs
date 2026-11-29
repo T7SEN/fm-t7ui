@@ -9,13 +9,22 @@ namespace T7UI.Core.Health;
 /// <summary>
 /// The self-check report (REQ-HEALTH-01): its file name, its text, the rule for when a session
 /// writes it and the one summary line for LogOutput.log. One report per game build; a session
-/// writes it when the build or the T7UI version is new to the file, for a dry run, and when the
-/// file was written with a Dev simulation on.
+/// writes it when the T7UI version, game build, store build or BepInEx build is new to the file,
+/// for a dry run, and when the file was written with a Dev simulation on.
 /// </summary>
 public static class SelfCheckReport
 {
     /// <summary>The start of the header line that names the T7UI version, "T7UI: {version}".</summary>
     public const string VersionLinePrefix = "T7UI: ";
+
+    /// <summary>The start of the header line that names the game build, "Game: {Product}".</summary>
+    public const string GameLinePrefix = "Game: ";
+
+    /// <summary>The start of the header line that names the store build, "Store: {Store}".</summary>
+    public const string StoreLinePrefix = "Store: ";
+
+    /// <summary>The start of the header line that names the BepInEx build, "BepInEx: {build}".</summary>
+    public const string BepInExLinePrefix = "BepInEx: ";
 
     /// <summary>
     /// The start of every header line a Dev simulation adds. A report whose header has such a
@@ -94,24 +103,33 @@ public static class SelfCheckReport
     }
 
     /// <summary>
-    /// True when this session writes the report (decision D-022 as changed in P7): when no file
-    /// exists (<paramref name="existingHead"/> null), when the existing file's "T7UI: " header
-    /// line is missing or names another version than <paramref name="version"/> (ordinal, after
-    /// a trailing carriage return is trimmed), when the existing file's header has any line that
-    /// starts with "Dev: " (<see cref="DevLinePrefix"/>: it was written with a Dev simulation on,
-    /// so it is not a record), or when this session is a dry run itself
+    /// True when this session writes the report (decisions D-022, D-064 and D-070). The report is
+    /// kept only while its header names the running session and it was written with no Dev
+    /// simulation on: the first header lines that start with "T7UI: ", "Game: ", "Store: " and
+    /// "BepInEx: " must equal <paramref name="version"/>, <see cref="BuildId.Product"/>,
+    /// <see cref="BuildId.Store"/> and <paramref name="bepInExVersion"/> (ordinal, after a
+    /// trailing carriage return is trimmed), and no header line may start with "Dev: "
+    /// (<see cref="DevLinePrefix"/>). So the session writes when no file exists
+    /// (<paramref name="existingHead"/> null), when one of the four lines is missing or names
+    /// something else (a new T7UI version, game build, store build or BepInEx build), when a
+    /// "Dev: " line is present, or when this session is a dry run itself
     /// (<paramref name="simulating"/>). Only the header is read: the lines up to the first blank
     /// line.
     /// </summary>
-    public static bool ShouldWrite(string? existingHead, string version, bool simulating)
+    public static bool ShouldWrite(string? existingHead, string version, BuildId build, string bepInExVersion, bool simulating)
     {
         ArgumentNullException.ThrowIfNull(version);
+        ArgumentNullException.ThrowIfNull(build);
+        ArgumentNullException.ThrowIfNull(bepInExVersion);
         if (simulating || existingHead is null)
         {
             return true;
         }
 
         string? shownVersion = null;
+        string? shownGame = null;
+        string? shownStore = null;
+        string? shownBepInEx = null;
         bool simulated = false;
         int start = 0;
         while (start < existingHead.Length)
@@ -130,12 +148,13 @@ public static class SelfCheckReport
                 break;
             }
 
+            // The prefixes do not overlap, so a line matches one of them at most.
             ReadOnlySpan<char> line = existingHead.AsSpan(start, length);
-            if (shownVersion is null && line.StartsWith(VersionLinePrefix, StringComparison.Ordinal))
-            {
-                shownVersion = line[VersionLinePrefix.Length..].ToString();
-            }
-            else if (line.StartsWith(DevLinePrefix, StringComparison.Ordinal))
+            if (!KeepFirst(line, VersionLinePrefix, ref shownVersion)
+                && !KeepFirst(line, GameLinePrefix, ref shownGame)
+                && !KeepFirst(line, StoreLinePrefix, ref shownStore)
+                && !KeepFirst(line, BepInExLinePrefix, ref shownBepInEx)
+                && line.StartsWith(DevLinePrefix, StringComparison.Ordinal))
             {
                 simulated = true;
             }
@@ -148,7 +167,11 @@ public static class SelfCheckReport
             start = end + 1;
         }
 
-        return simulated || !string.Equals(shownVersion, version, StringComparison.Ordinal);
+        return simulated
+            || !string.Equals(shownVersion, version, StringComparison.Ordinal)
+            || !string.Equals(shownGame, build.Product, StringComparison.Ordinal)
+            || !string.Equals(shownStore, build.Store, StringComparison.Ordinal)
+            || !string.Equals(shownBepInEx, bepInExVersion, StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -212,9 +235,9 @@ public static class SelfCheckReport
         StringBuilder text = new();
         _ = text.Append("T7UI self-check\n");
         _ = text.Append(VersionLinePrefix).Append(t7uiVersion).Append('\n');
-        _ = text.Append("Game: ").Append(build.Product).Append('\n');
-        _ = text.Append("Store: ").Append(build.Store).Append('\n');
-        _ = text.Append("BepInEx: ").Append(bepInExVersion).Append('\n');
+        _ = text.Append(GameLinePrefix).Append(build.Product).Append('\n');
+        _ = text.Append(StoreLinePrefix).Append(build.Store).Append('\n');
+        _ = text.Append(BepInExLinePrefix).Append(bepInExVersion).Append('\n');
         _ = text.Append("Written: ").Append(writtenAt).Append('\n');
         _ = text.Append("Badge: ").Append(HealthText.Badge(summary)).Append('\n');
         if (simulatedMissing.Count > 0)
@@ -250,6 +273,18 @@ public static class SelfCheckReport
         }
 
         return text.ToString();
+    }
+
+    // True when the line starts with the prefix; the first such line's value is the one kept.
+    private static bool KeepFirst(ReadOnlySpan<char> line, string prefix, ref string? value)
+    {
+        if (!line.StartsWith(prefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        value ??= line[prefix.Length..].ToString();
+        return true;
     }
 
     private static void AppendSettings(StringBuilder text, SettingsReport settings)

@@ -13,12 +13,13 @@ namespace T7UI.Health;
 
 /// <summary>
 /// Writes BepInEx\T7UI\selfcheck-&lt;build&gt;.txt and keeps it current while the session runs,
-/// with one summary line in LogOutput.log (REQ-HEALTH-01, decisions D-022 and D-064). One report
-/// per game build: a session writes it when no report exists for the build, when the report was
-/// written by another T7UI version, when the report carries a "Dev: " header line (a dry run, or
-/// Dev.SimulateAllDisabled on while it was written), or when this session is a dry run
-/// (Dev.SimulateMissingAnchors); otherwise the file keeps showing the first session of this
-/// version on this build. The report also lists the settings in use (preset, colour overrides,
+/// with one summary line in LogOutput.log (REQ-HEALTH-01, decisions D-022, D-064 and D-070). One
+/// report per game build: a session writes it when no report exists for the build, when the
+/// report names another T7UI version, game build, store build or BepInEx build than the running
+/// session, when the report carries a "Dev: " header line (a dry run, or Dev.SimulateAllDisabled
+/// on while it was written), or when this session is a dry run (Dev.SimulateMissingAnchors);
+/// otherwise the file keeps showing the first session of this T7UI version on this game build,
+/// store build and BepInEx build. The report also lists the settings in use (preset, colour overrides,
 /// screens off, debug log) and is written again after a settings check as well as after a health
 /// change. The plugin's frame hook runs the features' frame step before this one, so the first
 /// write and the summary line come after the features' first install pass.
@@ -38,8 +39,9 @@ internal static class SelfCheckWriter
     private static long s_lastWriteMs;
 
     /// <summary>
-    /// Main thread, once at start, after DevSettings.Bind: decides whether this session writes
-    /// the report. Never throws: a report that cannot be read is left alone for the session.
+    /// Main thread, once at start, after DevSettings.Bind and after Plugin has read the BepInEx
+    /// build: decides whether this session writes the report. Never throws: a report that cannot
+    /// be read is left alone for the session.
     /// </summary>
     internal static void Start(string bepInExRoot, BuildId build)
     {
@@ -49,7 +51,7 @@ internal static class SelfCheckWriter
             s_fileName = SelfCheckReport.FileName(build);
             string path = Path.Combine(bepInExRoot, "T7UI", s_fileName);
             string? head = ReadHead(path);
-            if (SelfCheckReport.ShouldWrite(head, Plugin.Version, DevSettings.MissingAnchors.Any))
+            if (SelfCheckReport.ShouldWrite(head, Plugin.Version, build, Plugin.BepInExVersion, DevSettings.MissingAnchors.Any))
             {
                 s_path = path;
             }
