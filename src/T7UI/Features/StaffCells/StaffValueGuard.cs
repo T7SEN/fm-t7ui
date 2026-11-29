@@ -2,6 +2,7 @@
 using SI.Bindable;
 using SI.Core;
 
+using T7UI.Core;
 using T7UI.Core.StaffNumbers;
 using T7UI.Core.StaffTable;
 using T7UI.Settings;
@@ -9,8 +10,8 @@ using T7UI.Settings;
 namespace T7UI.Features.StaffCells;
 
 /// <summary>
-/// The value rule at the point the game hands a direct-bound value to a T7UI cell (D-016, rule
-/// A11): a whole number from 1 to 20 stays, any other whole number gets the game's own word for
+/// The value rule at the point the game hands a direct-bound value to a T7UI cell (D-016,
+/// D-032): a whole number from 1 to 20 stays, any other whole number gets the game's own word for
 /// its band, and a fraction or non-number sends the cell back to the game's word binding at the
 /// next frame, blank until then rather than the raw value. A shown number takes its preset
 /// colour where one is in use; anything else clears it (REQ-COL-02). Never changes a binding
@@ -126,7 +127,7 @@ internal static class StaffValueGuard
         if (restored > 0 && !s_pendingLogged && T7UISettings.DebugLogOn)
         {
             s_pendingLogged = true;
-            Plugin.L.LogInfo(StaffCellLines.Fact($"{restored} cells went back to the game's word binding: their value was not a whole number or its word could not be read"));
+            Plugin.L.LogInfo(StaffCellLines.Fact($"{LogText.Count(restored, "cell")} went back to the game's word binding: {LogText.OneOrMany(restored, "its value was not a whole number or its word", "their values were not whole numbers or their words")} could not be read"));
         }
     }
 

@@ -152,13 +152,61 @@ public sealed class MatchTileLinesTests
     }
 
     [Fact]
+    [Trait("req", "REQ-REL-06")]
+    public void ACountOfOneTakesTheSingular()
+    {
+        Assert.Equal(
+            "T7UI match-tiles debug: fact: Squad list a.b, data List`1 of 1 item, first item Ref",
+            MatchTileLines.ListSeen(MatchListKind.Squad, "a.b", "List`1", "Ref", 1));
+        Assert.Equal(
+            "T7UI match-tiles debug: fact: 1 inserted text sat in a tile already bound; T7UI bound it at the frame step",
+            MatchTileLines.BoundAtFrameStep(1));
+        Assert.Equal(
+            "T7UI match-tiles debug: fact: 1 inserted text was still unbound at the periodic check while its tile's icon was bound; T7UI binds it at the next frame step",
+            MatchTileLines.LateBind(1));
+        Assert.Equal(
+            "T7UI match-tiles debug: fact: 1 tile kept the game's look: the condition switch holds no condition icon",
+            MatchTileLines.Left(MatchTileLeft.NoIcon, 1));
+        Assert.Equal(
+            "T7UI match-tiles debug: fact: 1 text in a row the list no longer shows was taken out",
+            MatchTileLines.RowsLetGo(1));
+        Assert.Equal(
+            "T7UI match-tiles switched on live: 1 squad bar list, 1 tile seen, 1 text added, 1 bound at once; 1 failed",
+            MatchTileLines.SwitchedOn(1, 1, 1, 1, 1));
+        Assert.Equal(
+            "T7UI match-tiles switched off: 1 text removed, the game's tiles restored; 1 step failed",
+            MatchTileLines.SwitchedOff(1, 1));
+        Assert.Equal(
+            "T7UI match-tiles a squad bar list left the screen: 1 text taken out",
+            MatchTileLines.ListLeft(1));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-REL-06")]
+    public void OtherCountsTakeThePlural()
+    {
+        Assert.Equal(
+            "T7UI match-tiles debug: fact: Squad list a.b, data List`1 of 0 items, first item Ref",
+            MatchTileLines.ListSeen(MatchListKind.Squad, "a.b", "List`1", "Ref", 0));
+        Assert.Equal(
+            "T7UI match-tiles debug: fact: 4 inserted texts sat in tiles already bound; T7UI bound them at the frame step",
+            MatchTileLines.BoundAtFrameStep(4));
+        Assert.Equal(
+            "T7UI match-tiles a squad bar list left the screen: 11 texts taken out",
+            MatchTileLines.ListLeft(11));
+        Assert.Equal(
+            "T7UI match-tiles switched on live: 2 squad bar lists, 0 tiles seen, 0 texts added, 0 bound at once",
+            MatchTileLines.SwitchedOn(2, 0, 0, 0, 0));
+    }
+
+    [Fact]
     [Trait("req", "REQ-HEALTH-05")]
     public void FailuresAreOnlyMentionedWhenThereAreSome()
     {
         Assert.DoesNotContain("failed", MatchTileLines.SwitchedOn(1, 2, 2, 2, 0), StringComparison.Ordinal);
         Assert.EndsWith("; 3 failed", MatchTileLines.SwitchedOn(1, 2, 2, 2, 3), StringComparison.Ordinal);
         Assert.DoesNotContain("failed", MatchTileLines.SwitchedOff(2, 0), StringComparison.Ordinal);
-        Assert.EndsWith("; 1 steps failed", MatchTileLines.SwitchedOff(2, 1), StringComparison.Ordinal);
+        Assert.EndsWith("; 1 step failed", MatchTileLines.SwitchedOff(2, 1), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -214,7 +262,7 @@ public sealed class MatchTileLinesTests
     public void TheScreenLinesNameTheScreen()
     {
         Assert.Equal(
-            "T7UI match-tiles screen MatchScreen switched on live: 1 squad bar lists, 11 tiles seen, 11 texts added, 11 bound at once",
+            "T7UI match-tiles screen MatchScreen switched on live: 1 squad bar list, 11 tiles seen, 11 texts added, 11 bound at once",
             MatchTileLines.ScreenOn(Screen.MatchScreen, 1, 11, 11, 11, 0));
         Assert.Equal(
             "T7UI match-tiles screen MatchScreen switched off live: 11 texts removed, the game's tiles restored",
@@ -228,7 +276,7 @@ public sealed class MatchTileLinesTests
     public void TheFeatureSwitchLinesKeepTheirWording()
     {
         Assert.Equal(
-            "T7UI match-tiles switched on live: 1 squad bar lists, 11 tiles seen, 11 texts added, 11 bound at once",
+            "T7UI match-tiles switched on live: 1 squad bar list, 11 tiles seen, 11 texts added, 11 bound at once",
             MatchTileLines.SwitchedOn(1, 11, 11, 11, 0));
         Assert.Equal(
             "T7UI match-tiles switched off: 11 texts removed, the game's tiles restored",

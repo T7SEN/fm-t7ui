@@ -42,8 +42,23 @@ public sealed class SquadScreenLinesTests
             "T7UI jadedness screen SquadTable switched on live: 0 cells; 2 failed",
             SquadScreenLines.CellsOn(SquadFeatures.JadednessId, Screen.SquadTable, 0, 2));
         Assert.Equal(
-            "T7UI squad-condition screen TacticsTable switched off live: 1 full headers restored; 1 failed",
+            "T7UI squad-condition screen TacticsTable switched off live: 1 full header restored; 1 failed",
             SquadScreenLines.HeadersOff(SquadFeatures.ConditionId, Screen.TacticsTable, 1, 1));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-REL-06")]
+    public void ACountOfOneTakesTheSingular()
+    {
+        Assert.Equal(
+            "T7UI jadedness screen SquadTable switched off live: 1 cell restored",
+            SquadScreenLines.CellsOff(SquadFeatures.JadednessId, Screen.SquadTable, 1, 0));
+        Assert.Equal(
+            "T7UI jadedness screen SquadTable switched on live: 1 cell",
+            SquadScreenLines.CellsOn(SquadFeatures.JadednessId, Screen.SquadTable, 1, 0));
+        Assert.Equal(
+            "T7UI squad-condition screen SquadTable switched on live: 1 full header",
+            SquadScreenLines.HeadersOn(SquadFeatures.ConditionId, Screen.SquadTable, 1, 0));
     }
 
     [Fact]

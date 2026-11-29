@@ -79,6 +79,14 @@ public sealed class StaffFilterLinesTests
     }
 
     [Fact]
+    [Trait("req", "REQ-REL-06")]
+    public void TheWordsLineTakesTheSingularForACountOfOne()
+    {
+        Assert.Contains("1 band, 1 distinct level word read", StaffFilterLines.WordsRead(1, 1, "Unsuited", "1:1-20"));
+        Assert.Contains("9 bands, 18 distinct level words read", StaffFilterLines.WordsRead(9, 18, "Unsuited", "1:1-3 8:20"));
+    }
+
+    [Fact]
     [Trait("req", "REQ-STAFF-05")]
     public void TheBandCheckLinesNameTheGamesBands()
     {

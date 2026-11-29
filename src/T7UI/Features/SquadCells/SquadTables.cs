@@ -111,7 +111,7 @@ internal static class SquadTables
     /// <summary>Cells whose game element was not found when the table made them, this session.</summary>
     internal static int Missing { get; private set; }
 
-    /// <summary>The column of the first such cell, for the warning line.</summary>
+    /// <summary>The column of the first such cell, for the debug fact line.</summary>
     internal static string MissingWhere => LogText.OneLine(s_firstMissingColumn ?? "unknown", 60) + ", cell " + LogText.OneLine(s_firstMissingTemplate ?? "unknown", 80);
 
     /// <summary>Counts of the last walk: cells visited, texts added, bound, taken out, failed.</summary>
@@ -441,7 +441,7 @@ internal static class SquadTables
     /// <summary>
     /// Frame step: cells made before their content get their text once the content is there, and
     /// are bound at once when their row is bound. A cell still empty after about ten seconds is
-    /// left as the game shows it and counted for the session's one warning line.
+    /// left as the game shows it and counted for the session's one debug fact line.
     /// </summary>
     internal static void InsertPending()
     {
@@ -489,13 +489,13 @@ internal static class SquadTables
         if (added > 0 && !s_pendingLogged && T7UISettings.DebugLogOn)
         {
             s_pendingLogged = true;
-            Plugin.L.LogInfo(DebugLines.Fact(SquadCellEngine.DebugFeature, $"{added} cells got their content after the table made them; T7UI added their texts at the frame step"));
+            Plugin.L.LogInfo(DebugLines.Fact(SquadCellEngine.DebugFeature, $"{LogText.Count(added, "cell")} got {LogText.OneOrMany(added, "its content after the table made it; T7UI added its text", "their content after the table made them; T7UI added their texts")} at the frame step"));
         }
     }
 
     private static void NoteMissing(SquadTableState state, string columnId)
     {
-        // Left as the game shows it; one warning line a session gives the count.
+        // Left as the game shows it; one debug fact line a session gives the count.
         if (Missing++ == 0)
         {
             s_firstMissingColumn = columnId;
@@ -532,7 +532,7 @@ internal static class SquadTables
         if (bound > 0 && !s_queuedBindLogged && T7UISettings.DebugLogOn)
         {
             s_queuedBindLogged = true;
-            Plugin.L.LogInfo(DebugLines.Fact(SquadCellEngine.DebugFeature, $"{bound} inserted texts sat in rows that were already bound; T7UI bound them at the frame step"));
+            Plugin.L.LogInfo(DebugLines.Fact(SquadCellEngine.DebugFeature, $"{LogText.Count(bound, "inserted text")} sat in {LogText.OneOrMany(bound, "a row that was already bound; T7UI bound it", "rows that were already bound; T7UI bound them")} at the frame step"));
         }
     }
 

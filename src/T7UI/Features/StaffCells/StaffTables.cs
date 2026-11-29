@@ -632,7 +632,7 @@ internal static class StaffTables
 
             Plugin.L.LogInfo(StaffCellLines.Fact(
                 $"first table word cell: function {read.Guid ?? "(none)"}, "
-                + (read.ArgumentsRead ? $"{read.ArgumentCount} arguments, collection {read.CollectionGuid ?? "not found"}, binding {read.BindingPath ?? "not found"}" : "arguments not readable")));
+                + (read.ArgumentsRead ? $"{LogText.Count(read.ArgumentCount, "argument")}, collection {read.CollectionGuid ?? "not found"}, binding {read.BindingPath ?? "not found"}" : "arguments not readable")));
             return;
         }
 

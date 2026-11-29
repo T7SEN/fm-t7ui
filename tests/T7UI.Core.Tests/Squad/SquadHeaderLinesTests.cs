@@ -44,9 +44,22 @@ public sealed class SquadHeaderLinesTests
     public void TheWalkAndSwitchLinesCountHeadersAndTables()
     {
         Assert.Equal("T7UI squad-condition full headers on the open screens: 5 headers in 2 tables", SquadHeaderLines.FirstWalk(5, 2, 0));
-        Assert.Equal("T7UI squad-condition full headers switched on live: 3 headers in 1 tables", SquadHeaderLines.SwitchedOn(3, 1, 0));
+        Assert.Equal("T7UI squad-condition full headers switched on live: 3 headers in 1 table", SquadHeaderLines.SwitchedOn(3, 1, 0));
         Assert.Equal("T7UI squad-condition full headers switched off live: 4 headers back to the game's text", SquadHeaderLines.SwitchedOff(4, 0));
         Assert.Equal("T7UI squad-condition full headers removed: 2 headers back to the game's text", SquadHeaderLines.Removed(2, 0));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-REL-06")]
+    public void ACountOfOneTakesTheSingular()
+    {
+        Assert.Equal("T7UI squad-condition full headers on the open screens: 1 header in 1 table", SquadHeaderLines.FirstWalk(1, 1, 0));
+        Assert.Equal("T7UI squad-condition full headers switched on live: 1 header in 1 table; 1 failed", SquadHeaderLines.SwitchedOn(1, 1, 1));
+        Assert.Equal("T7UI squad-condition full headers switched off live: 1 header back to the game's text", SquadHeaderLines.SwitchedOff(1, 0));
+        Assert.Equal("T7UI squad-condition full headers removed: 1 header back to the game's text", SquadHeaderLines.Removed(1, 0));
+        Assert.Equal(
+            "T7UI squad-condition full headers stopped: header tick stopped after repeated errors; 1 header back to the game's text; the cells go on",
+            SquadHeaderLines.Stopped("header tick", 1, 0));
     }
 
     [Fact]

@@ -56,9 +56,9 @@ public static class StaffFilterLines
     {
         return Fact(string.Format(
             CultureInfo.InvariantCulture,
-            "{0} bands, {1} distinct level words read from the game; lowest level word \"{2}\"; ranges {3}",
-            bands,
-            words,
+            "{0}, {1} read from the game; lowest level word \"{2}\"; ranges {3}",
+            LogText.Count(bands, "band"),
+            LogText.Count(words, "distinct level word"),
             Part(lowestLevelWord, string.Empty),
             Part(ranges, "(none)")));
     }

@@ -22,7 +22,7 @@ namespace T7UI.Features.MatchTiles;
 /// the condition icon binds, and hides the icon with inline styles only; the game binds and
 /// recycles the text with its tile. The in-match
 /// Tactics table stays as the game shows it (D-046). Read-only: the live visual tree only, never
-/// game data, files or saved views (read only). Switch, screen (Screens.MatchScreen, REQ-SET-04)
+/// game data, files or saved views (REQ-CORE-07). Switch, screen (Screens.MatchScreen, REQ-SET-04)
 /// and colour changes apply live with one bounded walk per change (REQ-SET-02). Its own engine
 /// and fail-safe (D-043). Main thread only.
 /// </summary>
@@ -336,7 +336,7 @@ internal static class MatchTileEngine
         int recoloured = MatchTileLists.Recolour();
         if (recoloured > 0)
         {
-            Plugin.L.LogInfo($"T7UI {FeatureTable.MatchTiles} colours updated: {recoloured} shown numbers recoloured");
+            Plugin.L.LogInfo($"T7UI {FeatureTable.MatchTiles} colours updated: {LogText.Count(recoloured, "shown number")} recoloured");
         }
     }
 

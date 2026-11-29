@@ -39,11 +39,11 @@ public static class MatchTileLines
     {
         return Fact(string.Format(
             CultureInfo.InvariantCulture,
-            "{0} list {1}, data {2} of {3} items, first item {4}",
+            "{0} list {1}, data {2} of {3}, first item {4}",
             kind,
             Part(listPath),
             Part(sourceType),
-            count,
+            LogText.Count(count, "item"),
             Part(itemType)));
     }
 
@@ -62,13 +62,16 @@ public static class MatchTileLines
     /// <summary>Once: texts sat in rows already bound, so T7UI bound them at the frame step.</summary>
     public static string BoundAtFrameStep(int count)
     {
-        return Fact(string.Format(CultureInfo.InvariantCulture, "{0} inserted texts sat in tiles already bound; T7UI bound them at the frame step", count));
+        return Fact(LogText.Count(count, "inserted text") + " sat in " + LogText.OneOrMany(count, "a tile", "tiles")
+            + " already bound; T7UI bound " + LogText.OneOrMany(count, "it", "them") + " at the frame step");
     }
 
     /// <summary>Once: texts still unbound at the periodic check while their tile's icon was bound; T7UI bound them at the next frame step.</summary>
     public static string LateBind(int count)
     {
-        return Fact(string.Format(CultureInfo.InvariantCulture, "{0} inserted texts were still unbound at the periodic check while their tile's icon was bound; T7UI binds them at the next frame step", count));
+        return Fact(LogText.Count(count, "inserted text") + " " + LogText.OneOrMany(count, "was", "were")
+            + " still unbound at the periodic check while " + LogText.OneOrMany(count, "its", "their")
+            + " tile's icon was bound; T7UI binds " + LogText.OneOrMany(count, "it", "them") + " at the next frame step");
     }
 
     /// <summary>Once per tile kind: the first tile of that kind changed.</summary>
@@ -117,13 +120,14 @@ public static class MatchTileLines
     /// <summary>Once per reason at each report (the end of a walk, a list leaving the screen, a switch-off): how many tiles kept the game's look since the last report.</summary>
     public static string Left(MatchTileLeft reason, int count)
     {
-        return Fact(string.Format(CultureInfo.InvariantCulture, "{0} tiles kept the game's look: {1}", count, Reason(reason)));
+        return Fact(LogText.Count(count, "tile") + " kept the game's look: " + Reason(reason));
     }
 
     /// <summary>Once: texts in rows the list no longer shows (while the list itself is on screen) were taken out at the periodic check.</summary>
     public static string RowsLetGo(int removed)
     {
-        return Fact(string.Format(CultureInfo.InvariantCulture, "{0} texts in rows the list no longer shows were taken out", removed));
+        return Fact(LogText.Count(removed, "text") + " in " + LogText.OneOrMany(removed, "a row", "rows")
+            + " the list no longer shows " + LogText.OneOrMany(removed, "was", "were") + " taken out");
     }
 
     /// <summary>A live switch-on, after one walk of the open screens.</summary>
@@ -140,7 +144,7 @@ public static class MatchTileLines
 
     /// <summary>
     /// The screen's switch turned on live (REQ-SET-04), after one walk of the open screens, for example
-    /// "T7UI match-tiles screen MatchScreen switched on live: 1 squad bar lists, 11 tiles seen, 11 texts added, 11 bound at once".
+    /// "T7UI match-tiles screen MatchScreen switched on live: 1 squad bar list, 11 tiles seen, 11 texts added, 11 bound at once".
     /// </summary>
     public static string ScreenOn(Screen screen, int lists, int tiles, int added, int bound, int failed)
     {
@@ -159,7 +163,7 @@ public static class MatchTileLines
     /// <summary>A list left the screen: its texts were taken out at the frame step and it is no longer followed.</summary>
     public static string ListLeft(int removed)
     {
-        return string.Format(CultureInfo.InvariantCulture, Prefix + "a squad bar list left the screen: {0} texts taken out", removed);
+        return Prefix + "a squad bar list left the screen: " + LogText.Count(removed, "text") + " taken out";
     }
 
     /// <summary>The words for a reason, also used by the tests.</summary>
@@ -185,20 +189,15 @@ public static class MatchTileLines
 
     private static string OnLine(string start, int lists, int tiles, int added, int bound, int failed)
     {
-        string line = start + string.Format(
-            CultureInfo.InvariantCulture,
-            "{0} squad bar lists, {1} tiles seen, {2} texts added, {3} bound at once",
-            lists,
-            tiles,
-            added,
-            bound);
+        string line = start + LogText.Count(lists, "squad bar list") + ", " + LogText.Count(tiles, "tile") + " seen, "
+            + LogText.Count(added, "text") + " added, " + bound.ToString(CultureInfo.InvariantCulture) + " bound at once";
         return failed > 0 ? line + string.Format(CultureInfo.InvariantCulture, "; {0} failed", failed) : line;
     }
 
     private static string OffLine(string start, int removed, int failed)
     {
-        string line = start + string.Format(CultureInfo.InvariantCulture, "{0} texts removed, the game's tiles restored", removed);
-        return failed > 0 ? line + string.Format(CultureInfo.InvariantCulture, "; {0} steps failed", failed) : line;
+        string line = start + LogText.Count(removed, "text") + " removed, the game's tiles restored";
+        return failed > 0 ? line + "; " + LogText.Count(failed, "step") + " failed" : line;
     }
 
     private static string KindWord(MatchTileKind kind)

@@ -123,8 +123,8 @@ public static class StaffCellLines
     {
         return Fact(string.Format(
             CultureInfo.InvariantCulture,
-            "the first switch-off reached {0} table cells through the columns and {1} through the rows",
-            columnCells,
+            "the first switch-off reached {0} through the columns and {1} through the rows",
+            LogText.Count(columnCells, "table cell"),
             rowCells));
     }
 

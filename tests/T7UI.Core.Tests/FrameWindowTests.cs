@@ -69,7 +69,7 @@ public sealed class FrameWindowTests
             CultureInfo.CurrentCulture = new CultureInfo("de-DE");
             FrameWindow window = new(1);
 
-            Assert.Equal("T7UI frames: avg 16.67 ms, worst 16.67 ms over 1 frames", window.Add(16.666));
+            Assert.Equal("T7UI frames: avg 16.67 ms, worst 16.67 ms over 1 frame", window.Add(16.666));
         }
         finally
         {

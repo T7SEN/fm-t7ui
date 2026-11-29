@@ -38,25 +38,25 @@ public static class SquadHeaderLines
     /// <summary>The first walk after the install: the tables already on screen.</summary>
     public static string FirstWalk(int headers, int tables, int failed)
     {
-        return Counted("full headers on the open screens: {0} headers in {1} tables", headers, tables, failed);
+        return Counted("full headers on the open screens: " + LogText.Count(headers, "header") + " in " + LogText.Count(tables, "table"), failed);
     }
 
     /// <summary>A live switch-on.</summary>
     public static string SwitchedOn(int headers, int tables, int failed)
     {
-        return Counted("full headers switched on live: {0} headers in {1} tables", headers, tables, failed);
+        return Counted("full headers switched on live: " + LogText.Count(headers, "header") + " in " + LogText.Count(tables, "table"), failed);
     }
 
     /// <summary>A live switch-off.</summary>
     public static string SwitchedOff(int headers, int failed)
     {
-        return Counted("full headers switched off live: {0} headers back to the game's text", headers, 0, failed);
+        return Counted("full headers switched off live: " + LogText.Count(headers, "header") + " back to the game's text", failed);
     }
 
     /// <summary>The removal after the fail-safe switched squad-condition off.</summary>
     public static string Removed(int headers, int failed)
     {
-        return Counted("full headers removed: {0} headers back to the game's text", headers, 0, failed);
+        return Counted("full headers removed: " + LogText.Count(headers, "header") + " back to the game's text", failed);
     }
 
     /// <summary>
@@ -67,9 +67,9 @@ public static class SquadHeaderLines
     {
         string line = string.Format(
             CultureInfo.InvariantCulture,
-            Prefix + "full headers stopped: {0} stopped after repeated errors; {1} headers back to the game's text; the cells go on",
+            Prefix + "full headers stopped: {0} stopped after repeated errors; {1} back to the game's text; the cells go on",
             Part(tool),
-            headers);
+            LogText.Count(headers, "header"));
         return failed > 0
             ? line + string.Format(CultureInfo.InvariantCulture, "; {0} failed", failed)
             : line;
@@ -115,9 +115,9 @@ public static class SquadHeaderLines
             max);
     }
 
-    private static string Counted(string format, int headers, int tables, int failed)
+    private static string Counted(string text, int failed)
     {
-        string line = Prefix + string.Format(CultureInfo.InvariantCulture, format, headers, tables);
+        string line = Prefix + text;
         return failed > 0
             ? line + string.Format(CultureInfo.InvariantCulture, "; {0} failed", failed)
             : line;

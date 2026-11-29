@@ -161,7 +161,7 @@ public sealed class MergedLinesTests
             "T7UI merged-technicals screen PlayerTooltip switched off live: 2 pairs back to the game's two lists",
             MergedLines.ScreenOff(Screen.PlayerTooltip, 2, 0));
         Assert.Equal(
-            "T7UI merged-technicals screen PlayerProfile switched off live: 1 pairs back to the game's two lists; 1 failed",
+            "T7UI merged-technicals screen PlayerProfile switched off live: 1 pair back to the game's two lists; 1 failed",
             MergedLines.ScreenOff(Screen.PlayerProfile, 1, 1));
     }
 
@@ -170,9 +170,34 @@ public sealed class MergedLinesTests
     public void TheScreenOnLineNamesTheScreenAndTheWalk()
     {
         Assert.Equal(
-            "T7UI merged-technicals screen PlayerProfile switched on live: open screens walked, 1 Technical lists queued to merge",
+            "T7UI merged-technicals screen PlayerProfile switched on live: open screens walked, 1 Technical list queued to merge",
             MergedLines.ScreenOn(Screen.PlayerProfile, 1, 0));
         Assert.EndsWith("; 2 failed", MergedLines.ScreenOn(Screen.PlayerTooltip, 0, 2), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-REL-06")]
+    public void ACountOfOneTakesTheSingular()
+    {
+        Assert.Equal(
+            "T7UI merged-technicals debug: fact: the game gave a.b a List`1 of 1 item through SetList; SourceData is that same list: yes",
+            MergedLines.FirstBind("a.b", "List`1", 1, true));
+        Assert.Equal("T7UI merged-technicals open screens walked: 1 Technical list queued to merge", MergedLines.OpenScreens(1, 0));
+        Assert.Equal("T7UI merged-technicals switched off live: 1 pair back to the game's two lists", MergedLines.SwitchedOff(1, 0));
+        Assert.Equal("T7UI merged-technicals removed: 1 pair back to the game's two lists; 1 failed", MergedLines.Removed(1, 1));
+        Assert.Equal(
+            "T7UI merged-technicals debug: fact: 1 attribute list was not on screen with a partner within ten seconds; it is left as the game shows it",
+            MergedLines.NotFound(1));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-REL-06")]
+    public void OtherCountsTakeThePlural()
+    {
+        Assert.Equal("T7UI merged-technicals open screens walked: 0 Technical lists queued to merge", MergedLines.OpenScreens(0, 0));
+        Assert.Equal(
+            "T7UI merged-technicals debug: fact: 3 attribute lists were not on screen with a partner within ten seconds; they are left as the game shows them",
+            MergedLines.NotFound(3));
     }
 
     [Fact]

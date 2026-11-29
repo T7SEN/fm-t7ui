@@ -87,7 +87,7 @@ internal static class UiTreeDumper
         _ = Directory.CreateDirectory(folder);
         string fileName = UiDumpFormat.FileName(DateTime.Now);
         File.WriteAllText(Path.Combine(folder, fileName), text.ToString(), new UTF8Encoding(false));
-        Plugin.L.LogInfo($"T7UI dump written: T7UI\\dumps\\{fileName} ({elements} elements in {panels} panels, {properties} properties)");
+        Plugin.L.LogInfo($"T7UI dump written: T7UI\\dumps\\{fileName} ({LogText.Count(elements, "element")} in {LogText.Count(panels, "panel")}, {LogText.Count(properties, "property", "properties")})");
     }
 
     // Depth-first over the full hierarchy (not the content container), as the game builds it.

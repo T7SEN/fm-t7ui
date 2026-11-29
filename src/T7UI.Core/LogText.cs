@@ -1,15 +1,46 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Globalization;
 using System.Text;
 
 namespace T7UI.Core;
 
-/// <summary>Turns any text into a single, bounded log line, or a bounded block for the debug log.</summary>
+/// <summary>
+/// Turns any text into a single, bounded log line, or a bounded block for the debug log, and
+/// writes the counts in log lines.
+/// </summary>
 public static class LogText
 {
     /// <summary>The longest message part of a log line, so a stack trace never floods the log.</summary>
     public const int DefaultMaxLength = 300;
 
     private const string CutMarker = "...";
+
+    /// <summary>
+    /// A count and its noun, written the same in every culture: "1 cell", "0 cells", "12 cells".
+    /// Every other count than 1 adds "s" to the noun, so pass a noun with a regular plural.
+    /// </summary>
+    public static string Count(int count, string noun)
+    {
+        return Count(count, noun, noun + "s");
+    }
+
+    /// <summary>
+    /// A count and its noun for a noun whose plural is not the noun plus "s", for example
+    /// "1 property" and "4 properties".
+    /// </summary>
+    public static string Count(int count, string one, string many)
+    {
+        return count.ToString(CultureInfo.InvariantCulture) + " " + OneOrMany(count, one, many);
+    }
+
+    /// <summary>
+    /// <paramref name="one"/> for a count of 1, <paramref name="many"/> for every other count:
+    /// the words after a count that agree with it, such as "was" and "were".
+    /// </summary>
+    public static string OneOrMany(int count, string one, string many)
+    {
+        return count == 1 ? one : many;
+    }
 
     /// <summary>
     /// Collapses every run of line breaks, tabs and spaces into one space, trims the ends and cuts

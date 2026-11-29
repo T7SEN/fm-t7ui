@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Globalization;
+
 using T7UI.Core;
 
 using Xunit;
@@ -7,6 +9,63 @@ namespace T7UI.Core.Tests;
 
 public sealed class LogTextTests
 {
+    [Theory]
+    [Trait("req", "REQ-REL-06")]
+    [InlineData(1, "1 cell")]
+    [InlineData(0, "0 cells")]
+    [InlineData(2, "2 cells")]
+    [InlineData(-1, "-1 cells")]
+    public void ACountTakesTheSingularOnlyForOne(int count, string expected)
+    {
+        Assert.Equal(expected, LogText.Count(count, "cell"));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-REL-06")]
+    public void ACountKeepsTheWholeNounAndAddsTheEnding()
+    {
+        Assert.Equal("1 squad bar list", LogText.Count(1, "squad bar list"));
+        Assert.Equal("3 squad bar lists", LogText.Count(3, "squad bar list"));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-REL-06")]
+    public void ACountCanTakeAnIrregularPlural()
+    {
+        Assert.Equal("1 property", LogText.Count(1, "property", "properties"));
+        Assert.Equal("4 properties", LogText.Count(4, "property", "properties"));
+        Assert.Equal("0 properties", LogText.Count(0, "property", "properties"));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-PERF-01")]
+    public void ACountIsWrittenTheSameInEveryCulture()
+    {
+        CultureInfo before = CultureInfo.CurrentCulture;
+        try
+        {
+            // On .NET 10 with ICU, ar-SA puts an Arabic letter mark before the minus sign.
+            CultureInfo.CurrentCulture = new CultureInfo("ar-SA");
+
+            Assert.Equal("12000 cells", LogText.Count(12000, "cell"));
+            Assert.Equal("-1 cells", LogText.Count(-1, "cell"));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
+    }
+
+    [Theory]
+    [Trait("req", "REQ-REL-06")]
+    [InlineData(1, "was")]
+    [InlineData(0, "were")]
+    [InlineData(5, "were")]
+    public void OneOrManyPicksTheFirstWordOnlyForOne(int count, string expected)
+    {
+        Assert.Equal(expected, LogText.OneOrMany(count, "was", "were"));
+    }
+
     [Fact]
     [Trait("req", "REQ-CORE-03")]
     public void NullBecomesEmpty()

@@ -44,10 +44,10 @@ public sealed class FrameWindow
 
         string line = string.Format(
             CultureInfo.InvariantCulture,
-            "T7UI frames: avg {0:F2} ms, worst {1:F2} ms over {2} frames",
+            "T7UI frames: avg {0:F2} ms, worst {1:F2} ms over {2}",
             _sumMs / _count,
             _worstMs,
-            _count);
+            LogText.Count(_count, "frame"));
         Reset();
         return line;
     }

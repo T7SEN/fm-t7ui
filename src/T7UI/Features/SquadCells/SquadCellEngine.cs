@@ -223,7 +223,7 @@ internal static class SquadCellEngine
         {
             s_missingLogged = true;
             // An empty row (a Tactics substitute slot with no player) has no Morale content, so this is a fact, not a fault.
-            Plugin.L.LogInfo(DebugLines.Fact(DebugFeature, $"{SquadTables.Missing} cells kept the game's look: the game's element did not appear within ten seconds, for example in empty rows (first in column {SquadTables.MissingWhere})"));
+            Plugin.L.LogInfo(DebugLines.Fact(DebugFeature, $"{LogText.Count(SquadTables.Missing, "cell")} kept the game's look: the game's element did not appear within ten seconds, for example in empty rows (first in column {SquadTables.MissingWhere})"));
         }
 
         if (T7UISettings.DebugLogOn && s_countsVersion != T7UISettings.Version)
@@ -401,11 +401,11 @@ internal static class SquadCellEngine
 
         string id = SquadFeatures.Id(feature);
         Plugin.L.LogInfo(on
-            ? $"T7UI {id} switched on live: {SquadTables.Visits} cell visits, {SquadTables.Added} texts added, {SquadTables.Bound} bound at once"
-            : $"T7UI {id} switched off live: {SquadTables.Visits} cell visits, {removed} texts removed");
+            ? $"T7UI {id} switched on live: {LogText.Count(SquadTables.Visits, "cell visit")}, {LogText.Count(SquadTables.Added, "text")} added, {SquadTables.Bound} bound at once"
+            : $"T7UI {id} switched off live: {LogText.Count(SquadTables.Visits, "cell visit")}, {LogText.Count(removed, "text")} removed");
         if (failed > 0)
         {
-            Plugin.L.LogWarning($"T7UI {id} could not set {failed} cells; they change when their table is rebuilt");
+            Plugin.L.LogWarning($"T7UI {id} could not set {LogText.Count(failed, "cell")}; {LogText.OneOrMany(failed, "it changes when its table is rebuilt", "they change when their table is rebuilt")}");
         }
     }
 
@@ -421,7 +421,7 @@ internal static class SquadCellEngine
         int recoloured = SquadLinks.ForEachShown(RecolourBody);
         if (recoloured > 0)
         {
-            Plugin.L.LogInfo($"T7UI squad-cells colours updated: {recoloured} shown numbers recoloured");
+            Plugin.L.LogInfo($"T7UI squad-cells colours updated: {LogText.Count(recoloured, "shown number")} recoloured");
         }
     }
 
@@ -460,8 +460,8 @@ internal static class SquadCellEngine
 
         int tables = SquadTables.Count - before;
         Plugin.L.LogInfo(failed > 0
-            ? $"T7UI squad-cells open screens walked: {count} tables checked, {tables} squad and tactics tables found; {failed} failed"
-            : $"T7UI squad-cells open screens walked: {count} tables checked, {tables} squad and tactics tables found");
+            ? $"T7UI squad-cells open screens walked: {LogText.Count(count, "table")} checked, {LogText.Count(tables, "squad and tactics table")} found; {failed} failed"
+            : $"T7UI squad-cells open screens walked: {LogText.Count(count, "table")} checked, {LogText.Count(tables, "squad and tactics table")} found");
     }
 
     private static void WalkQueued()
@@ -471,7 +471,7 @@ internal static class SquadCellEngine
         if (SquadTables.Failed > 0 && !s_attachFailedLogged)
         {
             s_attachFailedLogged = true;
-            Plugin.L.LogWarning($"T7UI squad-cells could not set {SquadTables.Failed} cells of tables that came back on screen; they change when their table is rebuilt");
+            Plugin.L.LogWarning($"T7UI squad-cells could not set {LogText.Count(SquadTables.Failed, "cell")} of tables that came back on screen; {LogText.OneOrMany(SquadTables.Failed, "it changes when its table is rebuilt", "they change when their table is rebuilt")}");
         }
     }
 }

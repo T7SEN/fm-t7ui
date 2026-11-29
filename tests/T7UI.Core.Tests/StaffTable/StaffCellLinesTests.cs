@@ -69,6 +69,15 @@ public sealed class StaffCellLinesTests
     }
 
     [Fact]
+    [Trait("req", "REQ-REL-06")]
+    public void TheRestoreRoutesLineTakesTheSingularForOneCell()
+    {
+        Assert.Equal(
+            "T7UI staff-cells debug: the first switch-off reached 1 table cell through the columns and 1 through the rows",
+            StaffCellLines.RestoreRoutes(1, 1));
+    }
+
+    [Fact]
     [Trait("req", "REQ-SET-05")]
     public void FactsAreDebugLinesOnOneLine()
     {

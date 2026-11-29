@@ -390,7 +390,7 @@ internal static class StaffCellEngine
     {
         if (failed > 0)
         {
-            Plugin.L.LogWarning($"T7UI {StaffFeatures.Id(feature)} could not set {failed} cells; they change at their next bind or table rebuild");
+            Plugin.L.LogWarning($"T7UI {StaffFeatures.Id(feature)} could not set {LogText.Count(failed, "cell")}; {LogText.OneOrMany(failed, "it changes at its next bind or table rebuild", "they change at their next bind or table rebuild")}");
         }
     }
 

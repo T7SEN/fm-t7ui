@@ -68,10 +68,10 @@ public static class MergedLines
     {
         return Fact(string.Format(
             CultureInfo.InvariantCulture,
-            "the game gave {0} a {1} of {2} items through SetList; SourceData is that same list: {3}",
+            "the game gave {0} a {1} of {2} through SetList; SourceData is that same list: {3}",
             Part(path),
             Part(listType),
-            count,
+            LogText.Count(count, "item"),
             sourceIsPassed ? "yes" : "no"));
     }
 
@@ -140,19 +140,19 @@ public static class MergedLines
     /// <summary>After the install and on a live switch-on: the walk of the open screens.</summary>
     public static string OpenScreens(int lists, int failed)
     {
-        return Counted("open screens walked: {0} Technical lists queued to merge", lists, failed);
+        return Counted("open screens walked: " + LogText.Count(lists, "Technical list") + " queued to merge", failed);
     }
 
     /// <summary>A live switch-off.</summary>
     public static string SwitchedOff(int pairs, int failed)
     {
-        return Counted("switched off live: {0} pairs back to the game's two lists", pairs, failed);
+        return Counted("switched off live: " + LogText.Count(pairs, "pair") + " back to the game's two lists", failed);
     }
 
     /// <summary>The fail-safe or a failed install took the feature's changes out.</summary>
     public static string Removed(int pairs, int failed)
     {
-        return Counted("removed: {0} pairs back to the game's two lists", pairs, failed);
+        return Counted("removed: " + LogText.Count(pairs, "pair") + " back to the game's two lists", failed);
     }
 
     /// <summary>
@@ -162,17 +162,17 @@ public static class MergedLines
     /// </summary>
     public static string ScreenOff(Screen screen, int pairs, int failed)
     {
-        return Counted("screen " + ScreenCatalogue.Key(screen) + " switched off live: {0} pairs back to the game's two lists", pairs, failed);
+        return Counted("screen " + ScreenCatalogue.Key(screen) + " switched off live: " + LogText.Count(pairs, "pair") + " back to the game's two lists", failed);
     }
 
     /// <summary>
     /// A screen switched on live (REQ-SET-04): the open screens were walked once and the lists
     /// found were queued to merge, for example
-    /// "T7UI merged-technicals screen PlayerProfile switched on live: open screens walked, 1 Technical lists queued to merge".
+    /// "T7UI merged-technicals screen PlayerProfile switched on live: open screens walked, 1 Technical list queued to merge".
     /// </summary>
     public static string ScreenOn(Screen screen, int lists, int failed)
     {
-        return Counted("screen " + ScreenCatalogue.Key(screen) + " switched on live: open screens walked, {0} Technical lists queued to merge", lists, failed);
+        return Counted("screen " + ScreenCatalogue.Key(screen) + " switched on live: open screens walked, " + LogText.Count(lists, "Technical list") + " queued to merge", failed);
     }
 
     /// <summary>Once per session: the pair limit was reached.</summary>
@@ -184,7 +184,9 @@ public static class MergedLines
     /// <summary>Once per session: lists waited for their partner longer than the bounded wait.</summary>
     public static string NotFound(int lists)
     {
-        return Fact(string.Format(CultureInfo.InvariantCulture, "{0} attribute lists were not on screen with a partner within ten seconds; they are left as the game shows them", lists));
+        return Fact(LogText.Count(lists, "attribute list") + " " + LogText.OneOrMany(lists, "was", "were")
+            + " not on screen with a partner within ten seconds; "
+            + LogText.OneOrMany(lists, "it is left as the game shows it", "they are left as the game shows them"));
     }
 
     private static string SourceText(CultureSource source)
@@ -203,9 +205,9 @@ public static class MergedLines
         return DebugLines.Fact(FeatureId, "fact: " + text);
     }
 
-    private static string Counted(string format, int count, int failed)
+    private static string Counted(string text, int failed)
     {
-        string line = Prefix + string.Format(CultureInfo.InvariantCulture, format, count);
+        string line = Prefix + text;
         return failed > 0
             ? line + string.Format(CultureInfo.InvariantCulture, "; {0} failed", failed)
             : line;
