@@ -37,11 +37,11 @@ Each feature has its own switch, and each screen has its own switch too (see [Se
 - **Jadedness.** A coloured number in the game's own Fatigue column of the Squad and Tactics tables. T7UI adds no column. Some of the game's views (Reports, Injuries, Risk Assessment) already have it; anywhere else, add the Fatigue column once through the game's column menu.
 - **Merged technicals.** For outfield players, Technical and Set Pieces become one alphabetical list where the game shows both in one column: the player profile and the player hover tooltip (on the Squad and Tactics screens). Goalkeepers keep the game's view.
 - **Match tiles.** In the squad bar of the live match screen, expanded and collapsed, the coloured Condition % replaces the condition icon. Injured players keep the game's injury icon.
-- **Colour presets.** `Game` (the game's own colours) or `KRoll93Style`, plus your own colour bands for any value. See [Presets](#presets).
+- **Colour presets.** `Game` (the game's own colours) or `KRoll93Style`, plus your own colour bands for staff attributes, Condition, Sharpness and Jadedness. See [Presets](#presets).
 - **Per-screen switches.** Turn a feature off on one screen and keep it on the others.
 - **Fail-safe and health badge.** A feature that keeps failing switches itself off and the game keeps running. The badge on the main menu and in the top bar shows how many features work. See [The health badge](#the-health-badge).
 
-Mapped from the game's screens but not checked in game yet: job applicants and set-piece coaches (staff numbers), the staff shortlist (staff search numbers), the pre-match team selection (squad condition and jadedness), the player hover tooltip on other screens, individual training and the match player report (merged technicals).
+Mapped from the game's screens but not checked in game yet: job applicants, set-piece coaches and the recruitment focus analysts (staff numbers), the staff shortlist (staff search numbers), the pre-match team selection (squad condition and jadedness), the player hover tooltip on other screens, individual training and the match player report (merged technicals).
 
 T7UI reads the numbers from the game's data, not from the words on screen, so it does not depend on the game's language. It has been tested in English only. T7UI's own text (log lines, the settings file, the health panel) is in English.
 
@@ -107,7 +107,7 @@ Every key defaults to `true`. A screen switch works only while its feature is on
 | --- | --- |
 | StaffProfile | Staff profile, hover card, My Profile, Training Coach Assignments |
 | StaffSearch | Staff search, Staff Recruitment, staff shortlist*, filter levels |
-| StaffRecruitment | Recruitment focus scouts and analysts, job applicants*, Scouting Assignments |
+| StaffRecruitment | Recruitment focus scouts, recruitment focus analysts*, job applicants*, Scouting Assignments |
 | ClubStaff | Club staff tables and other staff tables |
 | ManagerCreation | New career manager creation and manager persona |
 | SquadTable | The Squad table |
@@ -199,7 +199,7 @@ After a game update the first start can be slow again while BepInEx rebuilds its
 
 ## Known issues
 
-- [CONFIRM] The health badge panel cannot be opened during a match.
+- The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
 - [FILL]
 
 ## Reporting a problem

@@ -2,7 +2,7 @@
 
 This guide is for players who have never used BepInEx. BepInEx is the mod loader T7UI runs on. You install it once, then T7UI goes into its plugins folder.
 
-T7UI is tested with BepInEx 6 IL2CPP build **be.755**. The newest bleeding-edge build, be.793, was also tried: T7UI loaded and worked with no errors. This guide uses be.755.
+T7UI is tested with BepInEx 6 IL2CPP build **be.755**. The newest bleeding-edge build, be.793, was also tried: T7UI loaded, its staff, squad and merged list screens worked and nothing logged an error. This guide uses be.755.
 
 In this guide, `<game folder>` means the folder that holds `fm.exe`. Step 3 shows how to find it.
 
@@ -43,7 +43,7 @@ BepInEx 6 has no stable release. T7UI is tested on bleeding-edge build be.755 fr
 Your game folder is the one that holds `fm.exe`.
 
 - **Game Pass (Xbox app):** the folder you chose for the game in the Xbox app, then the `Content` folder inside it. You are in the right place when you see `fm.exe` and `appxmanifest.xml` side by side. If Windows does not let you copy files into this folder: [CONFIRM] (what Game Pass players need to set in the Xbox app).
-- **Steam (not tested with T7UI yet):** `steamapps\common\Football Manager 27\` inside your Steam library folder [CONFIRM]. The BepInEx documentation notes that some Steam games need a Steam setting before BepInEx runs. [CONFIRM] (whether FM27 needs it, and which setting)
+- **Steam (not tested with T7UI yet):** `steamapps\common\Football Manager 27\` inside your Steam library folder [CONFIRM].
 - **Epic (not tested with T7UI yet):** the folder Epic installed the game into. [CONFIRM] (the default path)
 
 ## 4. Extract BepInEx into the game folder
@@ -63,7 +63,7 @@ If you see a folder named like the zip with `BepInEx` inside it, the files went 
 ## 5. Start the game once and check the log
 
 1. Start FM27 the way you always do.
-2. Wait. The first start with BepInEx can take a while, because BepInEx generates the files it needs to load mods. Do not close the game while it looks stuck. [CONFIRM] (whether this first start needs an internet connection)
+2. Wait. The first start with BepInEx can take a while, because BepInEx generates the files it needs to load mods. Do not close the game while it looks stuck. This first start needs an internet connection: BepInEx downloads Unity's base libraries for the game's Unity version from unity.bepinex.dev (the `UnityBaseLibrariesSource` setting in `BepInEx\config\BepInEx.cfg`, whose own description says so).
 3. When the main menu shows, close the game.
 4. Look in `<game folder>\BepInEx\`. It now holds a `config` folder with `BepInEx.cfg` inside, more folders such as `interop` and `cache`, and the log file `LogOutput.log`.
 5. Open `LogOutput.log` in a text editor. Near the top you should see BepInEx's own lines, for example:

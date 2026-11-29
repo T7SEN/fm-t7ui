@@ -75,7 +75,7 @@ After a game patch, a feature that no longer finds what it needs switches itself
 
 ## Known issues
 
-- [CONFIRM] The health badge panel cannot be opened during a match.
+- The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
 - [FILL]
 
 ## Reporting a problem

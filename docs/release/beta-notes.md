@@ -27,7 +27,7 @@ Players and matches
 Colours and settings
 - **Presets.** Two colour presets for T7UI's numbers: Game (the game's own colours, the default) and KRoll93Style (staff attributes 16+ orange, 11+ green, 6+ white, below 6 grey). Player attributes keep the colours chosen in the game's Preferences.
 - **Colour overrides.** Your own thresholds and colours for staff attributes, Condition, Sharpness and Jadedness, under either preset.
-- **Switches.** One switch per feature, ten per-screen switches and a master switch. Every change applies when you save the settings file, without a restart.
+- **Switches.** One switch per feature, ten per-screen switches and a master switch. Every change applies when you save the settings file, without a restart, apart from the Dev dry run key, which applies at the next start.
 - **Debug log.** `General.DebugLog` adds extra lines to `LogOutput.log` for issue reports.
 
 Safety and health
@@ -48,14 +48,14 @@ Nothing. Every feature passed its checks on the tested build.
 - FM27 27.1.1+2511875 (Game Pass 0.9.2562.0)
 - BepInEx 6.0.0-be.755
 - Steam and Epic: not tested yet.
-- Newest BepInEx bleeding-edge build: be.793 tried once. T7UI loaded, its staff, squad and merged list screens worked, and nothing logged an error.
+- Newest BepInEx bleeding-edge build: be.793 tried in one session. T7UI loaded, its staff, squad and merged list screens worked, and nothing logged an error.
 - Game language: English only. T7UI reads the numbers from the game's data, not from the words on screen, so it does not depend on the game's language.
 
-Not checked in game yet (mapped from the game's screens): job applicants and set-piece coaches (staff numbers), the staff shortlist (staff search numbers), the pre-match team selection (squad condition and jadedness), the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals).
+Not checked in game yet (mapped from the game's screens): job applicants, set-piece coaches and the recruitment focus analysts (staff numbers), the staff shortlist (staff search numbers), the pre-match team selection (squad condition and jadedness), the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals).
 
 ### Known issues
 
-- [CONFIRM] The health badge panel cannot be opened during a match.
+- The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
 - [FILL]
 
 ### How to report a problem

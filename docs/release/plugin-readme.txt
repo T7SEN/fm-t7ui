@@ -31,8 +31,9 @@ while the game runs; changes apply when you save the file.
 The badge
 ---------
 The badge on the main menu and in the game's top bar shows how many
-features work. Click it to see each feature and, if one is switched off,
-why. A broken feature switches itself off; the game keeps running.
+features work. Click it to see each feature and, if one has switched
+itself off, why. A broken feature switches itself off; the game keeps
+running.
 
 Uninstall
 ---------
