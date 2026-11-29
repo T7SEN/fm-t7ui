@@ -143,3 +143,7 @@ Fixed:
 Left as they are: lines that print a fixed limit (16 to 16384 in the code) or a fixed wait (300 frames or more) never print 1; the merged rows line prints the two list sizes as a sum ("12 + 4 rows"). The screenshots record (2026-11-29-screenshots.md) quotes two lines as the earlier build wrote them and keeps their words.
 
 Results: build 0 warnings, 0 errors; format exit 0; 1486 of 1486 tests passed; boundary passed on PowerShell 7 and 5.1; trace scan 4 hits, the accepted placeholders; voice, git log, ls-files and private scans 0 hits. Not checked in game: the change is log text only, but the release build now differs from the build checked in game in more than its version.
+
+## Rerun on the commit
+
+On 2026-11-29 on a5ff4b0, the last of the five commits. Gate: build 0 warnings, 0 errors; format exit 0; 1486 of 1486 tests passed; boundary passed on PowerShell 7 and 5.1. Placeholders in shipped content: 4, the ones D-072 accepts. Trace scan, every file: 363 text files, 4 hits, the same four. Voice scan: 359 files, 0 hits. Git log scan: 68 messages, 0 hits. `git ls-files` check: 370 paths, 0 hits. Private pattern scan: 0 hits. Release build: `T7UI.dll` 248320 bytes and `T7UI.Core.dll` 134656 bytes, file version 1.0.0.0, product version `1.0.0-beta.1+a5ff4b0...`. Trial zip from the plugin zip lines: the four planned entries, each byte for byte its source. Result: passed, with the four placeholders D-072 accepts. The release files are built from the later docs commit that fills the release date, so they carry that commit's hash.

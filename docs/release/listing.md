@@ -3,8 +3,8 @@
 The text for the sortitoutsi and FM Scout download pages. Everything below the line is pasted as it is. Copy it from a rendered view of this file, so the headings, bold text, lists and links carry over; a plain text box keeps the words and line breaks.
 
 - Version (for a version box on the site): 1.0.0-beta.1
-- sortitoutsi page: [FILL]
-- FM Scout page: [FILL]
+- sortitoutsi page: added after the upload
+- FM Scout page: added after the upload
 - File: the plugin zip from the release (`T7UI\T7UI.dll`, `T7UI\T7UI.Core.dll`, `LICENSE` and a short readme)
 - Pictures: `docs/release/images/01` to `06`, in the order they appear below; upload them to the site's image box where a pasted copy does not carry them
 
@@ -45,8 +45,6 @@ T7UI is a plugin for Football Manager 27 on Windows. It runs on BepInEx 6 and ch
 ![Match tiles: the match squad bar with the game's condition icons, then with the coloured Condition %](images/06-match-tiles.png)
 
 **Health badge and panel:** how many features work, and each feature's state.
-
-[FILL] (screenshot)
 
 ## Requirements
 

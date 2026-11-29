@@ -6,7 +6,7 @@ One section per release, newest first.
 
 ## 1.0.0-beta.1 (first public beta)
 
-Released: [FILL]
+Released: 2026-11-29
 
 This is the first public beta of T7UI, a BepInEx 6 plugin for Football Manager 27 on Windows. It changes only what the game shows on screen: it never writes your saves, the game's data or the game's files.
 
