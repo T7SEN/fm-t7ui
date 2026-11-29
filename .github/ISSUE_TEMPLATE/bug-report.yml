@@ -1,0 +1,118 @@
+name: Bug report
+description: Something in T7UI is wrong, missing or switched off.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. The fields below are what helps most to find and fix a problem quickly.
+
+        Before you start: open the game, click the T7UI badge (on the main menu or in the game's top bar) and keep the health panel open. Most of the answers below come from that panel and from the BepInEx folder inside your game folder.
+
+  - type: textarea
+    id: panel-text
+    attributes:
+      label: Store and build
+      description: |
+        Click the T7UI badge, then click Copy in the health panel and paste the text here. It holds the T7UI version, the game build and store, the BepInEx build and one line per feature with its state (OK, not checked yet, off or disabled), with the reason when a feature is disabled.
+        If the badge does not show at all, write "no badge" and fill in the T7UI version below.
+      placeholder: |
+        T7UI 0.0.1
+        Game 27.1.1+2511875 (GamePass 0.9.2562.0)
+        BepInEx 6.0.0-be.755+3fab71a
+        staff-numbers: OK
+        ...
+      render: text
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: T7UI version
+      description: The version from the first line of the panel text, or from the release you downloaded.
+      placeholder: "0.0.1"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: store
+    attributes:
+      label: Store
+      description: Where you bought or play FM27.
+      options:
+        - Game Pass
+        - Steam
+        - Epic
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected to see instead. Name the screen (for example the staff profile, staff search or the Squad table).
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The steps from the main menu or a loaded save to the problem, one per line.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: upload
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: A screenshot of the screen with the problem, if you can take one.
+    validations:
+      required: false
+      accept: ".png,.jpg,.jpeg,.gif,.webp,.mp4,.mov,.webm"
+
+  - type: upload
+    id: log-output
+    attributes:
+      label: LogOutput.log
+      description: Attach the file BepInEx\LogOutput.log from your game folder, taken after the problem happened.
+    validations:
+      required: false
+      accept: ".log,.txt"
+
+  - type: upload
+    id: self-check
+    attributes:
+      label: Self-check report
+      description: Attach the file from BepInEx\T7UI\ in your game folder named selfcheck-<build>.txt, for example selfcheck-27.1.1-2511875.txt. T7UI writes it on the first start on each new game build or a new T7UI version.
+    validations:
+      required: false
+      accept: ".txt"
+
+  - type: dropdown
+    id: debug-log
+    attributes:
+      label: Debug log
+      description: |
+        The debug log adds extra lines to LogOutput.log, including the full text of T7UI's errors. To turn it on, open BepInEx\config\t7sen.fm27.ui.cfg, set DebugLog = true under [General] and save the file; it applies on save. Then repeat the steps above and attach the new LogOutput.log.
+      options:
+        - "Off"
+        - "On (the attached LogOutput.log has the debug lines)"
+    validations:
+      required: false
+
+  - type: textarea
+    id: other-plugins
+    attributes:
+      label: Other BepInEx plugins
+      description: The other plugins in your BepInEx\plugins folder, with their versions if you know them.
+      placeholder: |
+        None
+    validations:
+      required: false
