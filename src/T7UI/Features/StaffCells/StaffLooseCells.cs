@@ -36,6 +36,9 @@ internal static class StaffLooseCells
     /// <summary>True once any profile or scout cell was switched this session, so the off state has work to check.</summary>
     internal static bool AnyChanged { get; private set; }
 
+    /// <summary>True after the book forgot every loose cell to make room: the frame step walks the live panels once.</summary>
+    internal static bool RewalkNeeded { get; set; }
+
     /// <summary>
     /// A profile cell. <paramref name="inBind"/> is true inside the game's own BindToData, where
     /// the binding is only set (the game binds right after); otherwise a bound cell is swapped.
@@ -237,12 +240,14 @@ internal static class StaffLooseCells
     }
 
     // Known to the value guard; when the book had to forget every loose cell to make room, their
-    // colours go too, or a painted cell the guard no longer sees would keep an old colour.
+    // colours go too, or a painted cell the guard no longer sees would keep an old colour, and
+    // the cells still on screen are found again at the next frame step.
     private static void AddLoose(StaffCellBook book, IntPtr pointer, StaffCellShape shape)
     {
         if (book.AddLoose(pointer, StaffFeature.Numbers, shape))
         {
             StaffColourLinks.ForgetLoose();
+            RewalkNeeded = true;
         }
     }
 

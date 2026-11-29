@@ -5,7 +5,7 @@ using T7UI.Core;
 using T7UI.Core.Settings;
 using T7UI.Core.StaffSearch;
 using T7UI.Core.StaffTable;
-using T7UI.Guard;
+using T7UI.Features.StaffCells;
 using T7UI.Settings;
 
 namespace T7UI.Features.StaffSearch;
@@ -15,7 +15,7 @@ namespace T7UI.Features.StaffSearch;
 /// 2026-11-26 "Number ranges"). FM27 offers a staff attribute level only as one of the game's 8
 /// bands; each level in the filter editor's rule rows and Pick Attributes tab, in the selected
 /// value and in the open list, shows the band's 1 to 20 range instead of its word. Display only:
-/// the filter's selection, choices, events and stored value stay the game's (pillar 2). Switch
+/// the filter's selection, choices, events and stored value stay the game's (read only). Switch
 /// and StaffSearch screen switch changes apply live both ways (REQ-SET-02, REQ-SET-04). Main
 /// thread only.
 /// </summary>
@@ -92,13 +92,17 @@ internal static class StaffSearchFilters
         bool on = IsWanted();
         if (on != Active)
         {
-            _ = SafeHook.RunTool(on ? ApplyTool : RestoreTool, on ? OnBody : OffBody);
-            return;
+            _ = StaffTools.Run(on ? ApplyTool : RestoreTool, on ? OnBody : OffBody, FeatureTable.StaffSearch);
+        }
+        else if (Active && FilterLevelTexts.Count > 0 && !FilterLevelWords.Loaded)
+        {
+            _ = StaffTools.Run(WordsTool, WordsBody, FeatureTable.StaffSearch);
         }
 
-        if (Active && FilterLevelTexts.Count > 0 && !FilterLevelWords.Loaded)
+        // A stopped filter tool switches staff-search off here, outside any game event.
+        if (StaffTools.HasPending)
         {
-            _ = SafeHook.RunTool(WordsTool, WordsBody);
+            StaffTools.ReportPending();
         }
     }
 
@@ -133,7 +137,7 @@ internal static class StaffSearchFilters
         try
         {
             Active = false;
-            _ = SafeHook.RunTool(RestoreTool, RemoveBody);
+            _ = StaffTools.Run(RestoreTool, RemoveBody, FeatureTable.StaffSearch);
         }
         catch (Exception)
         {

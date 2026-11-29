@@ -17,9 +17,10 @@ namespace T7UI.Features.SquadHeaders;
 /// decision of 2026-11-27). The headers of the columns T7UI changes show the game's own full
 /// column name, the translated text the game's column menu shows, so every game language works;
 /// a narrow column cuts it with the game's own ellipsis. Display only: column widths, views and
-/// saved views stay the game's (pillar 2). Switch changes apply live both ways (REQ-SET-02).
-/// When the fail-safe stops one of the headers' own tools, the headers go back to the game's
-/// text and stop for the session with one warning, while the squad-condition cells go on.
+/// saved views stay the game's (read only). Switch changes apply live both ways (REQ-SET-02).
+/// When the fail-safe stops one of the headers' own tools or their frame step, the headers go
+/// back to the game's text and stop for the session with one warning, while the squad-condition
+/// cells go on.
 /// The SquadTable and TacticsTable screen switches gate the headers per table kind and apply
 /// live too (REQ-SET-04). Main thread only.
 /// </summary>
@@ -207,6 +208,26 @@ internal static class FullHeaders
             return;
         }
 
+        StopForSession(tool);
+    }
+
+    /// <summary>
+    /// Frame step only: the headers' own frame step stopped for the session. The headers go back
+    /// to the game's text and stop with one warning, as when one of their tools stops, so no
+    /// later bind writes a full name that no switch could take back.
+    /// </summary>
+    internal static void Stop(string tool)
+    {
+        if (s_stopped)
+        {
+            return;
+        }
+
+        StopForSession(tool);
+    }
+
+    private static void StopForSession(string tool)
+    {
         s_stopped = true;
         Active = false;
         s_walkNeeded = false;

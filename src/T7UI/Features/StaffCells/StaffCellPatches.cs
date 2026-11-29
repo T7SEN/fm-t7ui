@@ -23,7 +23,8 @@ namespace T7UI.Features.StaffCells;
 /// The engine's game patches and their guarded bodies (REQ-CORE-03, REQ-CORE-05). Every anchor
 /// is resolved by name before anything is patched; every feature body runs in SafeHook.Run for
 /// the right feature and the table bookkeeping (the classification too while staff-numbers is
-/// not on) in SafeHook.RunTool, each returns normally on failure and never rethrows; the prefix
+/// not on, and the restore at bind after the fail-safe stopped it) in a staff tool (StaffTools,
+/// through SafeHook.RunTool), each returns normally on failure and never rethrows; the prefix
 /// returns void, so the game method always runs. The bodies return after one cheap test for
 /// everything that is not a staff cell (REQ-PERF-01).
 /// </summary>
@@ -35,6 +36,7 @@ internal static class StaffCellPatches
     private const string AttachTool = "staff-cells-attach";
     private const string DetachTool = "staff-cells-detach";
     private const string ClassifyOffTool = "staff-classify-off";
+    private const string BindRestoreTool = "staff-cells-bind-restore";
 
     // Made once: a method group makes a new delegate on every use in C# 10.
     private static readonly Action<SIText> ProfileBind = static text => StaffLooseCells.ApplyProfile(text, StaffCellEngine.ProfileOn, inBind: true);
@@ -45,6 +47,7 @@ internal static class StaffCellPatches
     private static readonly Action<CellCall> CellBody = static call => StaffTables.OnCellCreated(call.State!, call.ColumnId, call.Cell, call.Shape);
     private static readonly Action AttachBody = static () => StaffTables.OnAttached(s_attaching!);
     private static readonly Action DetachBody = static () => StaffTables.Drop(s_detaching);
+    private static readonly Action BindRestoreBody = RestoreAtBind;
 
     // The table the attach or detach tool body works on; the tools take no state. Main thread only.
     private static StreamedTable? s_attaching;
@@ -52,6 +55,10 @@ internal static class StaffCellPatches
 
     // The cell the classify tool body works on while staff-numbers is not on. Main thread only.
     private static CellCall s_classifying;
+
+    // The profile or scout cell the bind restore tool body works on, and which of the two it is. Main thread only.
+    private static SIText? s_restoring;
+    private static bool s_restoringProfile;
 
     // Calls of the value callback postfix since the frame timer last read them.
     private static int s_valueCalls;
@@ -156,7 +163,50 @@ internal static class StaffCellPatches
             return;
         }
 
+        if (SafeHook.IsDisabled(FeatureTable.StaffNumbers))
+        {
+            // The fail-safe stopped staff-numbers, so its guarded body would not run. A cell the
+            // restore walk could not reach (off the panel then, such as a pooled hover card) gets
+            // the game's word back here at its next bind, as after a switch-off in the settings
+            // (D-033), so it never keeps a number without the value guard.
+            RestoreStopped(__instance, profile);
+            return;
+        }
+
         _ = SafeHook.Run(FeatureTable.StaffNumbers, __instance, profile ? ProfileBind : ScoutBind);
+    }
+
+    private static void RestoreStopped(SIText text, bool profile)
+    {
+        s_restoring = text;
+        s_restoringProfile = profile;
+        try
+        {
+            _ = StaffTools.Run(BindRestoreTool, BindRestoreBody, FeatureTable.StaffNumbers);
+        }
+        finally
+        {
+            s_restoring = null;
+        }
+    }
+
+    // Inside the game's BindToData: only the binding is set, as the settings switch-off does.
+    private static void RestoreAtBind()
+    {
+        SIText? text = s_restoring;
+        if (text is null)
+        {
+            return;
+        }
+
+        if (s_restoringProfile)
+        {
+            StaffLooseCells.ApplyProfile(text, on: false, inBind: true);
+        }
+        else
+        {
+            StaffLooseCells.ApplyScout(text, on: false, inBind: true);
+        }
     }
 
     // Postfix on the static callback that hands every direct-bound value to its SIText. It runs for
@@ -226,7 +276,7 @@ internal static class StaffCellPatches
         s_classifying = call;
         try
         {
-            _ = SafeHook.RunTool(ClassifyOffTool, ClassifyOffBody);
+            _ = StaffTools.Run(ClassifyOffTool, ClassifyOffBody, FeatureTable.StaffSearch);
         }
         finally
         {
@@ -254,7 +304,7 @@ internal static class StaffCellPatches
         s_attaching = __instance;
         try
         {
-            _ = SafeHook.RunTool(AttachTool, AttachBody);
+            _ = StaffTools.Run(AttachTool, AttachBody);
         }
         finally
         {
@@ -286,7 +336,7 @@ internal static class StaffCellPatches
         }
 
         s_detaching = pointer;
-        _ = SafeHook.RunTool(DetachTool, DetachBody);
+        _ = StaffTools.Run(DetachTool, DetachBody);
         s_detaching = IntPtr.Zero;
     }
 

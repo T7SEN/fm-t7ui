@@ -15,15 +15,16 @@ namespace T7UI.Features;
 
 /// <summary>
 /// Installs the user features' game patches the first time one of their switches is on, then
-/// runs their frame step (coding patterns section 1). A feature switched off from the start
-/// patches no game method, so a frame-time run with T7UI switched off is the game's own
-/// (performance budgets section 2). Patches stay installed after a switch-off; every patch body
+/// runs their frame step. A feature switched off from the start patches no game method, so a
+/// frame-time run with T7UI switched off is the game's own. Patches stay installed after a switch-off; every patch body
 /// checks its feature's switch first. Before the first install, the features
 /// Dev.SimulateMissingAnchors lists switch themselves off as after a failed resolve (the
 /// patch-day dry run, decision D-065), so they install nothing of their own. Main thread only.
 /// </summary>
 internal static class FeatureHost
 {
+    private const string CellsTickTool = "staff-cells-tick";
+    private const string FiltersTickTool = "staff-filters-tick";
     private const string SquadTickTool = "squad-cells-tick";
     private const string HeadersTickTool = "squad-headers-tick";
     private const string MergedTickTool = "merged-technicals-tick";
@@ -58,14 +59,21 @@ internal static class FeatureHost
     {
         _ = SafeHook.RunTool("feature-install", InstallStep);
 
-        if (s_cellsReady)
+        if (s_cellsReady && !SafeHook.RunTool(CellsTickTool, CellsStep) && SafeHook.IsDisabled(CellsTickTool))
         {
-            _ = SafeHook.RunTool("staff-cells-tick", CellsStep);
+            // The staff cells' frame step applies every live switch and screen change: once it has
+            // stopped for the session, both staff features say so and their removers run (REQ-HEALTH-05).
+            s_cellsReady = false;
+            string reason = CellsTickTool + " stopped after repeated errors";
+            FeatureTable.ResolveFailed(FeatureTable.StaffNumbers, reason);
+            FeatureTable.ResolveFailed(FeatureTable.StaffSearch, reason);
         }
 
-        if (s_filtersReady)
+        if (s_filtersReady && !SafeHook.RunTool(FiltersTickTool, FiltersStep) && SafeHook.IsDisabled(FiltersTickTool))
         {
-            _ = SafeHook.RunTool("staff-filters-tick", FiltersStep);
+            // The filter levels belong to staff-search (REQ-HEALTH-05).
+            s_filtersReady = false;
+            FeatureTable.ResolveFailed(FeatureTable.StaffSearch, FiltersTickTool + " stopped after repeated errors");
         }
 
         if (s_squadReady && !SafeHook.RunTool(SquadTickTool, SquadStep) && SafeHook.IsDisabled(SquadTickTool))
@@ -79,9 +87,10 @@ internal static class FeatureHost
 
         if (s_headersReady && !SafeHook.RunTool(HeadersTickTool, HeadersStep) && SafeHook.IsDisabled(HeadersTickTool))
         {
-            // Full headers are optional (D-045): one warning, the cells go on.
+            // Full headers are optional (D-045): they go back to the game's text and stop for the
+            // session with one warning, as when one of their own tools stops; the cells go on.
             s_headersReady = false;
-            Plugin.L.LogWarning($"T7UI {FeatureTable.SquadCondition} full headers stopped: {HeadersTickTool} stopped after repeated errors; the cells go on");
+            FullHeaders.Stop(HeadersTickTool);
         }
 
         if (s_mergedReady && !SafeHook.RunTool(MergedTickTool, MergedStep) && SafeHook.IsDisabled(MergedTickTool))

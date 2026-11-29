@@ -32,6 +32,7 @@ internal static class StaffCellEngine
     private const string ScreensTool = "staff-cells-screens";
     private const string ColoursTool = "staff-cells-colours";
     private const string RecolourAttachTool = "staff-cells-colours-attach";
+    private const string RewalkTool = "staff-cells-rewalk";
 
     // The screens of the cells outside tables, from the same Core rule its tests cover (REQ-SET-04).
     private static readonly Screen ProfileScreen = StaffScreens.ForLooseCell(StaffCellShape.Profile);
@@ -48,6 +49,7 @@ internal static class StaffCellEngine
     private static readonly Action PendingBody = StaffValueGuard.RestorePending;
     private static readonly Action AttachWalkBody = StaffTables.WalkQueued;
     private static readonly Action RecolourAttachBody = StaffTables.RecolourQueuedTables;
+    private static readonly Action RewalkBody = RewalkPanels;
 
     private static bool s_routesLogged;
 
@@ -142,9 +144,19 @@ internal static class StaffCellEngine
             return;
         }
 
+        if (StaffTools.HasPending)
+        {
+            StaffTools.ReportPending();
+        }
+
         if (StaffValueGuard.HasPending)
         {
-            _ = SafeHook.RunTool(PendingTool, PendingBody);
+            _ = StaffTools.Run(PendingTool, PendingBody);
+        }
+
+        if (StaffLooseCells.RewalkNeeded)
+        {
+            _ = StaffTools.Run(RewalkTool, RewalkBody, FeatureTable.StaffNumbers);
         }
 
         StaffWordSource.TickLookup(Book.Count > 0);
@@ -161,18 +173,18 @@ internal static class StaffCellEngine
 
         if (!StaffColours.IsCurrent)
         {
-            _ = SafeHook.RunTool(ColoursTool, ColoursBody);
+            _ = StaffTools.Run(ColoursTool, ColoursBody);
         }
 
         if (StaffTables.HasQueued)
         {
-            _ = SafeHook.RunTool(AttachWalkTool, AttachWalkBody);
+            _ = StaffTools.Run(AttachWalkTool, AttachWalkBody);
         }
 
         // After the attach walk, which already bound again the tables it walked.
         if (StaffTables.HasRecolourQueued)
         {
-            _ = SafeHook.RunTool(RecolourAttachTool, RecolourAttachBody);
+            _ = StaffTools.Run(RecolourAttachTool, RecolourAttachBody);
         }
 
         if (StaffColourLinks.IsFull)
@@ -180,7 +192,26 @@ internal static class StaffCellEngine
             StaffColourLinks.TickFull();
         }
 
+        if (StaffTools.HasPending)
+        {
+            StaffTools.ReportPending();
+        }
+
         LogCountsIfDue();
+    }
+
+    // After the book forgot every loose cell to make room (its limit), the profile and scout
+    // cells still on screen are found again by one walk of the live panels, so the value guard
+    // sees each of them before its next value and a 0 never shows. Runs as a tool at the frame step.
+    private static void RewalkPanels()
+    {
+        StaffLooseCells.RewalkNeeded = false;
+        bool profileOn = ProfileOn;
+        bool scoutOn = ScoutOn;
+        if (profileOn || scoutOn)
+        {
+            _ = StaffPanels.Apply(profileOn, scoutOn, visitProfile: profileOn, visitScout: scoutOn);
+        }
     }
 
     /// <summary>
@@ -209,7 +240,7 @@ internal static class StaffCellEngine
 
             if (Switches.ForceOff(feature))
             {
-                _ = SafeHook.RunTool(RestoreTool, feature == StaffFeature.Search ? RemoveSearchBody : RemoveNumbersBody);
+                _ = StaffTools.Run(RestoreTool, feature == StaffFeature.Search ? RemoveSearchBody : RemoveNumbersBody, StaffFeatures.Id(feature));
             }
         }
         catch (Exception)
@@ -238,7 +269,7 @@ internal static class StaffCellEngine
         Action body = feature == StaffFeature.Search
             ? (on ? SearchOnBody : RemoveSearchBody)
             : (on ? NumbersOnBody : RemoveNumbersBody);
-        if (SafeHook.RunTool(on ? ApplyTool : RestoreTool, body) && s_screens.ChangedFor(id, s_screensBefore))
+        if (StaffTools.Run(on ? ApplyTool : RestoreTool, body, id) && s_screens.ChangedFor(id, s_screensBefore))
         {
             LogScreenLines(feature, on);
         }
@@ -254,7 +285,7 @@ internal static class StaffCellEngine
             return;
         }
 
-        _ = SafeHook.RunTool(ScreensTool, feature == StaffFeature.Search ? SearchScreensBody : NumbersScreensBody);
+        _ = StaffTools.Run(ScreensTool, feature == StaffFeature.Search ? SearchScreensBody : NumbersScreensBody, StaffFeatures.Id(feature));
     }
 
     // One bounded walk: the feature's tracked tables, and for staff-numbers the live panels' profile
