@@ -1,6 +1,6 @@
 # Colour-blind check of the ColourBlindSafe preset (2026-11-28)
 
-REQ-COL-02, visual system section 6, decision D-057. A computed check; the in-game look is checked separately in docs/results/2026-11-28-p6-ingame.md.
+REQ-COL-02, decision D-057. A computed check; the in-game look is checked separately in docs/results/2026-11-28-p6-ingame.md.
 
 ## Method
 

@@ -14,7 +14,7 @@ Run 1, 00:44, and run 2 after the review fixes, 00:46, the same results:
 
 ## Review
 
-One fresh-context review of every changed file: no blocker or major point. Fixed: D-063 and the settings schema now say what BepInEx does with an old settings line (below); the final newline of docs/decisions.md; one test renamed to match what it checks. Left on purpose: the preset parameter of `PresetBands.SquadDefault`, now unused (D-063).
+One review of every changed file: no blocker or major point. Fixed: D-063 and the settings notes now say what BepInEx does with an old settings line (below); the final newline of docs/decisions.md; one test renamed to match what it checks. Left on purpose: the preset parameter of `PresetBands.SquadDefault`, now unused (D-063).
 
 ## In game
 

@@ -26,7 +26,7 @@ Caveats carried forward:
 ## Q1: which templates and elements show staff attribute words
 
 - Staff profile and Training, Coach Assignments: the cell `NonPlayerAttributeCell`, an `SIText` named `attribute-value` bound directly to `attributebind.DisplayString`, inside the recycled rows of `StreamedObjectList` elements bound to `Person.AttributesCoaching`, `Person.AttributesCoachingMental`, `Person.AttributesCoachingKnowledge`, `Person.AttributesScouting` and `Person.AttributesMedical` (template `NonPlayerAttributesBlock`).
-- Staff tables: the table factory `NonPlayerTableFactory`, word cell `NonPlayerAttributeTableCell` in 27 staff attribute columns, whose text is the visual function `BindAndMapToText` on the cell parameter `binding`. Staff search is the `StreamedTable` named `nonplayertable` bound to `personsearch.PersonList`; recruitment focus tables use the same cell.
+- Staff tables: the table factory `NonPlayerTableFactory`, word cell `NonPlayerAttributeTableCell` in 22 staff attribute columns (27 with the five scouting columns of `RecruitmentFocusStaffTableFactory`), whose text is the visual function `BindAndMapToText` on the cell parameter `binding`. Staff search is the `StreamedTable` named `nonplayertable` bound to `personsearch.PersonList`; recruitment focus tables use the same cell.
 
 ## Q2: how the 1 to 20 value is read
 

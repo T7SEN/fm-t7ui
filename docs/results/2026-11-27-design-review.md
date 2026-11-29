@@ -41,7 +41,7 @@ Club bar colours other than the test save's red (computed, not seen); 1080p at S
 
 ## Gate after the changes
 
-Gate run 2, after the fresh review's fixes, 2026-11-27 03:23: `dotnet build -c Release -warnaserror` 0 warnings, 0 errors; `dotnet format --verify-no-changes` exit 0; `dotnet test` 602 of 602; `tools/check-boundary.ps1` passed on PowerShell 7 and 5.1; the trace, voice and private scans found nothing. The fresh review found that a first version read the badge's ancestors only, which on 27.1.1 would have given the dark panel colour behind the bar on every club instead of the club colour; it was fixed before any in-game run (D-041).
+Gate run 2, after the review's fixes, 2026-11-27 03:23: `dotnet build -c Release -warnaserror` 0 warnings, 0 errors; `dotnet format --verify-no-changes` exit 0; `dotnet test` 602 of 602; `tools/check-boundary.ps1` passed on PowerShell 7 and 5.1; the trace, voice and private scans found nothing. The fresh review found that a first version read the badge's ancestors only, which on 27.1.1 would have given the dark panel colour behind the bar on every club instead of the club colour; it was fixed before any in-game run (D-041).
 
 ## Recheck after the changes
 

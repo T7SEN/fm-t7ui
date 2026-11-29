@@ -1,6 +1,6 @@
 # T7UI design
 
-Approved 2026-11-25, with the project brief's corrections applied (docs/decisions.md, D-004). Licence: GPL-3.0-only.
+Approved 2026-11-25, with the project brief's corrections applied (docs/decisions.md, D-004). Later changes are applied here with the decision that made each one; docs/decisions.md keeps the full record. Licence: GPL-3.0-only.
 
 ## 1. Intent
 
@@ -16,16 +16,16 @@ Pitch: "Numbers where FM27 shows words, built so a patch never crashes your game
 
 | # | Feature | Where | Done when |
 | --- | --- | --- | --- |
-| 1 | Staff attributes as numbers (1–20) instead of words | Staff profile; Training, Coach Assignments; staff recruitment tables (GK, Att, Def, Fit, Pos, Tec, Tac, SP, Youngsters and the rest) | Every staff attribute word in those views shows its 1–20 number, coloured as feature 6 says |
-| 2 | Technical and Set Pieces merged into one alphabetical list for outfield players | Player profile; Tactics player panel | One heading, sorted at runtime by the displayed (localised) names, so it is correct in any game language. The goalkeeper view is unchanged |
-| 3 | Condition and Match Sharpness as coloured 0–100 %; an injury icon instead of "-1%"; Morale as an icon plus the game's own wording; full column headers (Condition, Match Sharpness, Morale) | Squad and Tactics tables | As described, in both tables |
-| 4 | Match screen squad tiles: name, rating, Condition % (coloured), mood face below, centred | Match screen | As described |
-| 5 | Numbers in staff search | Staff search filters and cells | No staff attribute is shown or chosen as a word anywhere in staff search. The exact elements are confirmed in game |
-| 6 | Colours | All numbers above | The game's own attribute colours by default. Presets: Game and K-roll93-style (16+ orange, 11+ green, 6+ white, below 6 grey; D-063). Thresholds and RGBA values in the settings file |
-| 9 | Jadedness as a number | Squad table (an extra column if the table allows it, otherwise inside an existing cell) | Every player shows a jadedness value, coloured by thresholds. The scale and meaning of the raw value are confirmed in M0 |
+| 1 | Staff attributes as numbers (1–20) instead of words | Staff profile; Training, Coach Assignments; staff recruitment tables (GK, Att, Def, Fit, Pos, Tec, Tac, SP, Youngsters and the rest); also Scouting Assignments, Tactics set pieces, Responsibilities and the new-career manager screens (D-035) | Every staff attribute word in those views shows its 1–20 number, coloured as feature 6 says. A value that is not a whole 1 to 20 keeps the game's word (D-032) |
+| 2 | Technical and Set Pieces merged into one alphabetical list for outfield players | Wherever the game shows both lists in one column: the player profile and the player hover tooltip on every screen, Tactics included (FM27's Tactics screen has no player side panel; D-052) | One heading, sorted at runtime by the displayed (localised) names in the culture of the game's own language, so it is correct in any game language (D-053). Goalkeepers and the recruitment carousel keep the game's view |
+| 3 | Condition and Match Sharpness as coloured 0–100 % in place of their icons; the game's injury icon instead of "-1%"; Morale as the game's own word with its icon hidden (D-051); full column headers (Condition, Match Sharpness, Morale) | Squad and Tactics tables | As described, in both tables. The in-match Tactics table keeps the game's look (D-046) |
+| 4 | Match screen squad tiles: the coloured Condition % in place of the condition icon, in the expanded and the collapsed squad bar | Match screen | In the expanded tile the line reads Condition %, rating, face, and nothing else moves (D-056); injured players keep the game's injury icon |
+| 5 | Numbers in staff search | Staff search filters and cells | Staff search cells show numbers. The filter levels show their number ranges from the game's own bands (1-3 up to 20) and are chosen in the game's own dropdown; FM27 has no number field for staff levels (D-037) |
+| 6 | Colours | T7UI's own numbers above | The game's own colours by default. Presets: Game and K-roll93-style (16+ orange, 11+ green, 6+ white, below 6 grey; D-063). Thresholds and RGBA values in the settings file. Player attributes keep the colours chosen in the game's Preferences (D-057) |
+| 9 | Jadedness as a number | The game's own Fatigue column in the Squad and Tactics tables; T7UI adds no column (D-045) | Wherever the Fatigue column shows, each player's jadedness value shows in place of the fatigue icon, coloured by the game's fatigue bands. The value runs from about -500 to 1000, higher is more jaded (M0) |
 | 12 | Switches per feature and per screen | Settings file | Each feature and each screen has its own switch. Saving the file applies the change live |
-| 13 | Fail-safe | Whole mod | A feature that cannot find what it needs, or throws, switches itself off and writes one log line. The game never crashes or freezes because of T7UI |
-| 14 | Self-check and health badge | Whole mod; main menu and in-game top bar | On the first start on a new game build or a new T7UI version, a report lists each feature as OK, disabled (with its reason) or unverified, with one summary line in the log. A badge ("T7UI ✓ 9/9", "⚠ 8/9", "✗") shows the state, and clicking it opens a panel listing each feature with its reason |
+| 13 | Fail-safe | Whole mod | A feature that cannot find what it needs switches itself off with one log line; a feature that throws logs its first error and switches itself off at the third in a session, with one more line (D-018). The game never crashes or freezes because of T7UI |
+| 14 | Self-check and health badge | Whole mod; main menu and in-game top bar | On the first start on a new game build or a new T7UI version, a report lists each feature as OK, disabled (with its reason) or unverified, with one summary line in the log. A badge ("T7UI ✓ 6/6", "T7UI ⚠ 5/6", "T7UI ✗ 0/6") shows the state, and clicking it opens a panel listing each feature with its reason |
 
 Version 1 also has a debug log switch.
 
@@ -104,7 +104,7 @@ Evidence for A: FM2FC (BepInEx 6 IL2CPP) adds columns to player search, squad, s
 ## 8. Look
 
 - Numbers use FM27's own font, sizes and attribute colours, so they look built in and work with any USS skin. No custom font.
-- The badge is a pill with an icon and text: green ✓, yellow ⚠ or red ✗. The icons keep it readable without colour.
+- The badge takes the look of the game's own buttons next to it, with no surface or border of its own (D-029): an icon and a count, green ✓, yellow ⚠ or red ✗. The icons keep it readable without colour; in the top bar the icon takes the bar's text colour where its state colour would not stand out (D-041).
 - Motion: one pulse when the badge turns red, nothing else. No sound.
 
 ## 9. Budgets
@@ -133,10 +133,10 @@ Evidence for A: FM2FC (BepInEx 6 IL2CPP) adds columns to player search, squad, s
 
 ## 12. Left to the build
 
-- Hook strategy per screen (Harmony on binding or table-factory code, or a watch on the visual tree): from the P1 findings.
-- Jadedness scale and direction: P1.
-- The fail-safe error threshold and settings reload details: P2.
-- Default colour bands for Condition, Sharpness and Jadedness: P4, final in P6.
+- Hook strategy per screen (Harmony on binding or table-factory code, or a watch on the visual tree): from the P1 findings. Answered: patches on the game's binding code, the cell's own binding pointed at the number (D-016).
+- Jadedness scale and direction: P1. Answered: about -500 to 1000, higher is more jaded (docs/m0-findings.md).
+- The fail-safe error threshold and settings reload details: P2. Answered: three errors per feature per session (D-018); one reload of the whole file on the main thread after the last write (D-025).
+- Default colour bands for Condition, Sharpness and Jadedness: P4, final in P6. Answered: the game's own bands under every preset (D-044, D-063).
 - Exact elements for features 3 to 5: found in game in their phases.
 
 ## 13. Risks
