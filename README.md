@@ -4,7 +4,7 @@ Numbers where FM27 shows words, built so a patch never crashes your game.
 
 T7UI is a plugin for Football Manager 27 on Windows. It runs on BepInEx 6 and changes only what the game shows on screen: it never writes your saves, the game's data or the game's files.
 
-**Status:** Beta, tested on Game Pass 27.1.1. Version [FILL].
+**Status:** Beta, tested on Game Pass 27.1.1. Version 1.0.0-beta.1.
 
 ## Contents
 
@@ -81,7 +81,7 @@ BepInEx brings its own .NET runtime, so you do not need to install .NET.
 
 1. Install BepInEx: extract its zip into the game folder as it is, start the game once, and check that `BepInEx\LogOutput.log` has appeared. New to BepInEx, or on Game Pass? Follow the [BepInEx guide](docs/bepinex-guide.md) step by step; it has a note on the loader file name for Game Pass.
 2. Close FM27.
-3. Download the T7UI zip [FILL] (link to the release page) and open it.
+3. Download the T7UI zip from the [releases page](https://github.com/T7SEN/fm-t7ui/releases) and open it.
 4. Copy its `T7UI` folder into `BepInEx\plugins` inside your game folder, so you end up with:
 
    ```
@@ -94,7 +94,7 @@ BepInEx brings its own .NET runtime, so you do not need to install .NET.
 To check the install, open `<game folder>\BepInEx\LogOutput.log` and look for a line like:
 
 ```
-T7UI 0.0.1 loaded on 27.1.1+2511875 (GamePass 0.9.2562.0)
+T7UI 1.0.0-beta.1 loaded on 27.1.1+2511875 (GamePass 0.9.2562.0)
 ```
 
 ## Settings
@@ -219,12 +219,12 @@ T7UI finds what it changes by name and checks it at start. After a game patch:
 - The badge shows it at once, for example `T7UI ⚠ 5/6`.
 - A feature that fails three times in one session switches itself off for that session. The game keeps running.
 
-After a game update the first start can be slow again while BepInEx rebuilds its files. [CONFIRM]
+After a game update, BepInEx rebuilds its interop files on the first start, as it did on its very first start. Its setting `UpdateInteropAssemblies` in `BepInEx\config\BepInEx.cfg`, on by default, does this whenever they are out of date.
 
 ## Known issues
 
 - The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
-- [FILL]
+- Mapped from the game's screens but not checked in game yet: job applicants, set-piece coaches and the recruitment focus analysts (staff numbers), the staff shortlist (staff search numbers), the pre-match team selection (squad condition and jadedness), the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
 
 ## Reporting a problem
 

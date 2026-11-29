@@ -42,14 +42,14 @@ BepInEx 6 has no stable release. T7UI is tested on bleeding-edge build be.793 fr
 
 Your game folder is the one that holds `fm.exe`.
 
-- **Game Pass (Xbox app):** the folder you chose for the game in the Xbox app, then the `Content` folder inside it. You are in the right place when you see `fm.exe` and `appxmanifest.xml` side by side. If Windows does not let you copy files into this folder: [CONFIRM] (what Game Pass players need to set in the Xbox app).
-- **Steam (not tested with T7UI yet):** `steamapps\common\Football Manager 27\` inside your Steam library folder [CONFIRM].
-- **Epic (not tested with T7UI yet):** the folder Epic installed the game into. [CONFIRM] (the default path)
+- **Game Pass (Xbox app):** the folder you chose for the game in the Xbox app, then the `Content` folder inside it. You are in the right place when you see `fm.exe` and `appxmanifest.xml` side by side.
+- **Steam (not tested with T7UI yet):** the folder Steam installed the game into.
+- **Epic (not tested with T7UI yet):** the folder Epic installed the game into.
 
 ## 4. Extract BepInEx into the game folder
 
 1. Open the zip you downloaded.
-2. Extract everything in it, as it is, into `<game folder>`, the folder with `fm.exe`. Do not rename any file.
+2. Extract everything in it, as it is, into `<game folder>`, the folder with `fm.exe`. Do not rename any file; on Game Pass, the note after step 3 renames one.
 3. Check the result. Right next to `fm.exe` you now have, among others:
    - the `BepInEx` folder
    - the `dotnet` folder
@@ -58,7 +58,7 @@ Your game folder is the one that holds `fm.exe`.
 
 If you see a folder named like the zip with `BepInEx` inside it, the files went one level too deep. Move its contents up into `<game folder>`.
 
-**Game Pass players:** T7UI was tested on a Game Pass install where the same loader file is named `version.dll` instead of `winhttp.dll`. Whether `winhttp.dll`, as the zip names it, starts BepInEx on Game Pass is [CONFIRM]. Keep the name from the zip for now; step 5 shows how to tell whether BepInEx started.
+**Game Pass players:** rename `winhttp.dll` to `version.dll` now, before the first start. T7UI was tested on a Game Pass install where the loader has that name. If the game folder already has a `version.dll`, do not rename anything; report it as the [README](../README.md#reporting-a-problem) explains before you go on.
 
 ## 5. Start the game once and check the log
 
@@ -73,9 +73,7 @@ If you see a folder named like the zip with `BepInEx` inside it, the files went 
    [Message:   BepInEx] Chainloader initialized
    ```
 
-`LogOutput.log` appears only after BepInEx has started once, so it is the sign that BepInEx runs. If the `BepInEx` folder has no `LogOutput.log` after the game has started, BepInEx did not run. Check step 4 again: the `BepInEx` folder and `winhttp.dll` must sit next to `fm.exe`.
-
-On Game Pass, if step 4 looks right and there is still no `LogOutput.log`: close the game, rename `winhttp.dll` to `version.dll`, and start the game again. Do this only when the game folder has no `version.dll` already. `version.dll` is the name in the setup T7UI was tested with; whether the rename fixes a Game Pass install where BepInEx does not start is [CONFIRM].
+`LogOutput.log` appears only after BepInEx has started once, so it is the sign that BepInEx runs. If the `BepInEx` folder has no `LogOutput.log` after the game has started, BepInEx did not run. Check step 4 again: the `BepInEx` folder and `winhttp.dll` (`version.dll` on Game Pass) must sit next to `fm.exe`.
 
 The BepInEx documentation names the log `LogOutput.txt`; build be.793 writes `LogOutput.log`.
 
@@ -93,7 +91,7 @@ The BepInEx documentation names the log `LogOutput.txt`; build be.793 writes `Lo
 4. Open `<game folder>\BepInEx\LogOutput.log` and look for the T7UI line. It reads `T7UI <version> loaded on <game build> (<store>)`, for example:
 
    ```
-   T7UI 0.0.1 loaded on 27.1.1+2511875 (GamePass 0.9.2562.0)
+   T7UI 1.0.0-beta.1 loaded on 27.1.1+2511875 (GamePass 0.9.2562.0)
    ```
 
    On Steam and Epic the store part reads `(Steam/Epic)`.
@@ -116,12 +114,13 @@ Removing BepInEx also removes every other BepInEx plugin you have installed.
 
 To turn BepInEx off without deleting anything: open `<game folder>\doorstop_config.ini`, find `enabled = true` under `[General]` and change it to `enabled = false`. Change it back to `true` to turn BepInEx on again.
 
-To remove it completely, close FM27 and delete these from `<game folder>`. They are the files and folders the BepInEx zip put there [CONFIRM] (no official uninstall steps exist for this list):
+To remove it completely, close FM27 and delete these from `<game folder>`. BepInEx has no official uninstall steps; this list is everything at the top of the be.793 zip:
 
 - the `BepInEx` folder
 - the `dotnet` folder
 - `doorstop_config.ini`
 - `.doorstop_version`
-- `winhttp.dll`, or `version.dll` if you renamed it in step 5
+- `changelog.txt`
+- `winhttp.dll`, or `version.dll` on Game Pass (renamed in step 4)
 
 Leave every other file alone, `fm.exe` and the game's own folders included.

@@ -6,6 +6,7 @@ The text for the sortitoutsi and FM Scout download pages. Everything below the l
 - sortitoutsi page: [FILL]
 - FM Scout page: [FILL]
 - File: the plugin zip from the release (`T7UI\T7UI.dll`, `T7UI\T7UI.Core.dll`, `LICENSE` and a short readme)
+- Pictures: `docs/release/images/01` to `06`, in the order they appear below; upload them to the site's image box where a pasted copy does not carry them
 
 ---
 
@@ -21,27 +22,27 @@ T7UI is a plugin for Football Manager 27 on Windows. It runs on BepInEx 6 and ch
 
 **Staff numbers:** staff attributes as numbers from 1 to 20 in place of the game's words, in the staff profile and its hover card, My Profile, Training Coach Assignments, the club staff table, the recruitment focus scouts, Scouting Assignments and new career manager creation.
 
-[FILL] (before and after screenshots)
+![Staff numbers: a staff profile's coaching, mental and knowledge attributes, first as the game's words, then as numbers from 1 to 20](images/01-staff-numbers.png)
 
 **Staff search numbers:** numbers in the staff search result cells on the Staff Recruitment screen, and the number range behind each staff level in the search filters (for example 15-17). You still pick from the game's own list.
 
-[FILL] (before and after screenshots)
+![Staff search numbers: staff search results, first as the game's words, then as numbers from 1 to 20](images/02-staff-search.png)
 
 **Squad condition:** in the Squad and Tactics tables, Condition and Match Sharpness as coloured percentages in place of the icons, the game's injury icon for an injured player, the game's Morale word without its icon, and full column headers.
 
-[FILL] (before and after screenshots)
+![Squad condition: the Squad table with the game's condition, sharpness and morale icons, then with Condition and Match Sharpness as coloured percentages and the Morale word](images/03-squad-condition.png)
 
 **Jadedness:** a coloured number in the game's own Fatigue column of the Squad and Tactics tables. T7UI adds no column: some of the game's views (Reports, Injuries, Risk Assessment) already have it, and anywhere else you add it once through the game's column menu.
 
-[FILL] (before and after screenshots)
+![Jadedness: the game's Fatigue icons in the Squad table, then the same column as coloured numbers](images/04-jadedness.png)
 
 **Merged technicals:** for outfield players, Technical and Set Pieces as one alphabetical list, in the player profile and the player hover tooltip on the Squad and Tactics screens. Goalkeepers keep the game's view.
 
-[FILL] (before and after screenshots)
+![Merged technicals: a player's Technical and Set Pieces lists, then one alphabetical Technical list](images/05-merged-technicals.png)
 
 **Match tiles:** in the live match squad bar, expanded and collapsed, the coloured Condition % replaces the condition icon. Injured players keep the game's injury icon.
 
-[FILL] (before and after screenshots)
+![Match tiles: the match squad bar with the game's condition icons, then with the coloured Condition %](images/06-match-tiles.png)
 
 **Health badge and panel:** how many features work, and each feature's state.
 
