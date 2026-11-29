@@ -65,12 +65,12 @@ public sealed class SquadHeaderNamesTests
     [Theory]
     [Trait("req", "REQ-SQUAD-05")]
     [MemberData(nameof(FullNames))]
-    public void AFullNameIsForAChangedCellOrTheMoraleColumn(SquadTableKind table, string columnId, string cellTemplate, int expected)
+    public void AFullNameIsForAChangedCell(SquadTableKind table, string columnId, string cellTemplate, int expected)
     {
         _ = expected;
-        SquadCellKind kind = SquadColumns.CellKindOf(table, columnId, cellTemplate);
 
-        Assert.True(kind != SquadCellKind.None || (columnId == "morale" && cellTemplate == SquadColumns.MoraleCell));
+        // Since D-051 the `morale` column is a changed cell too (MoraleIcon), so every full name is for one.
+        Assert.NotEqual(SquadCellKind.None, SquadColumns.CellKindOf(table, columnId, cellTemplate));
     }
 
     [Theory]

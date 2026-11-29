@@ -9,7 +9,7 @@ namespace T7UI.Core.StaffSearch;
 /// The staff search filters' log lines: one when installed, one per place the first time a range
 /// shows, and, while General.DebugLog is on, the facts the in-game rounds confirm as
 /// "T7UI staff-search debug: filters ..." lines (REQ-SET-05). Never one per row. Every part is
-/// cut to one line (coding patterns section 8).
+/// cut to one line.
 /// </summary>
 public static class StaffFilterLines
 {

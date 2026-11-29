@@ -6,7 +6,7 @@ using T7UI.Core.Settings;
 namespace T7UI.Core.MergedTechnicals;
 
 /// <summary>
-/// The merged-technicals log lines (coding patterns section 8): the install, the decisive facts
+/// The merged-technicals log lines, one line each: the install, the decisive facts
 /// the in-game round needs (runtime list and item types, the culture and the runtime's
 /// globalisation mode), the first merge of each place, every place left as the game shows it
 /// with its reason, and live switches with counts, per feature and per screen. Each is logged

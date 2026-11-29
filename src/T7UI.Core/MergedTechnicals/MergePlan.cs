@@ -41,7 +41,7 @@ public enum MergeAction
 
 /// <summary>
 /// The per-pair state machine of the merged-technicals feature (REQ-PLAYER-01 to
-/// REQ-PLAYER-03, rule A11). Pure: the caller reads the rows and passes what it saw, with the
+/// REQ-PLAYER-03). Pure: the caller reads the rows and passes what it saw, with the
 /// time in seconds. Names count as shown only when every row has one and the same names show in
 /// two polls in a row, so a recycled row still holding an earlier name is not taken for the new
 /// one. Every wait is bounded (about ten seconds, as D-050): a pair whose rows never show is

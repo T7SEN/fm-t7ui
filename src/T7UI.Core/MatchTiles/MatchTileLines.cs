@@ -6,12 +6,12 @@ using T7UI.Core.Settings;
 namespace T7UI.Core.MatchTiles;
 
 /// <summary>
-/// The match tiles' log lines (REQ-MATCH-01, rule A11): each decisive in-game fact once, so the
+/// The match tiles' log lines (REQ-MATCH-01): each decisive in-game fact once, so the
 /// in-game round can prove or disprove the approach from the log alone, one line per live switch,
 /// and one line per reason a tile kept the game's look at each report. Never one per tile or per frame. The
 /// research facts ("fact:") are debug lines (<see cref="DebugLines.Fact"/>), written only while
 /// General.DebugLog is on (REQ-SET-05). Every game text is cut to one line and numbers are
-/// written the same in every culture (coding patterns section 8).
+/// written the same in every culture.
 /// </summary>
 public static class MatchTileLines
 {

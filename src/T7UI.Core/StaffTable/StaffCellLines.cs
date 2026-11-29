@@ -7,7 +7,7 @@ namespace T7UI.Core.StaffTable;
 /// The staff cell engine's log lines: one when installed, one per feature and place the first
 /// time it applies, one per live switch or screen change and per colour change, and, while
 /// General.DebugLog is on, the facts the in-game rounds confirm. Never one per cell or row.
-/// Every part is cut to one line (coding patterns section 8).
+/// Every part is cut to one line.
 /// </summary>
 public static class StaffCellLines
 {

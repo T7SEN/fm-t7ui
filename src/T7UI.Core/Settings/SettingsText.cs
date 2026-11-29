@@ -3,7 +3,7 @@ using System.Text;
 
 namespace T7UI.Core.Settings;
 
-/// <summary>The settings log lines (coding patterns sections 6 and 8).</summary>
+/// <summary>The settings log lines, one line each.</summary>
 public static class SettingsText
 {
     /// <summary>The line written after the settings file was read again.</summary>

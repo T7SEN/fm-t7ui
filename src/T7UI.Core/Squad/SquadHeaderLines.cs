@@ -7,7 +7,7 @@ namespace T7UI.Core.Squad;
 /// The full headers' log lines (REQ-SQUAD-05): one when installed, one per column the first time
 /// its full name shows, one per live switch, removal or stop with counts, and a warning once for
 /// each limit. Never one per row or per frame. Every game text is cut to one line and numbers are
-/// written the same in every culture (coding patterns section 8).
+/// written the same in every culture.
 /// </summary>
 public static class SquadHeaderLines
 {

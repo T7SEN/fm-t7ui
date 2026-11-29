@@ -4,7 +4,7 @@ namespace T7UI.Core.Squad;
 /// <summary>
 /// Decides what a squad cell shows for the value the game bound (REQ-SQUAD-01 to REQ-SQUAD-03,
 /// REQ-SQUAD-06). A value T7UI cannot show truthfully keeps the game's own icon, never a wrong
-/// number or 0 (rule A11). Pure: no game or Unity types.
+/// number or 0. Pure: no game or Unity types.
 /// </summary>
 public static class SquadValueRule
 {
@@ -20,8 +20,8 @@ public static class SquadValueRule
     /// for an injured player (its injury icon), is GameIcon. Sharpness: a whole number from 0 to
     /// 100 is a Number, else GameIcon. Fatigue: a whole number from -500 to 1000
     /// (ValueScale.Jadedness) is a Number, else GameIcon. A value that is not a whole number
-    /// (isWhole false) is GameIcon. MoraleWord and None throw ArgumentOutOfRangeException: they
-    /// have no value rule.
+    /// (isWhole false) is GameIcon. MoraleWord, MoraleIcon and None throw
+    /// ArgumentOutOfRangeException: they have no value rule.
     /// </summary>
     public static SquadDisplay Decide(SquadCellKind kind, bool isWhole, long value)
     {

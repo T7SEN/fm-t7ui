@@ -3,7 +3,7 @@ namespace T7UI.Core.Health;
 
 /// <summary>
 /// The health of every feature in this build: the one state the badge, the health panel and
-/// the self-check report all read (REQ-HEALTH-01, REQ-HEALTH-02, coding patterns section 2).
+/// the self-check report all read (REQ-HEALTH-01, REQ-HEALTH-02).
 /// Every member is safe to call from any thread.
 /// </summary>
 /// <remarks>

@@ -102,12 +102,13 @@ public static class SquadColumns
     /// condition-icon-large with PlayerConditionIconCell are Condition; match-sharpness and
     /// match-sharpness-large with PlayerSharpnessCell are Sharpness; fatigue-icon and
     /// fatigue-icon-large with PlayerFatigueIconCell are Fatigue; morale-icon-only with
-    /// PlayerMoraleCellNoText is MoraleWord. Tactics: condition with PlayerConditionCell and
-    /// condition-icon with PlayerConditionIconCell are Condition; sharpness and match-sharpness
-    /// with PlayerSharpnessCell are Sharpness; fatigue-icon with PlayerFatigueIconCell is Fatigue;
-    /// morale-icon-only with PlayerMoraleCellNoText is MoraleWord. Any other pair (an in-match cell
-    /// such as PlayerConditionCellInMatch, a null template, the `morale` column, which already
-    /// shows the icon and the word), null and table kind None give None.
+    /// PlayerMoraleCellNoText is MoraleWord; morale with PlayerMoraleCell is MoraleIcon (D-051).
+    /// Tactics: condition with PlayerConditionCell and condition-icon with PlayerConditionIconCell
+    /// are Condition; sharpness and match-sharpness with PlayerSharpnessCell are Sharpness;
+    /// fatigue-icon with PlayerFatigueIconCell is Fatigue; morale-icon-only with
+    /// PlayerMoraleCellNoText is MoraleWord; morale with PlayerMoraleCell is MoraleIcon. Any other
+    /// pair (an in-match cell such as PlayerConditionCellInMatch, a null template), null and table
+    /// kind None give None.
     /// </summary>
     public static SquadCellKind CellKindOf(SquadTableKind table, string? columnId, string? cellTemplate)
     {
@@ -125,7 +126,7 @@ public static class SquadColumns
         };
     }
 
-    /// <summary>Condition, Sharpness and MoraleWord belong to SquadFeature.Condition; Fatigue to SquadFeature.Jadedness. Throws ArgumentOutOfRangeException for None.</summary>
+    /// <summary>Condition, Sharpness, MoraleWord and MoraleIcon belong to SquadFeature.Condition; Fatigue to SquadFeature.Jadedness. Throws ArgumentOutOfRangeException for None.</summary>
     public static SquadFeature FeatureOf(SquadCellKind kind)
     {
         return kind switch

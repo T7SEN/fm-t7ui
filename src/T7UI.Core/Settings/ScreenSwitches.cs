@@ -25,7 +25,6 @@ public readonly struct ScreenSwitches : IEquatable<ScreenSwitches>
     /// <summary>Every screen on, the same value as default(ScreenSwitches).</summary>
     public static ScreenSwitches AllOn => default;
 
-
     public static bool operator ==(ScreenSwitches left, ScreenSwitches right)
     {
         return left.Equals(right);
@@ -54,7 +53,6 @@ public readonly struct ScreenSwitches : IEquatable<ScreenSwitches>
     {
         return ((_offMask ^ before._offMask) & ScreenCatalogue.Bit(screen)) != 0;
     }
-
 
     /// <summary>True when any screen that gates the feature differs between the two snapshots.</summary>
     public bool ChangedFor(string featureId, ScreenSwitches before)

@@ -6,7 +6,7 @@ namespace T7UI.Core.Badge;
 
 /// <summary>
 /// The badge and panel colours. Each is the value of one of the game's own colour variables on
-/// 27.1.1, so T7UI matches the game's dark UI without a new palette (pillar 7). The badge itself
+/// 27.1.1, so T7UI matches the game's dark UI without a new palette. The badge itself
 /// has no surface: it takes the look of the game's own buttons next to it, and only its icon
 /// carries a state colour (decision D-029).
 /// </summary>

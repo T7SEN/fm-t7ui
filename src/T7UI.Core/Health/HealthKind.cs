@@ -10,7 +10,7 @@ public enum HealthKind
     /// <summary>Switched on and it applied successfully at least once since it was last switched on.</summary>
     Ok,
 
-    /// <summary>Switched off in the settings (the feature switch or General.Enabled). Not a failure.</summary>
+    /// <summary>Switched off in the settings: the feature switch, General.Enabled, or every one of its Screens switches (D-059). Not a failure.</summary>
     Off,
 
     /// <summary>Switched off for the session by the fail-safe or a failed resolve, with a reason.</summary>

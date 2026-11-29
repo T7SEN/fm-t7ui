@@ -2,8 +2,8 @@
 namespace T7UI.Core.Badge;
 
 /// <summary>
-/// The element names the badge finds its places by (pillar 3: anchors by name, never by index
-/// or offset). They come from the game's own templates on 27.1.1: the main menu template
+/// The element names the badge finds its places by (anchors by name, never by index or
+/// offset). They come from the game's own templates on 27.1.1: the main menu template
 /// MainMenu and the top bar template PrimaryNavigationBar.
 /// </summary>
 public static class BadgeAnchors

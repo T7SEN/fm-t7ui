@@ -4,7 +4,7 @@ using T7UI.Core.Squad;
 namespace T7UI.Core.MatchTiles;
 
 /// <summary>
-/// Decides what a match tile shows (REQ-MATCH-01, rule A11): the coloured Condition % from the
+/// Decides what a match tile shows (REQ-MATCH-01): the coloured Condition % from the
 /// same rule as the squad tables (SquadValueRule, D-045), and the game's own icon whenever the
 /// game shows another icon in the condition switch. In a match an injured player keeps a normal
 /// Condition value (dump 180310: a 66 to 75 level icon beside the injury image), so the value

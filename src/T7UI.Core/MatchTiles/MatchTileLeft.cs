@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 namespace T7UI.Core.MatchTiles;
 
-/// <summary>Why a tile kept the game's look; each reason is logged with its count at each report (MatchTileLeftCounts, rule A11, REQ-HEALTH-05).</summary>
+/// <summary>Why a tile kept the game's look; each reason is logged with its count at each report (MatchTileLeftCounts, REQ-HEALTH-05).</summary>
 public enum MatchTileLeft
 {
     /// <summary>The tile's content did not appear within PendingFrames of the list binding it.</summary>

@@ -3,7 +3,7 @@ namespace T7UI.Core.MatchTiles;
 
 /// <summary>
 /// Why a linked tile shows the game's icon and no number when it decides, for the fact line
-/// written once per reason (REQ-MATCH-01, rule A11), so an in-game round can tell the causes apart.
+/// written once per reason (REQ-MATCH-01), so an in-game round can tell the causes apart.
 /// </summary>
 public enum MatchTileGameLook
 {
