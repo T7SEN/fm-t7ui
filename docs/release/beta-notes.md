@@ -2,61 +2,66 @@
 
 Numbers where FM27 shows words, built so a patch never crashes your game.
 
-## [FILL] (first public beta)
+One section per release, newest first.
 
-This is the first public beta of T7UI, a BepInEx 6 plugin for Football Manager 27 on Windows.
+## 1.0.0-beta.1 (first public beta)
+
+Released: [FILL]
+
+This is the first public beta of T7UI, a BepInEx 6 plugin for Football Manager 27 on Windows. It changes only what the game shows on screen: it never writes your saves, the game's data or the game's files.
 
 ### What is new
 
 Everything, as this is the first release.
 
 Staff
-- **Staff numbers.** Staff attributes show as numbers from 1 to 20 in place of the game's words: the staff profile and its hover card, My Profile, Coach Assignments, the club staff table, the recruitment focus scouts, Scouting Assignments and new career manager creation. The numbers stay correct while you scroll long tables.
-- **Staff search numbers.** The staff search result cells show numbers, and the search filters show the number range behind each of the game's levels.
+- **Staff numbers.** Staff attributes show as numbers from 1 to 20 in place of the game's words: the staff profile and its hover card, My Profile, Training Coach Assignments, the club staff table, the recruitment focus scouts, Scouting Assignments and new career manager creation. The numbers stay correct while you scroll long tables.
+- **Staff search numbers.** The staff search result cells on the Staff Recruitment screen show numbers. In the search filters, each staff level shows its number range (for example 15-17). You still pick from the game's own list.
 
 Squad
-- **Condition and Sharpness.** The Squad and Tactics tables show Condition and Match Sharpness as coloured percentages. Injured players keep the game's injury icon.
+- **Condition and Sharpness.** The Squad and Tactics tables show Condition and Match Sharpness as coloured percentages in place of the icons. Injured players keep the game's injury icon. The Tactics table during a match keeps the game's look.
 - **Morale.** The game's own Morale word, without its icon.
-- **Full headers.** Full column headers in the Squad and Tactics tables.
-- **Jadedness.** Jadedness as a number in the game's own Fatigue column of the Squad and Tactics tables.
+- **Full headers.** Full column headers for Condition, Match Sharpness and Morale.
+- **Jadedness.** A coloured number in the game's own Fatigue column of the Squad and Tactics tables. T7UI adds no column: some of the game's views (Reports, Injuries, Risk Assessment) already have it, and anywhere else you add it once through the game's column menu.
 
 Players and matches
-- **Merged technicals.** For outfield players, Technical and Set Pieces attributes show as one alphabetical list where the game shows both in one column, such as the player profile and the player hover tooltip.
-- **Match tiles.** In the live match squad bar, a coloured Condition % replaces the condition icon, in both the expanded and the collapsed bar.
+- **Merged technicals.** For outfield players, Technical and Set Pieces show as one alphabetical list where the game shows both in one column: the player profile and the player hover tooltip on the Squad and Tactics screens. Goalkeepers keep the game's view.
+- **Match tiles.** In the squad bar of the live match screen, expanded and collapsed, the coloured Condition % replaces the condition icon. Injured players keep the game's injury icon.
 
 Colours and settings
 - **Presets.** Two colour presets for T7UI's numbers: Game (the game's own colours, the default) and KRoll93Style (staff attributes 16+ orange, 11+ green, 6+ white, below 6 grey). Player attributes keep the colours chosen in the game's Preferences.
 - **Colour overrides.** Your own thresholds and colours for staff attributes, Condition, Sharpness and Jadedness, under either preset.
-- **Switches.** One switch per feature, ten per-screen switches and a master switch. Every change applies when you save the settings file, without a restart, apart from the Dev dry run key, which applies at the next start.
+- **Switches.** One switch per feature, ten per-screen switches and a master switch. Every change applies when you save the settings file, without a restart, apart from `Dev.SimulateMissingAnchors` (the patch-day dry run), which applies at the next start.
 - **Debug log.** `General.DebugLog` adds extra lines to `LogOutput.log` for issue reports.
 
-Safety and health
-- **Fail-safe.** If a feature hits three errors in a session, it switches itself off for the rest of that session and T7UI takes its changes out where it safely can. The game keeps running.
-- **Health badge.** A small badge on the main menu and in the game's top bar shows how many of the switched-on features work, with a tick, a warning sign or a cross so it reads the same without colour.
-- **Health panel.** Click the badge to see each feature's state and, for a disabled feature, the reason. The Copy button copies a block for issue reports.
-- **Self-check report.** On the first start on a new game build or a new T7UI version, T7UI writes `BepInEx\T7UI\selfcheck-<build>.txt` and one summary line in `LogOutput.log`.
+Settings file: `BepInEx\config\t7sen.fm27.ui.cfg`. Every setting is explained in the README: <https://github.com/T7SEN/fm-t7ui#settings>
 
-Settings file: `BepInEx\config\t7sen.fm27.ui.cfg`.
+Safety and health
+- **Fail-safe.** After a game patch, a feature that no longer finds what it needs switches itself off at start. A feature that hits three errors in one session switches itself off for the rest of that session, and T7UI takes its changes out where it safely can. The other features keep working, and the game keeps running.
+- **The game's word, never a guess.** Where T7UI cannot read a value, the game's own word stays on screen.
+- **Health badge.** A small badge on the main menu and in the game's top bar shows how many of the switched-on features work, with a tick, a warning sign or a cross so it reads the same without colour: `T7UI ✓ 6/6`, `T7UI ⚠ 4/6` or `T7UI ✗ 0/6`.
+- **Health panel.** Click the badge to see each feature's state (OK, not checked yet, off, or disabled with the reason). The Copy button copies a block for issue reports.
+- **Self-check report.** On the first start on a new game build or a new T7UI version, T7UI writes `BepInEx\T7UI\selfcheck-<build>.txt`, keeps it current for that session, and writes one summary line in `LogOutput.log`.
 
 ### What is switched off
 
-Nothing. Every feature passed its checks on the tested build.
+Nothing. Every feature is on by default. On the tested build every feature found what it needs at start (the badge showed `T7UI ✓ 6/6`), and none switched itself off during the checks.
 
 ### What it was tested on
 
-- Windows 11
-- FM27 27.1.1+2511875 (Game Pass 0.9.2562.0)
-- BepInEx 6.0.0-be.793. On this build: the load check, a staff value check against FMLibreEditor, a save and load, and a match. The earlier rounds, the fail-safe's forced-error check among them, ran on be.755.
+- Windows 11.
+- FM27 27.1.1+2511875 (Game Pass 0.9.2562.0).
+- BepInEx 6.0.0-be.793. T7UI is built against it and checked on it; older BepInEx builds are not tested with this version. On be.793: the load check, a staff value check against FMLibreEditor, a save and load, and a match. The earlier rounds, the fail-safe's forced-error check among them, ran on be.755.
+- Display: 1080p, 1440p and 4K (through DSR), at the game's Small and Larger text scaling.
 - Steam and Epic: not tested yet.
 - Game language: English only. T7UI reads the numbers from the game's data, not from the words on screen, so it does not depend on the game's language.
-
-Not checked in game yet (mapped from the game's screens): job applicants, set-piece coaches and the recruitment focus analysts (staff numbers), the staff shortlist (staff search numbers), the pre-match team selection (squad condition and jadedness), the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals).
 
 ### Known issues
 
 - The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
-- [FILL]
+- After a BepInEx update on the same game build and T7UI version, the self-check report is not written again: it keeps the old BepInEx build and the feature states from its first session. The health panel and its Copy text always show the current state. For a fresh report, delete `selfcheck-<build>.txt` in `BepInEx\T7UI\` and start the game again.
+- Mapped from the game's screens but not checked in game yet: job applicants, set-piece coaches and the recruitment focus analysts (staff numbers), the staff shortlist (staff search numbers), the pre-match team selection (squad condition and jadedness), the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
 
 ### How to report a problem
 
-Open an issue at https://github.com/T7SEN/fm-t7ui/issues and use the bug report form. Click the T7UI badge, then Copy, and paste the text into the form.
+Open an issue at <https://github.com/T7SEN/fm-t7ui/issues> and use the bug report form. Click the T7UI badge, then Copy, and paste the text into the form. Attach `BepInEx\LogOutput.log` and the self-check report from `BepInEx\T7UI\`.

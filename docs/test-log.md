@@ -161,3 +161,4 @@ One line per run: date, game build, BepInEx build, T7UI version, check, result a
 | 2026-11-29 | not used | not used | 0.0.1 | Core unit tests (`dotnet test`), pin refresh gate run 2 | 1438 of 1438 passed | [Pin refresh gate](results/2026-11-29-pins-gate.md) |
 | 2026-11-29 | not used | not used | 0.0.1 | Core boundary (`tools/check-boundary.ps1`), pin refresh gate run 2 | Passed on PowerShell 7 and 5.1 | [Pin refresh gate](results/2026-11-29-pins-gate.md) |
 | 2026-11-29 | not used | not used | 0.0.1 | Release listing rendered at about 1280 and 375 px | Passed: no page wider than the window; three long links wrap at 375 px | [Listing checks](results/2026-11-29-listing.md) |
+| 2026-11-29 | not used | not used | 0.0.1 | Beta notes for 1.0.0-beta.1 rendered at about 1280 and 375 px | Passed: no page wider than the window; one link and three code spans wrap at 375 px | [Beta notes checks](results/2026-11-29-beta-notes.md) |
