@@ -48,9 +48,6 @@ internal static class MatchTilePatches
     /// <summary>The patched methods, for the install line.</summary>
     internal static string PatchedList { get; private set; } = string.Empty;
 
-    /// <summary>True once the game's detach event reached a followed list: lists then need no on-screen check.</summary>
-    internal static bool DetachSeen { get; private set; }
-
     /// <summary>The value callback calls counted since the last read, then starts again from 0 (Dev.FrameTimer).</summary>
     internal static int TakeValueCalls()
     {
@@ -273,15 +270,9 @@ internal static class MatchTilePatches
             }
 
             pointer = __instance.Pointer;
-            bool tracked = MatchTileLists.IsTracked(pointer);
-            if (!tracked && !MatchTileLists.IsKnown(pointer))
+            if (!MatchTileLists.IsTracked(pointer) && !MatchTileLists.IsKnown(pointer))
             {
                 return;
-            }
-
-            if (tracked)
-            {
-                DetachSeen = true;
             }
         }
         catch (Exception)

@@ -22,7 +22,7 @@ namespace T7UI.Features.MatchTiles;
 /// the condition icon binds, and hides the icon with inline styles only; the game binds and
 /// recycles the text with its tile. The in-match
 /// Tactics table stays as the game shows it (D-046). Read-only: the live visual tree only, never
-/// game data, files or saved views (pillar 2). Switch, screen (Screens.MatchScreen, REQ-SET-04)
+/// game data, files or saved views (read only). Switch, screen (Screens.MatchScreen, REQ-SET-04)
 /// and colour changes apply live with one bounded walk per change (REQ-SET-02). Its own engine
 /// and fail-safe (D-043). Main thread only.
 /// </summary>
@@ -272,8 +272,9 @@ internal static class MatchTileEngine
             _ = MatchTileTools.Run(RecheckTool, RecheckBody);
         }
 
-        // Until the game's detach event is seen once, a list that left the screen is found by checking its panel.
-        if (!MatchTilePatches.DetachSeen && MatchTileLists.ListCount > 0 && MatchTileRules.IsDue(s_frame, MatchTileRules.ValidityFrames))
+        // A list that left the screen is also found by checking its panel, whatever the detach
+        // events did, so a match screen taken down without one is still let go (REQ-CORE-08).
+        if (MatchTileLists.ListCount > 0 && MatchTileRules.IsDue(s_frame, MatchTileRules.ValidityFrames))
         {
             _ = MatchTileTools.Run(ScreenTool, ScreenBody);
         }
