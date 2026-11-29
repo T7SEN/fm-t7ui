@@ -21,8 +21,13 @@ internal static class MergedCulture
 {
     private static string? s_name;
 
-    // The culture facts are debug lines (REQ-SET-05): made once at install and written then, or
-    // with the first debug counts line when General.DebugLog is switched on later.
+    // True while the game has set neither language string (at install it has not yet): the
+    // culture then is a fallback, and the first pick from set strings is not a language change.
+    private static bool s_unread;
+
+    // The culture facts are debug lines (REQ-SET-05, D-060): made from the first strings the game
+    // has set and written then, or with the first debug counts line when General.DebugLog is
+    // switched on later.
     private static string? s_cultureFact;
     private static string? s_notMappedFact;
 
@@ -36,7 +41,17 @@ internal static class MergedCulture
         CultureChoice choice = CultureChoice.Pick(language, defaultCulture);
         Comparer = new NameComparer(choice.Culture);
         s_name = choice.Name;
+        s_unread = CultureChoice.IsUnread(language, defaultCulture);
+        if (!s_unread)
+        {
+            KeepFacts(choice, language, defaultCulture);
+            LogFactsOnce();
+        }
+    }
 
+    // The facts a culture was picked from, kept until written.
+    private static void KeepFacts(CultureChoice choice, string? language, string? defaultCulture)
+    {
         bool icu = false;
         try
         {
@@ -56,7 +71,6 @@ internal static class MergedCulture
             GlobalisationFacts.SwitchText(AppContext.GetData(GlobalisationFacts.UseNlsSwitch)),
             icu);
         s_notMappedFact = choice.Source == CultureSource.Invariant ? MergedLines.NotMapped(language, defaultCulture) : null;
-        LogFactsOnce();
     }
 
     /// <summary>Writes the culture facts once, the first time this is called while General.DebugLog is on.</summary>
@@ -82,12 +96,26 @@ internal static class MergedCulture
     {
         ReadSafely(out string? language, out string? defaultCulture);
         CultureChoice choice = CultureChoice.Pick(language, defaultCulture);
+        bool firstRead = s_unread && !CultureChoice.IsUnread(language, defaultCulture);
+        if (firstRead)
+        {
+            // The game has set its language since the install: the session's first real pick,
+            // written as debug facts only, never as a change.
+            s_unread = false;
+            KeepFacts(choice, language, defaultCulture);
+            LogFactsOnce();
+        }
+
         if (string.Equals(choice.Name, s_name, StringComparison.Ordinal))
         {
             return false;
         }
 
-        Plugin.L.LogInfo(MergedLines.LanguageChanged(s_name, choice.Name));
+        if (!firstRead)
+        {
+            Plugin.L.LogInfo(MergedLines.LanguageChanged(s_name, choice.Name));
+        }
+
         Comparer = new NameComparer(choice.Culture);
         s_name = choice.Name;
         return true;
