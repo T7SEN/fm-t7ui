@@ -22,9 +22,10 @@ namespace T7UI.Features.StaffCells;
 /// <summary>
 /// The engine's game patches and their guarded bodies (REQ-CORE-03, REQ-CORE-05). Every anchor
 /// is resolved by name before anything is patched; every feature body runs in SafeHook.Run for
-/// the right feature and the table bookkeeping in SafeHook.RunTool, each returns normally on
-/// failure and never rethrows; the prefix returns void, so the game method always runs. The
-/// bodies return after one cheap test for everything that is not a staff cell (REQ-PERF-01).
+/// the right feature and the table bookkeeping (the classification too while staff-numbers is
+/// not on) in SafeHook.RunTool, each returns normally on failure and never rethrows; the prefix
+/// returns void, so the game method always runs. The bodies return after one cheap test for
+/// everything that is not a staff cell (REQ-PERF-01).
 /// </summary>
 internal static class StaffCellPatches
 {
@@ -33,12 +34,14 @@ internal static class StaffCellPatches
     private const string LambdaClassName = "__c";
     private const string AttachTool = "staff-cells-attach";
     private const string DetachTool = "staff-cells-detach";
+    private const string ClassifyOffTool = "staff-classify-off";
 
     // Made once: a method group makes a new delegate on every use in C# 10.
     private static readonly Action<SIText> ProfileBind = static text => StaffLooseCells.ApplyProfile(text, StaffCellEngine.ProfileOn, inBind: true);
     private static readonly Action<SIText> ScoutBind = static text => StaffLooseCells.ApplyScout(text, StaffCellEngine.ScoutOn, inBind: true);
     private static readonly Action<ValueCall> ValueBody = StaffValueGuard.OnValue;
     private static readonly Action<CellCall> ClassifyBody = Classify;
+    private static readonly Action ClassifyOffBody = static () => Classify(s_classifying);
     private static readonly Action<CellCall> CellBody = static call => StaffTables.OnCellCreated(call.State!, call.ColumnId, call.Cell, call.Shape);
     private static readonly Action AttachBody = static () => StaffTables.OnAttached(s_attaching!);
     private static readonly Action DetachBody = static () => StaffTables.Drop(s_detaching);
@@ -46,6 +49,9 @@ internal static class StaffCellPatches
     // The table the attach or detach tool body works on; the tools take no state. Main thread only.
     private static StreamedTable? s_attaching;
     private static IntPtr s_detaching;
+
+    // The cell the classify tool body works on while staff-numbers is not on. Main thread only.
+    private static CellCall s_classifying;
 
     // Calls of the value callback postfix since the frame timer last read them.
     private static int s_valueCalls;
@@ -177,11 +183,12 @@ internal static class StaffCellPatches
     }
 
     // Postfix: once per cell when a table builds it, never while scrolling. Only the staff word
-    // columns go further; the table is classified first (counted against staff-numbers), then
-    // the cell is set under the table's own feature.
+    // columns go further; the table is classified first, then the cell is set under the table's
+    // own feature. While staff-numbers is on, the classification counts against it.
     private static void CreateRowCellPostfix(StreamedTable __instance, string __0, StreamedTable.Cell __result)
     {
         StaffCellShape? shape;
+        bool numbersOn;
         try
         {
             if (!StaffCellEngine.IsReady || __result is null || __instance is null)
@@ -194,13 +201,37 @@ internal static class StaffCellPatches
             {
                 return;
             }
+
+            numbersOn = FeatureTable.IsOn(FeatureTable.StaffNumbers);
         }
         catch (Exception)
         {
             return;
         }
 
-        _ = SafeHook.Run(FeatureTable.StaffNumbers, new CellCall(__instance, __0, __result, shape.Value, null), ClassifyBody);
+        CellCall call = new(__instance, __0, __result, shape.Value, null);
+        if (numbersOn)
+        {
+            _ = SafeHook.Run(FeatureTable.StaffNumbers, call, ClassifyBody);
+            return;
+        }
+
+        // Every staff table, staff search's included, is classified here. Under staff-numbers'
+        // guard, a staff-numbers the fail-safe stopped (repeated errors, a failed resolve, a dry
+        // run) would classify nothing, so staff search tables would keep the game's words while
+        // staff-search still shows "not checked yet"; and a staff-numbers switched off in the
+        // settings should not fail. So the classification runs as a tool of its own: Track still
+        // refuses a new table whose own feature is stopped, so staff-numbers' cells stay as the
+        // game made them, and each cell is set under its table's own feature.
+        s_classifying = call;
+        try
+        {
+            _ = SafeHook.RunTool(ClassifyOffTool, ClassifyOffBody);
+        }
+        finally
+        {
+            s_classifying = default;
+        }
     }
 
     // Re-tracking is bookkeeping, so it runs as a tool whatever either feature's fail-safe state:
