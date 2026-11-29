@@ -57,6 +57,17 @@ public sealed class CultureChoice
     }
 
     /// <summary>
+    /// True when the game has set neither language string yet (both null, empty or blank), as
+    /// at install before the game's translation manager starts. A pick from such strings is a
+    /// fallback, so the first pick from strings that are set is the session's first real one,
+    /// not a language change.
+    /// </summary>
+    public static bool IsUnread(string? currentLanguage, string? defaultCultureName)
+    {
+        return string.IsNullOrWhiteSpace(currentLanguage) && string.IsNullOrWhiteSpace(defaultCultureName);
+    }
+
+    /// <summary>
     /// True when the text names a predefined, non-invariant culture ("en-GB", also written
     /// "en_GB"). A display name such as "English" names none.
     /// </summary>

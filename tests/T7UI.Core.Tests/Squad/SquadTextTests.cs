@@ -107,6 +107,15 @@ public sealed class SquadTextTests
         {
             CultureInfo.CurrentCulture = odd;
 
+            // The session's texts are usually made before this test runs, so the builders run
+            // again here under the odd culture; only these calls can catch a lost invariant culture.
+            string[] jadednesses = SquadText.MakeJadednesses();
+            string[] percents = SquadText.MakePercents();
+            Assert.Equal("-125", jadednesses[-125 + 500]);
+            Assert.Equal("-500", jadednesses[0]);
+            Assert.Equal("1000", jadednesses[^1]);
+            Assert.Equal("42%", percents[42]);
+
             Assert.Equal("-125", SquadText.Jadedness(-125));
             Assert.Equal("-500", SquadText.For(SquadCellKind.Fatigue, -500));
             Assert.Equal("42%", SquadText.Percent(42));

@@ -9,6 +9,29 @@ namespace T7UI.Core.Tests.MergedTechnicals;
 
 public sealed class CultureChoiceTests
 {
+    [Theory]
+    [Trait("req", "REQ-PLAYER-03")]
+    [InlineData(null, null)]
+    [InlineData("", "")]
+    [InlineData(" ", "\t")]
+    [InlineData(null, " ")]
+    public void NoLanguageStringSetIsUnread(string? language, string? defaultCulture)
+    {
+        Assert.True(CultureChoice.IsUnread(language, defaultCulture));
+    }
+
+    [Theory]
+    [Trait("req", "REQ-PLAYER-03")]
+    [InlineData("en-GB", null)]
+    [InlineData(null, "en-GB")]
+    [InlineData("English", "")]
+    [InlineData("not a culture", "neither is this")]
+    public void AnyLanguageStringSetIsRead(string? language, string? defaultCulture)
+    {
+        // A string that names no culture is still the game's answer, so it counts as read.
+        Assert.False(CultureChoice.IsUnread(language, defaultCulture));
+    }
+
     [Fact]
     [Trait("req", "REQ-PLAYER-03")]
     public void TheGamesLanguageComesFirst()

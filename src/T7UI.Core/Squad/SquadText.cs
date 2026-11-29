@@ -53,7 +53,8 @@ public static class SquadText
         };
     }
 
-    private static string[] MakePercents()
+    // Internal so a test can build the texts under another culture; the session's copies are made once.
+    internal static string[] MakePercents()
     {
         string[] texts = new string[PercentMax - PercentMin + 1];
         for (int value = PercentMin; value <= PercentMax; value++)
@@ -64,7 +65,7 @@ public static class SquadText
         return texts;
     }
 
-    private static string[] MakeJadednesses()
+    internal static string[] MakeJadednesses()
     {
         // Invariant culture: ASCII digits and "-", whatever the Windows number format is.
         string[] texts = new string[JadednessMax - JadednessMin + 1];

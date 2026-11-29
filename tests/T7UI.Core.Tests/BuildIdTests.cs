@@ -55,6 +55,19 @@ public sealed class BuildIdTests
 
     [Fact]
     [Trait("req", "REQ-CORE-02")]
+    public void AManifestWithADtdIsRefused()
+    {
+        // An entity would be expanded if DTDs were read; the reader refuses the document instead.
+        const string manifest =
+            "<!DOCTYPE Package [<!ENTITY v \"0.9.2562.0\">]>" +
+            "<Package><Identity Name=\"SportsInteractive.FootballManager27\" Version=\"&v;\" /></Package>";
+
+        Assert.Null(BuildId.ReadAppxVersion(manifest));
+        Assert.Equal("GamePass unknown", BuildId.FromGameFiles("27.1.1+2511875", manifest).Store);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-CORE-02")]
     public void NoManifestFileMeansSteamOrEpic()
     {
         BuildId id = BuildId.FromGameFiles("27.1.1+2511875", null);
