@@ -30,7 +30,7 @@ public sealed class Plugin : BasePlugin
     internal const string Name = "T7UI";
 
     // The build fails if this differs from Version in Directory.Build.props (T7UI.csproj).
-    internal const string Version = "0.0.1";
+    internal const string Version = "1.0.0-beta.1";
 
     /// <summary>The plugin's log source; set first thing in Load.</summary>
     internal static ManualLogSource L { get; private set; } = null!;
@@ -38,7 +38,7 @@ public sealed class Plugin : BasePlugin
     /// <summary>The game build, read in Load. Null until then, and after a failed start.</summary>
     internal static BuildId? Build { get; private set; }
 
-    /// <summary>The BepInEx build, for example "6.0.0-be.755+3fab71a"; "unknown" until read.</summary>
+    /// <summary>The BepInEx build, for example "6.0.0-be.793+dbc82f0"; "unknown" until read.</summary>
     internal static string BepInExVersion { get; private set; } = "unknown";
 
     public override void Load()

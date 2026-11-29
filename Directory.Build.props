@@ -13,7 +13,7 @@
     <Deterministic>true</Deterministic>
     <!-- Source paths in the debug symbols, and so in stack traces, start at the repository root. -->
     <PathMap>$(MSBuildThisFileDirectory)=/_/</PathMap>
-    <Version>0.0.1</Version>
+    <Version>1.0.0-beta.1</Version>
     <Product>T7UI</Product>
     <Authors>T7SEN</Authors>
     <Copyright>Copyright (C) 2026 T7SEN</Copyright>
