@@ -25,7 +25,7 @@ Pitch: "Numbers where FM27 shows words, built so a patch never crashes your game
 | 9 | Jadedness as a number | Squad table (an extra column if the table allows it, otherwise inside an existing cell) | Every player shows a jadedness value, coloured by thresholds. The scale and meaning of the raw value are confirmed in M0 |
 | 12 | Switches per feature and per screen | Settings file | Each feature and each screen has its own switch. Saving the file applies the change live |
 | 13 | Fail-safe | Whole mod | A feature that cannot find what it needs, or throws, switches itself off and writes one log line. The game never crashes or freezes because of T7UI |
-| 14 | Self-check and health badge | Whole mod; main menu and in-game top bar | On the first start on a new game build, a report lists each feature as OK, disabled (with its reason) or unverified, with one summary line in the log. A badge ("T7UI ✓ 9/9", "⚠ 8/9", "✗") shows the state, and clicking it opens a panel listing each feature with its reason |
+| 14 | Self-check and health badge | Whole mod; main menu and in-game top bar | On the first start on a new game build or a new T7UI version, a report lists each feature as OK, disabled (with its reason) or unverified, with one summary line in the log. A badge ("T7UI ✓ 9/9", "⚠ 8/9", "✗") shows the state, and clicking it opens a panel listing each feature with its reason |
 
 Version 1 also has a debug log switch.
 
