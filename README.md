@@ -25,7 +25,31 @@ T7UI is a plugin for Football Manager 27 on Windows. It runs on BepInEx 6 and ch
 
 ## Before and after
 
-[FILL] (before and after screenshots, one pair per feature, from an unedited save)
+Each picture shows the same screen at the same moment, first with T7UI switched off and then with it on. They come from FM27 27.1.1 on Game Pass at 1920×1080, cut to the part that changes; none of the values shown was edited.
+
+**Staff numbers** (a staff profile)
+
+![Staff numbers: a staff profile's coaching, mental and knowledge attributes, first as the game's words, then as numbers from 1 to 20](docs/release/images/01-staff-numbers.png)
+
+**Staff search numbers** (Staff Recruitment, Coaching view)
+
+![Staff search numbers: staff search results, first as the game's words, then as numbers from 1 to 20](docs/release/images/02-staff-search.png)
+
+**Squad condition** (Squad, Selection Info view)
+
+![Squad condition: the Squad table with the game's condition, sharpness and morale icons, then with Condition and Match Sharpness as coloured percentages and the Morale word](docs/release/images/03-squad-condition.png)
+
+**Jadedness** (Squad, Risk Assessment view)
+
+![Jadedness: the game's Fatigue icons in the Squad table, then the same column as coloured numbers](docs/release/images/04-jadedness.png)
+
+**Merged technicals** (a player profile)
+
+![Merged technicals: a player's Technical and Set Pieces lists, then one alphabetical Technical list](docs/release/images/05-merged-technicals.png)
+
+**Match tiles** (the live match squad bar, expanded)
+
+![Match tiles: the match squad bar with the game's condition icons, then with the coloured Condition %](docs/release/images/06-match-tiles.png)
 
 ## What it does
 
@@ -262,7 +286,7 @@ Steps:
 | `src/T7UI` | The BepInEx plugin: hooks, UI and settings |
 | `tests/T7UI.Core.Tests` | Unit tests for T7UI.Core |
 | `tools` | Dev deploy, the Core boundary check, read-only recon |
-| `docs` | Guide, decisions, test log and results |
+| `docs` | Guide, decisions, test log, results, and the release texts and screenshots |
 | `.github` | Core tests workflow and the issue form |
 
 ## Credits
