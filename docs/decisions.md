@@ -522,3 +522,10 @@ Every departure from the project brief, and every choice later work depends on, 
 - **Brief said:** nothing on the order. D-072 said the release fills all four release day facts and finds none before the tag.
 - **Why:** both DLLs carry the commit they were built from in their product version, so the tag and the DLLs name the same commit only if nothing is committed between the build and the tag. The badge picture is taken from the release zip in its live checks, after the build, and the site pages exist only after the uploads, which come after the repository is public and the GitHub release exists.
 - **Effect:** the tagged commit and the source zip hold no placeholder, and the release's DLLs name the tagged commit. The listing on `main` gains the picture and the links in the commit after the release.
+
+## D-074 FM Scout's page title leaves out " for FM27"; FM Scout gets smaller copies of two pictures (2026-11-29)
+
+- **Decision:** on FM Scout the page title is the listing title without its closing " for FM27" (54 characters). sortitoutsi and the listing keep the full title. FM Scout's file space takes at most 358.4 kB per file, so it holds a 256-colour PNG copy of picture 02 and a JPEG copy of picture 04; the pictures in `docs/release/images/` are unchanged. Decided by T7SEN.
+- **Brief said:** the listing title `T7UI – Numeric Staff Attributes, Condition & Jadedness for FM27` on both sites.
+- **Why:** FM Scout's title box takes 60 characters and the full title has 63. The page sits under FM Scout's Football Manager 2027 Mods, so the game is still named. Picture 02 is 405,879 bytes and picture 04 909,104; the copies are 269,239 and 343,543 bytes and look the same side by side.
+- **Effect:** the two listings differ only in that title and in how FM Scout stores the pictures. Evidence in docs/results/2026-11-29-release.md.

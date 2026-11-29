@@ -3,10 +3,10 @@
 The text for the sortitoutsi and FM Scout download pages. Everything below the line is pasted as it is. Copy it from a rendered view of this file, so the headings, bold text, lists and links carry over; a plain text box keeps the words and line breaks.
 
 - Version (for a version box on the site): 1.0.0-beta.1
-- sortitoutsi page: added after the upload
-- FM Scout page: added after the upload
+- sortitoutsi page: <https://sortitoutsi.net/content/80020/t7ui-numeric-staff-attributes-condition-jadedness-for-fm27>
+- FM Scout page: submitted on 2026-11-29 to Downloads, FM 2027 Download Area, Football Manager 2027 Mods, and waiting for FM Scout's moderator; the link is added once the page is public. Its title leaves out " for FM27", because FM Scout's title box takes 60 characters (D-074)
 - File: the plugin zip from the release (`T7UI\T7UI.dll`, `T7UI\T7UI.Core.dll`, `LICENSE` and a short readme)
-- Pictures: `docs/release/images/01` to `06`, in the order they appear below; upload them to the site's image box where a pasted copy does not carry them
+- Pictures: `docs/release/images/01` to `07`, in the order they appear below; upload them to the site's image box where a pasted copy does not carry them
 
 ---
 
@@ -45,6 +45,8 @@ T7UI is a plugin for Football Manager 27 on Windows. It runs on BepInEx 6 and ch
 ![Match tiles: the match squad bar with the game's condition icons, then with the coloured Condition %](images/06-match-tiles.png)
 
 **Health badge and panel:** how many features work, and each feature's state.
+
+![Health badge and panel: the badge in the game's top bar, and the panel it opens with each feature's state and the block to copy for an issue report](images/07-health-badge.png)
 
 ## Requirements
 
