@@ -9,16 +9,17 @@ namespace T7UI.Features.SquadCells;
 
 /// <summary>
 /// The value rule where the game hands a bound value to a T7UI squad text (REQ-SQUAD-01 to
-/// REQ-SQUAD-03, REQ-SQUAD-06, rule A11). A whole number in the kind's range shows as T7UI's
+/// REQ-SQUAD-03, REQ-SQUAD-06). A whole number in the kind's range shows as T7UI's
 /// coloured number and hides the game's icon; anything else, the game's -1 for an injured player
 /// included, empties and hides the text and shows the game's own icon. Before the game binds a
 /// text to a row it goes back to the game's icon, so a recycled row never keeps another player's
-/// number (pillar 5). Only the text and its game element are written here, never the tree or a
+/// number. Only the text and its game element are written here, never the tree or a
 /// binding, so it is safe inside the game's callbacks.
 /// </summary>
 internal static class SquadValueGuard
 {
-    private const int KindCount = 5;
+    // One slot per SquadCellKind, None included, so every kind the book accepts has its own.
+    private const int KindCount = (int)SquadCellKind.MoraleIcon + 1;
 
     private static readonly bool[] Ok = new bool[2];
     private static readonly bool[] ValueLogged = new bool[KindCount];
@@ -98,12 +99,14 @@ internal static class SquadValueGuard
 
     /// <summary>
     /// Hides the game's icon of a Morale cell for as long as the feature is on (T7SEN, 2026-11-27:
-    /// no Morale icons): no display and a maximum width of 0, which the game's icon code does not
-    /// undo. Style writes only.
+    /// no Morale icons): no display, a minimum and maximum width of 0 and a hidden visibility,
+    /// which the game's icon code does not undo when it shows the icon again. Style writes only.
     /// </summary>
     internal static void HideIcon(SquadCellLink link)
     {
         link.IconStyle.maxWidth = SquadTexts.ZeroWidth;
+        link.IconStyle.minWidth = SquadTexts.ZeroWidth;
+        link.IconStyle.visibility = SquadTexts.HiddenVisibility;
         link.IconStyle.display = SquadTexts.HiddenDisplay;
         link.IconHidden = true;
     }
@@ -236,7 +239,7 @@ internal static class SquadValueGuard
     {
         // A research line, so only with General.DebugLog on; read here, so a save applies at the next value.
         int kind = (int)link.Kind;
-        if (ValueLogged[kind] || !T7UISettings.DebugLogOn)
+        if (!T7UISettings.DebugLogOn || (uint)kind >= (uint)ValueLogged.Length || ValueLogged[kind])
         {
             return;
         }
@@ -248,7 +251,7 @@ internal static class SquadValueGuard
     private static void LogBindOnce(SquadCellLink link)
     {
         int kind = (int)link.Kind;
-        if (BindLogged[kind] || !T7UISettings.DebugLogOn)
+        if (!T7UISettings.DebugLogOn || (uint)kind >= (uint)BindLogged.Length || BindLogged[kind])
         {
             return;
         }

@@ -19,12 +19,13 @@ namespace T7UI.Features.SquadCells;
 /// REQ-SQUAD-04, REQ-SQUAD-06). In the Squad and Tactics tables T7UI adds the game's own SIText
 /// next to the game's icon when the table makes the cell: Condition and Match Sharpness as a
 /// coloured percentage in place of their icons (the injury icon stays for injured players),
-/// jadedness as a coloured number in place of the Fatigue column's icon, and the game's own
-/// morale word next to the icon-only Morale column's icon. The game binds and recycles these
-/// texts with the row; a guard on the game's value callback decides number or icon. T7UI never
-/// adds a column or changes a table view. Switch and colour changes apply live with one bounded
-/// walk per change (REQ-SET-02). The SquadTable and TacticsTable screen switches gate both
-/// features per table kind and apply live too (REQ-SET-04). Main thread only.
+/// jadedness as a coloured number in place of the Fatigue column's icon, and in both Morale
+/// columns the game's own morale word with the game's Morale icon hidden (D-051). The game
+/// binds and recycles these texts with the row; a guard on the game's value callback decides
+/// number or icon. T7UI never adds a column or changes a table view. Switch and colour changes
+/// apply live with one bounded walk per change (REQ-SET-02). The SquadTable and TacticsTable
+/// screen switches gate both features per table kind and apply live too (REQ-SET-04). Main
+/// thread only.
 /// </summary>
 internal static class SquadCellEngine
 {

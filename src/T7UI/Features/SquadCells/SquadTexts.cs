@@ -29,12 +29,25 @@ internal static class SquadTexts
 
     private static StyleEnum<DisplayStyle>? s_hidden;
     private static StyleEnum<DisplayStyle>? s_cleared;
+    private static StyleEnum<Visibility>? s_invisible;
+    private static StyleEnum<Visibility>? s_visibilityCleared;
 
     /// <summary>The inline display that hides an element; made once, the setter copies it.</summary>
     internal static StyleEnum<DisplayStyle> HiddenDisplay => s_hidden ??= new StyleEnum<DisplayStyle>(DisplayStyle.None);
 
     /// <summary>No inline display: the element takes its display from the game's classes again.</summary>
     internal static StyleEnum<DisplayStyle> ClearedDisplay => s_cleared ??= new StyleEnum<DisplayStyle>(StyleKeyword.Null);
+
+    /// <summary>
+    /// An inline hidden visibility for a Morale icon T7UI always hides: the game's icon code sets
+    /// the icon's display again when its value arrives, and in the icon-plus-word column a minimum
+    /// width from the icon's own class keeps it drawn at its size despite the zero maximum width
+    /// (final in-game round, 2026-11-29). Made once; the setter copies it.
+    /// </summary>
+    internal static StyleEnum<Visibility> HiddenVisibility => s_invisible ??= new StyleEnum<Visibility>(Visibility.Hidden);
+
+    /// <summary>No inline visibility: the icon takes it from the game's classes again.</summary>
+    internal static StyleEnum<Visibility> ClearedVisibility => s_visibilityCleared ??= new StyleEnum<Visibility>(StyleKeyword.Null);
 
     /// <summary>
     /// An inline maximum width of 0, which keeps a hidden icon at no width even when the game's
@@ -75,6 +88,8 @@ internal static class SquadTexts
         Prepare(SquadCellKind.MoraleIcon);
         _ = HiddenDisplay;
         _ = ClearedDisplay;
+        _ = HiddenVisibility;
+        _ = ClearedVisibility;
         ZeroWidth = new StyleLength(0f);
         ClearedWidth = new StyleLength(StyleKeyword.Null);
     }
@@ -185,6 +200,12 @@ internal static class SquadTexts
                 IStyle style = element.style;
                 style.display = ClearedDisplay;
                 style.maxWidth = ClearedWidth;
+                if (SquadColumns.HidesIconAlways(kind))
+                {
+                    // Set only on the Morale icons T7UI always hides, so only cleared there.
+                    style.minWidth = ClearedWidth;
+                    style.visibility = ClearedVisibility;
+                }
             }
         }
         catch (Exception)
