@@ -92,7 +92,6 @@ public sealed class StaffLevelRangesTests
         StaffLevelRanges ranges = Ranges(Build2711);
         Assert.Null(ranges.RangeText(band));
         Assert.False(ranges.TryRange(band, out _, out _));
-        Assert.Equal(-1, ranges.SampleValue(band));
     }
 
     [Fact]
@@ -154,21 +153,6 @@ public sealed class StaffLevelRangesTests
     {
         StaffLevelRanges ranges = Ranges(Build2711);
         Assert.Same(ranges.RangeText(5), ranges.RangeText(5));
-    }
-
-    [Fact]
-    [Trait("req", "REQ-STAFF-05")]
-    public void EachBandsSampleIsItsHighestValueFromTheSameList()
-    {
-        StaffLevelRanges ranges = Ranges(Build2711);
-        foreach (int band in ranges.Bands)
-        {
-            int value = ranges.SampleValue(band);
-            Assert.Equal(band, Build2711[value - 1]);
-        }
-
-        Assert.Equal(17, ranges.SampleValue(6));
-        Assert.Equal(20, ranges.SampleValue(8));
     }
 
     [Fact]

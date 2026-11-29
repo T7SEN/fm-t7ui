@@ -9,7 +9,7 @@ namespace T7UI.Core.StaffSearch;
 /// <summary>
 /// The 1 to 20 range each staff attribute level stands for, built from the game's own data: the
 /// band the game's collection gives every staff value from 1 to 20 (Quantise), read at runtime
-/// (REQ-STAFF-05, REQ-CORE-06, pillar 3). A band shows "low-high" with an ASCII hyphen-minus, or
+/// (REQ-STAFF-05, REQ-CORE-06). A band shows "low-high" with an ASCII hyphen-minus, or
 /// one number when it holds one value (Elite shows "20" on 27.1.1). A band that holds no staff
 /// value has no range and keeps the game's word. A band whose values are not one unbroken run
 /// cannot be shown as a range, so then no band gets one. The texts are built once, so showing
@@ -149,12 +149,6 @@ public sealed class StaffLevelRanges
         low = _lows[band];
         high = _highs[band];
         return true;
-    }
-
-    /// <summary>A value inside the band for the game's word lookup: its highest staff value, or -1 when it holds none.</summary>
-    public int SampleValue(int band)
-    {
-        return TryRange(band, out _, out int high) ? high : -1;
     }
 
     /// <summary>
