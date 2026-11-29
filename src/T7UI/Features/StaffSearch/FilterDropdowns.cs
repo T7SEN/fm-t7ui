@@ -42,10 +42,11 @@ internal static class FilterDropdowns
     {
         string? selection = dropdown.SelectionValueBinding.m_path;
 
-        // Until the rule list's dropdowns are logged, every dropdown's list is read at bind time,
-        // so the in-game round sees the rule rows' real selection paths whether the gate matches
-        // them or not.
-        bool noteRuleList = RuleListSelections.Count < MaxRuleListLines;
+        // With General.DebugLog on and until the rule list's dropdowns are logged, every
+        // dropdown's list is read at bind time, so a debug round sees the rule rows' real
+        // selection paths whether the gate matches them or not. Otherwise only a dropdown whose
+        // selection path needs it pays for the walk up to its list (REQ-PERF-01).
+        bool noteRuleList = T7UISettings.DebugLogOn && RuleListSelections.Count < MaxRuleListLines;
         string? listPath = FilterLevelGate.NeedsListPath(selection) || noteRuleList ? ListPathAbove(dropdown) : null;
         FilterPlace place = FilterLevelGate.PlaceOf(selection, listPath);
         if (noteRuleList)
