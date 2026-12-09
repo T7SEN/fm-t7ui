@@ -51,7 +51,7 @@ Settings export and import.
 
 ### Public beta, after version 1
 
-- Source in this repository under GPL-3.0. Releases on GitHub, sortitoutsi and FM Scout.
+- Source in this repository under GPL-3.0. Releases on GitHub and sortitoutsi. FM Scout is paused since 2026-12-09 (D-077).
 - Works on every Windows store version of FM27 (Steam, Epic, Game Pass). Anchors are found by name, never by fixed memory offsets. Testing is on Game Pass; Steam and Epic reports come from early users.
 - Works at any resolution, text size and game language. The mod's own text (log, self-check report, settings comments, panel) is English.
 - Install is copying one folder into `BepInEx\plugins`. No installer, scripts, network access, auto-updater or telemetry.
