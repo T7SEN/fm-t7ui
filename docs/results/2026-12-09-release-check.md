@@ -92,3 +92,7 @@ On the work tree, 5346cd1 plus the issue form line taken out and this record:
 - The issue form still parses as YAML; its first block now starts with "Before you start".
 
 Result: passed, with the one placeholder D-072 accepts. The fix touches only the issue form, so the Release build and the trial zip above stand. Before the release: the commit, then this check once more on that commit; the release files are built from the docs commit that fills the release date, so they carry that commit's hash.
+
+## Rerun on the commit
+
+On 2026-12-09 on dba9ef2, the second of the two commits. Gate: build 0 warnings, 0 errors; format exit 0; 1125 of 1125 tests passed; boundary passed on PowerShell 7 and 5.1. Placeholders in shipped content: 1, the release date D-072 accepts. Trace scan, every file: 292 text files, 1 hit, the same. Voice scan: 288 files, 0 hits. Git log scan: 76 messages, 0 hits. `git ls-files` check: 298 paths, 0 hits. Private pattern scan: 0 hits. Release build: `T7UI.dll` 187392 bytes and `T7UI.Core.dll` 107520 bytes, file version 1.0.0.0, product version `1.0.0-beta.2+dba9ef2...`. Trial zip from the plugin zip lines: the four planned entries, each byte for byte its source. Result: passed, with the one placeholder D-072 accepts. The release files are built from the 6.5 docs commit that fills the release date, so they carry that commit's hash.
