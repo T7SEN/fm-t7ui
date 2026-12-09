@@ -3,8 +3,10 @@ T7UI for Football Manager 27
 
 Numbers where FM27 shows words, built so a patch never crashes your game.
 
-T7UI shows staff attributes as numbers, Condition, Sharpness and Jadedness
-as coloured numbers, and a health badge that tells you which features work.
+T7UI shows Condition, Sharpness and Jadedness as coloured numbers, merges
+the Technical and Set Pieces lists, and adds a health badge that tells you
+which features work. For staff attributes as numbers, tick "Use numbers to
+display non-player attributes" in the game's Preferences (Detailed, Display).
 
 Needs
 -----

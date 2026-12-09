@@ -4,6 +4,42 @@ Numbers where FM27 shows words, built so a patch never crashes your game.
 
 One section per release, newest first.
 
+## 1.0.0-beta.2 (FM27 27.2.0)
+
+Released: [FILL]
+
+This version is for FM27 27.2.0. On 27.2.0, 1.0.0-beta.1 loads but its staff numbers no longer show (the game rebuilt its staff attribute cells), so please update.
+
+### What is new
+
+- **Works on FM27 27.2.0.** Squad condition, jadedness, merged technicals and match tiles work on 27.2.0 and were checked on it. The Morale word and the full column headers needed changes, as the game moved the parts T7UI reads.
+- **Staff numbers taken out.** FM27 27.2.0 can show staff attributes as numbers itself, in the game's own colours: tick **Use numbers to display non-player attributes** in Preferences → Detailed → Display. With it ticked, the staff profile, Staff Recruitment, All Staff, Coach Assignments and the staff search filters all show numbers. So T7UI's staff numbers and staff search numbers are gone, with their settings.
+- **Presets taken out.** `General.Preset` only changed the colours of the staff numbers, so it is gone too, with `Colours.AttributeThresholds` and `Colours.AttributeColours`. The Condition, Sharpness and Jadedness colour overrides stay.
+- **Five screen switches taken out:** `StaffProfile`, `StaffSearch`, `StaffRecruitment`, `ClubStaff` and `ManagerCreation`.
+- **Badge.** It now counts four features: `T7UI ✓ 4/4`.
+
+Your settings file keeps any lines for the removed settings. They do nothing, and you can delete them.
+
+### What is switched off
+
+Nothing. Every feature is on by default, and on the tested build the badge reads `T7UI ✓ 4/4`.
+
+### What it was tested on
+
+- Windows 11.
+- FM27 27.2.0+2531741 (Game Pass 0.9.2667.0).
+- BepInEx 6.0.0-be.793.
+- Next to ManagerLife, Ewige Tabelle and Heffem Academy.
+- Checked on 27.2.0: the fail-safe (a forced error switches the feature off and the game keeps running) and a save and load with T7UI on.
+- Steam and Epic: not tested yet.
+- Game language: English only.
+
+### Known issues
+
+- Early in a match, before the game shows the players' body-language faces, the rating in an expanded squad bar tile covers the % of the Condition number. It reads properly once the faces show.
+- The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
+- Mapped from the game's screens but not checked in game yet: the pre-match team selection (squad condition and jadedness), the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
+
 ## 1.0.0-beta.1 (first public beta)
 
 Released: 2026-11-29
