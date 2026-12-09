@@ -7,8 +7,6 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report this. The fields below are what helps most to find and fix a problem quickly.
-
         Before you start: open the game, click the T7UI badge (on the main menu or in the game's top bar) and keep the health panel open. Most of the answers below come from that panel and from the BepInEx folder inside your game folder.
 
   - type: textarea
