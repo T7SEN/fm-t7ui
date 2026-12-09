@@ -12,7 +12,7 @@ This version is for FM27 27.2.0. On 27.2.0, 1.0.0-beta.1 loads but its staff num
 
 ### What is new
 
-- **Works on FM27 27.2.0.** Squad condition, jadedness, merged technicals and match tiles work on 27.2.0 and were checked on it. The Morale word and the full column headers needed changes, as the game moved the parts T7UI reads.
+- **FM27 27.2.0.** Squad condition, jadedness, merged technicals and match tiles all work on it, and I checked each one in game. The Morale word and the full column headers needed changes, as the game moved the parts T7UI reads.
 - **Staff numbers taken out.** FM27 27.2.0 can show staff attributes as numbers itself, in the game's own colours: tick **Use numbers to display non-player attributes** in Preferences → Detailed → Display. With it ticked, the staff profile, Staff Recruitment, All Staff, Coach Assignments and the staff search filters all show numbers. So T7UI's staff numbers and staff search numbers are gone, with their settings.
 - **Presets taken out.** `General.Preset` only changed the colours of the staff numbers, so it is gone too, with `Colours.AttributeThresholds` and `Colours.AttributeColours`. The Condition, Sharpness and Jadedness colour overrides stay.
 - **Five screen switches taken out:** `StaffProfile`, `StaffSearch`, `StaffRecruitment`, `ClubStaff` and `ManagerCreation`.
