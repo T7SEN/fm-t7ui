@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using T7UI.Core.Squad;
-using T7UI.Core.StaffTable;
 
 using Xunit;
 

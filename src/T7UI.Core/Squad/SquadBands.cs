@@ -11,7 +11,8 @@ namespace T7UI.Core.Squad;
 /// Condition: thresholds 51, 66, 76, 86; colours strong 1, 3, 5, 8, 10.
 /// Sharpness: thresholds 15, 30, 45, 61, 73, 85; colours strong 1, 2, 3, 5, 7, 8, 10.
 /// Jadedness: thresholds 1, 400, 600, 800; colours strong 10, 8, 5, 3, 1 (higher is more jaded).
-/// Every preset uses these bands (P6, <see cref="PresetBands"/>).
+/// A user override in the Colours section wins over these bands. The General.Preset setting of
+/// P6 never changed them and was removed in 1.0.0-beta.2 (decision D-076).
 /// </summary>
 public static class SquadBands
 {
@@ -45,23 +46,40 @@ public static class SquadBands
     public static ColourBands Jadedness => JadednessBands;
 
     /// <summary>
-    /// The preset's bands for a squad scale (PresetBands.SquadDefault); null for
-    /// ValueScale.Attribute, whose bands come from PresetBands.AttributeDefault, and for any
-    /// scale that is not one of the four.
+    /// The game's own bands for a squad scale; null for any scale that is not Condition,
+    /// Sharpness or Jadedness.
     /// </summary>
-    public static ColourBands? Default(ValueScale scale, Preset preset)
+    public static ColourBands? Default(ValueScale scale)
     {
-        return PresetBands.SquadDefault(scale, preset);
+        ArgumentNullException.ThrowIfNull(scale);
+
+        // Record equality: a scale read back from elsewhere with the same name and range still matches.
+        if (scale == ValueScale.Condition)
+        {
+            return ConditionBands;
+        }
+
+        if (scale == ValueScale.Sharpness)
+        {
+            return SharpnessBands;
+        }
+
+        if (scale == ValueScale.Jadedness)
+        {
+            return JadednessBands;
+        }
+
+        return null;
     }
 
     /// <summary>
     /// The bands in use for a squad scale: the user's checked Colours override when there is
-    /// one, under every preset, else Default.
+    /// one, else Default. Null means "keep the game's own colours".
     /// </summary>
-    public static ColourBands? Effective(ValueScale scale, Preset preset, ColourBands? userOverride)
+    public static ColourBands? Effective(ValueScale scale, ColourBands? userOverride)
     {
         ArgumentNullException.ThrowIfNull(scale);
-        return userOverride ?? Default(scale, preset);
+        return userOverride ?? Default(scale);
     }
 
     private static ColourBands Make(int[] thresholds, RgbaColour[] colours)

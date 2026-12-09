@@ -18,15 +18,15 @@ public sealed class SelfCheckReportTests
     private const string SessionLines = "T7UI self-check\nT7UI: 0.0.1\nGame: 27.1.1+2511875\nStore: GamePass 0.9.2562.0\nBepInEx: " + Be793 + "\n";
 
     private static readonly BuildId Build = BuildId.Create("27.1.1+2511875", "0.9.2562.0");
-    private static readonly string[] AttributeAndCondition = { "Attribute", "Condition" };
-    private static readonly string[] BrokenName = { "Attribute\nfake: row" };
-    private static readonly string[] StaffSearchAndMatchTiles = { "staff-search", "match-tiles" };
-    private static readonly string[] BrokenId = { "staff-search\nfake: row" };
+    private static readonly string[] ConditionAndJadedness = { "Condition", "Jadedness" };
+    private static readonly string[] BrokenName = { "Condition\nfake: row" };
+    private static readonly string[] MergedAndMatchTiles = { "merged-technicals", "match-tiles" };
+    private static readonly string[] BrokenId = { "merged-technicals\nfake: row" };
 
     private static readonly FeatureRow[] MixedRows =
     {
         new(new FeatureInfo("badge", "Health badge", IsDev: false), new FeatureHealth(HealthKind.Ok, string.Empty)),
-        new(new FeatureInfo("staff-numbers", "Staff numbers", IsDev: false), new FeatureHealth(HealthKind.Unverified, string.Empty)),
+        new(new FeatureInfo("squad-condition", "Squad condition", IsDev: false), new FeatureHealth(HealthKind.Unverified, string.Empty)),
         new(new FeatureInfo("proof-staff-table", "Staff table proof", IsDev: true), new FeatureHealth(HealthKind.Disabled, "InvalidOperationException: T7UI test throw")),
         new(new FeatureInfo("jadedness", "Jadedness", IsDev: false), new FeatureHealth(HealthKind.Off, string.Empty)),
     };
@@ -56,7 +56,7 @@ public sealed class SelfCheckReportTests
             + "Badge: T7UI ⚠ 2/3\n"
             + "\n"
             + "OK: badge (Health badge)\n"
-            + "not checked yet: staff-numbers (Staff numbers)\n"
+            + "not checked yet: squad-condition (Squad condition)\n"
             + "disabled: proof-staff-table (Staff table proof (dev)): InvalidOperationException: T7UI test throw\n"
             + "off: jadedness (Jadedness)\n",
             text);
@@ -122,8 +122,7 @@ public sealed class SelfCheckReportTests
     {
         HealthSummary summary = new(2, 3, BadgeLevel.Warn);
         SettingsReport settings = new(
-            Preset.KRoll93Style,
-            AttributeAndCondition,
+            ConditionAndJadedness,
             ScreenSwitches.AllOn.With(Screen.PlayerTooltip, false),
             DebugLog: true);
 
@@ -137,13 +136,12 @@ public sealed class SelfCheckReportTests
             + "BepInEx: 6.0.0-be.755+3fab71a\n"
             + "Written: 2026-11-28 10:00:00\n"
             + "Badge: T7UI ⚠ 2/3\n"
-            + "Preset: KRoll93Style\n"
-            + "Colour overrides: Attribute, Condition\n"
+            + "Colour overrides: Condition, Jadedness\n"
             + "Screens off: PlayerTooltip\n"
             + "Debug log: on\n"
             + "\n"
             + "OK: badge (Health badge)\n"
-            + "not checked yet: staff-numbers (Staff numbers)\n"
+            + "not checked yet: squad-condition (Squad condition)\n"
             + "disabled: proof-staff-table (Staff table proof (dev)): InvalidOperationException: T7UI test throw\n"
             + "off: jadedness (Jadedness)\n",
             text);
@@ -153,13 +151,12 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void TextWithDefaultSettingsSaysNoneAndOff()
     {
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
 
         string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-28 10:00:00", Array.Empty<FeatureRow>(), new HealthSummary(0, 0, BadgeLevel.Good), settings);
 
         Assert.EndsWith(
             "Badge: T7UI ✓ 0/0\n"
-            + "Preset: Game\n"
             + "Colour overrides: none\n"
             + "Screens off: none\n"
             + "Debug log: off\n"
@@ -172,11 +169,11 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void TextWithSettingsKeepsEachOnOneLine()
     {
-        SettingsReport settings = new(Preset.Game, BrokenName, ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(BrokenName, ScreenSwitches.AllOn, DebugLog: false);
 
         string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-28 10:00:00", Array.Empty<FeatureRow>(), new HealthSummary(0, 0, BadgeLevel.Good), settings);
 
-        Assert.Contains("Colour overrides: Attribute fake: row\n", text, StringComparison.Ordinal);
+        Assert.Contains("Colour overrides: Condition fake: row\n", text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -191,9 +188,9 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void TextOfADryRunHasTheDevLineBetweenTheBadgeAndTheSettings()
     {
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
 
-        string text = SelfCheckReport.Text("0.0.1", Build, "6.0.0-be.755+3fab71a", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, StaffSearchAndMatchTiles);
+        string text = SelfCheckReport.Text("0.0.1", Build, "6.0.0-be.755+3fab71a", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, MergedAndMatchTiles);
 
         Assert.Equal(
             "T7UI self-check\n"
@@ -203,14 +200,13 @@ public sealed class SelfCheckReportTests
             + "BepInEx: 6.0.0-be.755+3fab71a\n"
             + "Written: 2026-11-29 10:00:00\n"
             + "Badge: T7UI ⚠ 2/3\n"
-            + "Dev: simulated missing anchors: staff-search, match-tiles\n"
-            + "Preset: Game\n"
+            + "Dev: simulated missing anchors: merged-technicals, match-tiles\n"
             + "Colour overrides: none\n"
             + "Screens off: none\n"
             + "Debug log: off\n"
             + "\n"
             + "OK: badge (Health badge)\n"
-            + "not checked yet: staff-numbers (Staff numbers)\n"
+            + "not checked yet: squad-condition (Squad condition)\n"
             + "disabled: proof-staff-table (Staff table proof (dev)): InvalidOperationException: T7UI test throw\n"
             + "off: jadedness (Jadedness)\n",
             text);
@@ -220,7 +216,7 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void TextWithAnEmptyDryRunListHasNoDevLine()
     {
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
 
         string withList = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, Array.Empty<string>());
         string without = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings);
@@ -233,18 +229,18 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void TheDevLineStaysOnOneLine()
     {
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
 
         string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", Array.Empty<FeatureRow>(), new HealthSummary(0, 0, BadgeLevel.Good), settings, BrokenId);
 
-        Assert.Contains("Dev: simulated missing anchors: staff-search fake: row\n", text, StringComparison.Ordinal);
+        Assert.Contains("Dev: simulated missing anchors: merged-technicals fake: row\n", text, StringComparison.Ordinal);
     }
 
     [Fact]
     [Trait("req", "REQ-HEALTH-01")]
     public void TextWithANullDryRunListThrows()
     {
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
 
         _ = Assert.Throws<ArgumentNullException>(() =>
             SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", Array.Empty<FeatureRow>(), new HealthSummary(0, 0, BadgeLevel.Good), settings, null!));
@@ -306,7 +302,7 @@ public sealed class SelfCheckReportTests
             "T7UI self-check\nGame: 27.1.1+2511875\nStore: GamePass 0.9.2562.0\nBepInEx: 6.0.0-be.793+dbc82f0\n\nT7UI: 0.0.1\n", "0.0.1", Build, Be793, simulating: false));
 
         // So is a dry-run line: the report is kept.
-        Assert.False(SelfCheckReport.ShouldWrite(ReportHead("0.0.1") + "Dev: simulated missing anchors: staff-search\n", "0.0.1", Build, Be793, simulating: false));
+        Assert.False(SelfCheckReport.ShouldWrite(ReportHead("0.0.1") + "Dev: simulated missing anchors: merged-technicals\n", "0.0.1", Build, Be793, simulating: false));
     }
 
     [Fact]
@@ -420,7 +416,7 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void AReportWrittenOnBe755IsReplacedOnBe793AndThenKept()
     {
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
         string old = SelfCheckReport.Text("0.0.1", Build, Be755, "2026-11-29 02:04:04", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, Array.Empty<string>());
         string fresh = SelfCheckReport.Text("0.0.1", Build, Be793, "2026-11-29 12:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, Array.Empty<string>());
 
@@ -433,7 +429,7 @@ public sealed class SelfCheckReportTests
     public void AReportWithUnreadBuildsIsKeptOnlyWhileTheyStayUnread()
     {
         BuildId unread = BuildId.Create(null, null);
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
         string text = SelfCheckReport.Text("0.0.1", unread, BuildId.Unknown, "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, Array.Empty<string>());
 
         Assert.False(SelfCheckReport.ShouldWrite(text, "0.0.1", unread, BuildId.Unknown, simulating: false));
@@ -445,7 +441,7 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void AReportFromADryRunIsWrittenAgain()
     {
-        string head = SessionLines + "Badge: T7UI ⚠ 4/6\nDev: simulated missing anchors: staff-search, match-tiles\nPreset: Game\n\n";
+        string head = SessionLines + "Badge: T7UI ⚠ 4/6\nDev: simulated missing anchors: merged-technicals, match-tiles\n\n";
 
         Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: false));
     }
@@ -486,7 +482,7 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void AWrittenReportIsKeptByTheSameVersionAndReplacedByTheNext()
     {
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
         string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, Array.Empty<string>());
 
         Assert.False(SelfCheckReport.ShouldWrite(text, "0.0.1", Build, "unknown", simulating: false));
@@ -497,8 +493,8 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void AWrittenDryRunReportIsReplacedByTheNextSession()
     {
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
-        string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, StaffSearchAndMatchTiles);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, MergedAndMatchTiles);
 
         Assert.True(SelfCheckReport.ShouldWrite(text, "0.0.1", Build, "unknown", simulating: false));
     }
@@ -507,7 +503,7 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void TextWrittenWhileAllAreSimulatedDisabledHasItsDevLineAfterTheBadge()
     {
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
 
         string text = SelfCheckReport.Text("0.0.1", Build, "6.0.0-be.755+3fab71a", "2026-11-29 10:00:00", MixedRows, new HealthSummary(0, 3, BadgeLevel.Bad), settings, Array.Empty<string>(), simulatedAllDisabled: true);
 
@@ -520,7 +516,7 @@ public sealed class SelfCheckReportTests
             + "Written: 2026-11-29 10:00:00\n"
             + "Badge: T7UI ✗ 0/3\n"
             + "Dev: simulated all disabled\n"
-            + "Preset: Game\n",
+            + "Colour overrides: none\n",
             text,
             StringComparison.Ordinal);
     }
@@ -529,15 +525,15 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void BothDevLinesComeAfterTheBadgeMissingAnchorsFirst()
     {
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
 
-        string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, StaffSearchAndMatchTiles, simulatedAllDisabled: true);
+        string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, MergedAndMatchTiles, simulatedAllDisabled: true);
 
         Assert.Contains(
             "Badge: T7UI ⚠ 2/3\n"
-            + "Dev: simulated missing anchors: staff-search, match-tiles\n"
+            + "Dev: simulated missing anchors: merged-technicals, match-tiles\n"
             + "Dev: simulated all disabled\n"
-            + "Preset: Game\n",
+            + "Colour overrides: none\n",
             text,
             StringComparison.Ordinal);
     }
@@ -546,10 +542,10 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void TextWithoutTheSimulationHasNoAllDisabledLine()
     {
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
 
-        string withFlag = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, StaffSearchAndMatchTiles, simulatedAllDisabled: false);
-        string without = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, StaffSearchAndMatchTiles);
+        string withFlag = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, MergedAndMatchTiles, simulatedAllDisabled: false);
+        string without = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, MergedAndMatchTiles);
 
         Assert.Equal(without, withFlag);
         Assert.DoesNotContain(SelfCheckReport.SimulatedAllLine, withFlag, StringComparison.Ordinal);
@@ -559,7 +555,7 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void TextWithBothSimulationsAndANullDryRunListThrows()
     {
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
 
         _ = Assert.Throws<ArgumentNullException>(() =>
             SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", Array.Empty<FeatureRow>(), new HealthSummary(0, 0, BadgeLevel.Good), settings, null!, simulatedAllDisabled: true));
@@ -581,7 +577,7 @@ public sealed class SelfCheckReportTests
     [InlineData("Dev: a line a later version adds")]
     public void AReportWithAnyDevHeaderLineIsWrittenAgain(string devLine)
     {
-        string head = SessionLines + "Badge: T7UI ✗ 0/6\n" + devLine + "\nPreset: Game\n\n";
+        string head = SessionLines + "Badge: T7UI ✗ 0/6\n" + devLine + "\n\n";
 
         Assert.True(SelfCheckReport.ShouldWrite(head, "0.0.1", Build, Be793, simulating: false));
         Assert.True(SelfCheckReport.ShouldWrite(head.Replace("\n", "\r\n", StringComparison.Ordinal), "0.0.1", Build, Be793, simulating: false));
@@ -611,7 +607,7 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void AReportWrittenWhileAllAreSimulatedDisabledIsReplacedByTheNextSession()
     {
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
         string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(0, 3, BadgeLevel.Bad), settings, Array.Empty<string>(), simulatedAllDisabled: true);
 
         Assert.True(SelfCheckReport.ShouldWrite(text, "0.0.1", Build, "unknown", simulating: false));
@@ -621,7 +617,7 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     public void AReportWrittenWithNoSimulationIsKeptByTheNextSession()
     {
-        SettingsReport settings = new(Preset.Game, Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
         string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, Array.Empty<string>(), simulatedAllDisabled: false);
 
         Assert.False(SelfCheckReport.ShouldWrite(text, "0.0.1", Build, "unknown", simulating: false));
@@ -642,6 +638,6 @@ public sealed class SelfCheckReportTests
     // The header of a report as the writer makes it, ending with the blank line and one row.
     private static string ReportHead(string version)
     {
-        return "T7UI self-check\nT7UI: " + version + "\nGame: 27.1.1+2511875\nStore: GamePass 0.9.2562.0\nBepInEx: " + Be793 + "\nWritten: 2026-11-29 10:00:00\nBadge: T7UI ✓ 6/6\nPreset: Game\n\nOK: badge (Health badge)\n";
+        return "T7UI self-check\nT7UI: " + version + "\nGame: 27.1.1+2511875\nStore: GamePass 0.9.2562.0\nBepInEx: " + Be793 + "\nWritten: 2026-11-29 10:00:00\nBadge: T7UI ✓ 6/6\n\nOK: badge (Health badge)\n";
     }
 }

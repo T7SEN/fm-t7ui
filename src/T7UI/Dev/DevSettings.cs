@@ -8,8 +8,8 @@ namespace T7UI.Dev;
 /// <summary>
 /// The Dev section of t7sen.fm27.ui.cfg: diagnostics only. Every switch is off and the dump key
 /// and the dry-run list are empty by default, so a normal install gets no key and no simulated
-/// failure (REQ-SET-06). The M0 proofs were replaced by the staff features in P3 and the
-/// jadedness feature in P4.
+/// failure (REQ-SET-06). The M0 proofs were replaced by the staff features in P3 (removed in
+/// 1.0.0-beta.2, decision D-076) and the jadedness feature in P4.
 /// </summary>
 internal static class DevSettings
 {
@@ -45,7 +45,7 @@ internal static class DevSettings
         SimulateAllDisabled = config.Bind(Section, "SimulateAllDisabled", false,
             "For diagnostics only. Shows every switched-on feature as disabled on the badge, the panel and the report, to check the red badge. Changes nothing in the game.");
         SimulateMissingAnchors = config.Bind(Section, "SimulateMissingAnchors", string.Empty,
-            "For diagnostics only, a patch-day dry run: the features listed here, separated by commas, switch themselves off with a simulated reason as after a game patch (valid ids: staff-numbers, staff-search, squad-condition, jadedness, merged-technicals, match-tiles). A change applies at the next start; empty means none.");
+            "For diagnostics only, a patch-day dry run: the features listed here, separated by commas, switch themselves off with a simulated reason as after a game patch (valid ids: squad-condition, jadedness, merged-technicals, match-tiles). A change applies at the next start; empty means none.");
         IsBound = true;
         ReadMissingAnchors();
     }

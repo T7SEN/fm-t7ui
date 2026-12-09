@@ -141,7 +141,7 @@ internal static class FullHeaders
 
         // A SquadTable or TacticsTable change while the headers stay on restores or walks that
         // kind's tables; with the feature switching, the switch below walks or restores every table
-        // with the new screens. Any other screen (a staff screen, say) only updates the snapshot,
+        // with the new screens. Any other screen (the player profile, say) only updates the snapshot,
         // so the waiting headers below still get their walk this frame.
         ScreenSwitches screens = T7UISettings.Screens;
         if (screens != s_screens)

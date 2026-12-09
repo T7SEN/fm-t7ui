@@ -8,7 +8,6 @@ using Il2CppInterop.Runtime;
 using SI.Bindable;
 using SI.Core;
 
-using T7UI.Features.StaffCells;
 using T7UI.Guard;
 
 using UnityEngine.UIElements;
@@ -17,7 +16,7 @@ namespace T7UI.Features.MatchTiles;
 
 /// <summary>
 /// The match tiles' own game patches and their guarded bodies (REQ-CORE-03, REQ-CORE-05), apart
-/// from the staff and squad engines', so a match tile failure never counts against another
+/// from the squad engine's, so a match tile failure never counts against another
 /// feature (D-043). Every anchor is resolved by name before anything is patched. A tile's text
 /// and its values run in SafeHook.Run for match-tiles, so repeated failures switch it off;
 /// following lists that leave the screen runs as a tool whose stop switches match-tiles off too
@@ -69,9 +68,9 @@ internal static class MatchTilePatches
             return reason;
         }
 
-        // The same game callback the staff and squad engines patch, resolved the same way; this
-        // postfix only looks at T7UI's match tile texts.
-        MethodInfo? valueLambda = StaffCellPatches.FindValueLambda(out reason);
+        // The same game callback the squad engine patches, resolved the same way; this postfix
+        // only looks at T7UI's match tile texts.
+        MethodInfo? valueLambda = TextValueCallback.Find(out reason);
         if (valueLambda is null)
         {
             return reason;

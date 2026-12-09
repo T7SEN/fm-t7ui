@@ -10,8 +10,7 @@ using UnityEngine.UIElements;
 namespace T7UI.Features.SquadCells;
 
 /// <summary>
-/// One walk over every live UI panel, the same two routes the staff features' switch walks use,
-/// that finds the tables on screen for the squad cells and the full headers. It runs after an
+/// One walk over every live UI panel, by two routes, that finds the tables on screen for the squad cells and the full headers. It runs after an
 /// install and on a live switch-on, never per frame (REQ-SET-02, REQ-PERF-01). It does not go
 /// below a table it found. Both callers in one frame share one walk; the list is let go at the
 /// first frame step after it. Main thread only.

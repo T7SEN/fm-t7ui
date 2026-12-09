@@ -9,7 +9,6 @@ using SI.Bindable;
 using SI.Core;
 
 using T7UI.Core.Squad;
-using T7UI.Features.StaffCells;
 using T7UI.Guard;
 
 using UnityEngine;
@@ -20,7 +19,7 @@ namespace T7UI.Features.SquadCells;
 
 /// <summary>
 /// The squad cell engine's own game patches and their guarded bodies (REQ-CORE-03, REQ-CORE-05),
-/// apart from the staff engine's, so a squad failure never counts against a staff feature and
+/// apart from the other engines', so a squad failure never counts against another feature and
 /// the other way round. Every anchor is resolved by name before anything is patched. A cell's
 /// classification, the cell itself and its values run in SafeHook.Run for the feature that owns
 /// the column, so a jadedness failure never counts against squad-condition and repeated failures
@@ -78,9 +77,9 @@ internal static class SquadCellPatches
             return reason;
         }
 
-        // The same game callback the staff engine and the filters patch, resolved the same way;
-        // this postfix only looks at T7UI's squad texts.
-        MethodInfo? valueLambda = StaffCellPatches.FindValueLambda(out reason);
+        // The same game callback the match tiles patch, resolved the same way; this postfix only
+        // looks at T7UI's squad texts.
+        MethodInfo? valueLambda = TextValueCallback.Find(out reason);
         if (valueLambda is null)
         {
             return reason;
@@ -374,15 +373,18 @@ internal static class SquadCellPatches
 
     /// <summary>
     /// The morale word's own anchors, apart from the shared ones: its game element is a
-    /// SIStyleSetter. Null when they resolve, else the reason; the engine then skips the morale
-    /// word place with one warning and runs everything else, jadedness included.
+    /// SIStyleSetter, whose binding handler sits in its SIStyleSetterCore since 27.2.0. Null when
+    /// they resolve, else the reason; the engine then skips the morale word place with one warning
+    /// and runs everything else, jadedness included.
     /// </summary>
     internal static string? CheckMoraleWord()
     {
         try
         {
             return NeedClass<SIStyleSetter>("SI.Bindable.SIStyleSetter")
-                ?? Need(typeof(SIStyleSetter), AccessTools.Property(typeof(SIStyleSetter), nameof(SIStyleSetter.m_bindingHandler)), "m_bindingHandler");
+                ?? NeedClass<SIStyleSetterCore>("SI.Bindable.SIStyleSetterCore")
+                ?? Need(typeof(SIStyleSetter), AccessTools.Property(typeof(SIStyleSetter), nameof(SIStyleSetter.m_core)), "m_core")
+                ?? Need(typeof(SIStyleSetterCore), AccessTools.Property(typeof(SIStyleSetterCore), nameof(SIStyleSetterCore.m_bindingHandler)), "m_bindingHandler");
         }
         catch (Exception ex)
         {

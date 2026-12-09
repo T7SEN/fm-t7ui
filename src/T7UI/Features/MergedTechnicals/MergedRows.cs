@@ -114,7 +114,7 @@ internal static class MergedRows
         return null;
     }
 
-    // Read through the interop's boxed copy of the binding, as the staff cells do; never written.
+    // Read through the interop's boxed copy of the binding; never written.
     private static string? DirectPath(SIText text)
     {
         BindingMethod<SIText> method = text.m_textBinding;

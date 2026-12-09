@@ -206,7 +206,7 @@ internal static class HeaderPatches
                 ?? Need(typeof(DirectBinding), AccessTools.Property(typeof(DirectBinding), nameof(DirectBinding.Path)), "Path")
                 ?? Need(typeof(BindingPath), AccessTools.PropertyGetter(typeof(BindingPath), nameof(BindingPath.Path)), "Path")
                 ?? Need(typeof(TranslationID), AccessTools.Field(typeof(TranslationID), nameof(TranslationID.GameID)), "GameID")
-                ?? Need(typeof(TranslationID), AccessTools.PropertyGetter(typeof(TranslationID), nameof(TranslationID.TranslatedString)), "TranslatedString");
+                ?? Need(typeof(TranslationID), AccessTools.Method(typeof(TranslationID), nameof(TranslationID.GetTranslatedString), Type.EmptyTypes), "GetTranslatedString()");
         }
         catch (Exception ex)
         {

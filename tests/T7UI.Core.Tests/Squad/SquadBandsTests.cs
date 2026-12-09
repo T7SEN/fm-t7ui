@@ -162,49 +162,46 @@ public sealed class SquadBandsTests
         Assert.False(bands.Colours is RgbaColour[]);
     }
 
-    [Theory]
-    [Trait("req", "REQ-COL-02")]
-    [InlineData(Preset.Game)]
-    [InlineData(Preset.KRoll93Style)]
-    public void EveryPresetGivesTheGamesSquadBands(Preset preset)
+    [Fact]
+    [Trait("req", "REQ-COL-01")]
+    public void EachScaleHasTheGamesOwnBands()
     {
-        Assert.Same(SquadBands.Condition, SquadBands.Default(ValueScale.Condition, preset));
-        Assert.Same(SquadBands.Sharpness, SquadBands.Default(ValueScale.Sharpness, preset));
-        Assert.Same(SquadBands.Jadedness, SquadBands.Default(ValueScale.Jadedness, preset));
+        Assert.Same(SquadBands.Condition, SquadBands.Default(ValueScale.Condition));
+        Assert.Same(SquadBands.Sharpness, SquadBands.Default(ValueScale.Sharpness));
+        Assert.Same(SquadBands.Jadedness, SquadBands.Default(ValueScale.Jadedness));
     }
 
     [Fact]
     [Trait("req", "REQ-COL-01")]
-    public void AttributesHaveNoSquadDefault()
+    public void AnAttributeScaleHasNoSquadDefault()
     {
-        foreach (Preset preset in Enum.GetValues<Preset>())
-        {
-            Assert.Null(SquadBands.Default(ValueScale.Attribute, preset));
-            Assert.Null(SquadBands.Effective(ValueScale.Attribute, preset, null));
-        }
+        ValueScale attribute = new("Attribute", 1, 20);
+
+        Assert.Null(SquadBands.Default(attribute));
+        Assert.Null(SquadBands.Effective(attribute, null));
     }
 
     [Fact]
     [Trait("req", "REQ-COL-03")]
     public void AnEqualScaleMadeElsewhereFindsItsDefault()
     {
-        Assert.Same(SquadBands.Jadedness, SquadBands.Default(new ValueScale("Jadedness", -500, 1000), Preset.Game));
+        Assert.Same(SquadBands.Jadedness, SquadBands.Default(new ValueScale("Jadedness", -500, 1000)));
     }
 
     [Fact]
     [Trait("req", "REQ-COL-03")]
     public void AnUnknownScaleHasNoDefault()
     {
-        Assert.Null(SquadBands.Default(new ValueScale("Morale", 0, 20), Preset.Game));
-        Assert.Null(SquadBands.Default(new ValueScale("Condition", 0, 50), Preset.Game));
+        Assert.Null(SquadBands.Default(new ValueScale("Morale", 0, 20)));
+        Assert.Null(SquadBands.Default(new ValueScale("Condition", 0, 50)));
     }
 
     [Fact]
     [Trait("req", "REQ-COL-03")]
     public void ANullScaleThrows()
     {
-        _ = Assert.Throws<ArgumentNullException>(() => SquadBands.Default(null!, Preset.Game));
-        _ = Assert.Throws<ArgumentNullException>(() => SquadBands.Effective(null!, Preset.Game, null));
+        _ = Assert.Throws<ArgumentNullException>(() => SquadBands.Default(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => SquadBands.Effective(null!, null));
     }
 
     [Fact]
@@ -213,18 +210,18 @@ public sealed class SquadBandsTests
     {
         ColourBands mine = new(OneThreshold, new[] { Strong1, Strong10 });
 
-        Assert.Same(mine, SquadBands.Effective(ValueScale.Condition, Preset.Game, mine));
-        Assert.Same(mine, SquadBands.Effective(ValueScale.Jadedness, Preset.KRoll93Style, mine));
-        Assert.Same(mine, SquadBands.Effective(ValueScale.Attribute, Preset.KRoll93Style, mine));
+        Assert.Same(mine, SquadBands.Effective(ValueScale.Condition, mine));
+        Assert.Same(mine, SquadBands.Effective(ValueScale.Sharpness, mine));
+        Assert.Same(mine, SquadBands.Effective(ValueScale.Jadedness, mine));
     }
 
     [Fact]
     [Trait("req", "REQ-COL-03")]
     public void WithoutAnOverrideTheDefaultIsUsed()
     {
-        Assert.Same(SquadBands.Condition, SquadBands.Effective(ValueScale.Condition, Preset.Game, null));
-        Assert.Same(SquadBands.Sharpness, SquadBands.Effective(ValueScale.Sharpness, Preset.KRoll93Style, null));
-        Assert.Same(SquadBands.Jadedness, SquadBands.Effective(ValueScale.Jadedness, Preset.KRoll93Style, null));
+        Assert.Same(SquadBands.Condition, SquadBands.Effective(ValueScale.Condition, null));
+        Assert.Same(SquadBands.Sharpness, SquadBands.Effective(ValueScale.Sharpness, null));
+        Assert.Same(SquadBands.Jadedness, SquadBands.Effective(ValueScale.Jadedness, null));
     }
 
     [Theory]

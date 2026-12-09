@@ -154,7 +154,7 @@ public sealed class HealthTextTests
         {
             new(Badge, new FeatureHealth(HealthKind.Ok, string.Empty)),
             new(Proof, new FeatureHealth(HealthKind.Disabled, "InvalidOperationException: T7UI test throw")),
-            new(new FeatureInfo("staff-numbers", "Staff numbers", IsDev: false), new FeatureHealth(HealthKind.Unverified, string.Empty)),
+            new(new FeatureInfo("squad-condition", "Squad condition", IsDev: false), new FeatureHealth(HealthKind.Unverified, string.Empty)),
             new(new FeatureInfo("jadedness", "Jadedness", IsDev: false), new FeatureHealth(HealthKind.Off, string.Empty)),
         };
 
@@ -166,7 +166,7 @@ public sealed class HealthTextTests
             + "BepInEx 6.0.0-be.755+3fab71a\n"
             + "badge: OK\n"
             + "proof-staff-table: disabled: InvalidOperationException: T7UI test throw\n"
-            + "staff-numbers: not checked yet\n"
+            + "squad-condition: not checked yet\n"
             + "jadedness: off",
             text);
     }

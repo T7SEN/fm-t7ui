@@ -14,7 +14,7 @@ public sealed class ColourSettingsTests
     private const string NotWholeNumbers = "thresholds must be whole numbers, comma separated";
     private const string BadColour = "colours must be #RRGGBBAA";
 
-    private static readonly int[] KRoll93Thresholds = { 6, 11, 16 };
+    private static readonly int[] SixElevenSixteen = { 6, 11, 16 };
 
     [Theory]
     [Trait("req", "REQ-SET-01")]
@@ -24,7 +24,7 @@ public sealed class ColourSettingsTests
     [InlineData(null, "")]
     public void BothBlankMeansNoOverride(string? thresholds, string? colours)
     {
-        ColourParse parse = ColourSettings.Parse(ValueScale.Attribute, thresholds, colours);
+        ColourParse parse = ColourSettings.Parse(ValueScale.Condition, thresholds, colours);
 
         Assert.True(parse.IsValid);
         Assert.Null(parse.Bands);
@@ -36,12 +36,12 @@ public sealed class ColourSettingsTests
     [Trait("req", "REQ-COL-03")]
     public void ValidPairGivesTheBands()
     {
-        ColourParse parse = ColourSettings.Parse(ValueScale.Attribute, "6, 11, 16", FourColours);
+        ColourParse parse = ColourSettings.Parse(ValueScale.Condition, "6, 11, 16", FourColours);
 
         Assert.True(parse.IsValid);
         Assert.Null(parse.BadKey);
         Assert.NotNull(parse.Bands);
-        Assert.Equal(KRoll93Thresholds, parse.Bands.Thresholds);
+        Assert.Equal(SixElevenSixteen, parse.Bands.Thresholds);
         Assert.Equal(
             new[] { new RgbaColour(158, 158, 158, 255), new RgbaColour(255, 255, 255, 255), new RgbaColour(76, 175, 80, 255), new RgbaColour(255, 152, 0, 255) },
             parse.Bands.Colours);
@@ -52,21 +52,21 @@ public sealed class ColourSettingsTests
     [Trait("req", "REQ-SET-01")]
     public void SpacesAroundCommasAreAllowed()
     {
-        ColourParse parse = ColourSettings.Parse(ValueScale.Attribute, " 6 ,11,   16 ", "#9E9E9EFF,#FFFFFFFF ,  #4CAF50FF,#FF9800FF");
+        ColourParse parse = ColourSettings.Parse(ValueScale.Condition, " 6 ,11,   16 ", "#9E9E9EFF,#FFFFFFFF ,  #4CAF50FF,#FF9800FF");
 
         Assert.True(parse.IsValid);
-        Assert.Equal(KRoll93Thresholds, parse.Bands!.Thresholds);
+        Assert.Equal(SixElevenSixteen, parse.Bands!.Thresholds);
     }
 
     [Fact]
     [Trait("req", "REQ-SET-01")]
     public void ThresholdsWithoutColoursBlameTheColours()
     {
-        ColourParse parse = ColourSettings.Parse(ValueScale.Attribute, "6, 11, 16", " ");
+        ColourParse parse = ColourSettings.Parse(ValueScale.Condition, "6, 11, 16", " ");
 
         Assert.False(parse.IsValid);
         Assert.Null(parse.Bands);
-        Assert.Equal("AttributeColours", parse.BadKey);
+        Assert.Equal("ConditionColours", parse.BadKey);
         Assert.Equal(BothOrNeither, parse.Problem);
     }
 
@@ -94,11 +94,11 @@ public sealed class ColourSettingsTests
     [InlineData("99999999999")]
     public void ThresholdsMustBeWholeNumbers(string thresholds)
     {
-        ColourParse parse = ColourSettings.Parse(ValueScale.Attribute, thresholds, FourColours);
+        ColourParse parse = ColourSettings.Parse(ValueScale.Condition, thresholds, FourColours);
 
         Assert.False(parse.IsValid);
         Assert.Null(parse.Bands);
-        Assert.Equal("AttributeThresholds", parse.BadKey);
+        Assert.Equal("ConditionThresholds", parse.BadKey);
         Assert.Equal(NotWholeNumbers, parse.Problem);
     }
 
@@ -127,16 +127,16 @@ public sealed class ColourSettingsTests
 
     [Theory]
     [Trait("req", "REQ-SET-01")]
-    [InlineData("1, 11")]
-    [InlineData("6, 21")]
+    [InlineData("0, 11")]
+    [InlineData("6, 101")]
     [InlineData("0")]
     [InlineData("-3")]
-    public void AttributeThresholdsMustBeAboveOneAndAtMostTwenty(string thresholds)
+    public void ConditionThresholdsMustBeAboveZeroAndAtMostAHundred(string thresholds)
     {
-        ColourParse parse = ColourSettings.Parse(ValueScale.Attribute, thresholds, "#9E9E9EFF, #FFFFFFFF, #4CAF50FF");
+        ColourParse parse = ColourSettings.Parse(ValueScale.Condition, thresholds, "#9E9E9EFF, #FFFFFFFF, #4CAF50FF");
 
-        Assert.Equal("AttributeThresholds", parse.BadKey);
-        Assert.Equal("each threshold must be above 1 and at most 20", parse.Problem);
+        Assert.Equal("ConditionThresholds", parse.BadKey);
+        Assert.Equal("each threshold must be above 0 and at most 100", parse.Problem);
     }
 
     [Fact]
@@ -158,9 +158,9 @@ public sealed class ColourSettingsTests
     [InlineData("6, 6, 16")]
     public void ThresholdsMustGoUp(string thresholds)
     {
-        ColourParse parse = ColourSettings.Parse(ValueScale.Attribute, thresholds, FourColours);
+        ColourParse parse = ColourSettings.Parse(ValueScale.Condition, thresholds, FourColours);
 
-        Assert.Equal("AttributeThresholds", parse.BadKey);
+        Assert.Equal("ConditionThresholds", parse.BadKey);
         Assert.Equal("thresholds must go up", parse.Problem);
     }
 
@@ -172,11 +172,11 @@ public sealed class ColourSettingsTests
     [InlineData("grey, white, green, orange")]
     public void ColoursMustBeRgbaHex(string colours)
     {
-        ColourParse parse = ColourSettings.Parse(ValueScale.Attribute, "6, 11, 16", colours);
+        ColourParse parse = ColourSettings.Parse(ValueScale.Condition, "6, 11, 16", colours);
 
         Assert.False(parse.IsValid);
         Assert.Null(parse.Bands);
-        Assert.Equal("AttributeColours", parse.BadKey);
+        Assert.Equal("ConditionColours", parse.BadKey);
         Assert.Equal(BadColour, parse.Problem);
     }
 
@@ -184,9 +184,9 @@ public sealed class ColourSettingsTests
     [Trait("req", "REQ-SET-01")]
     public void ColoursMustBeOneMoreThanThresholds()
     {
-        ColourParse parse = ColourSettings.Parse(ValueScale.Attribute, "6, 11, 16", "#9E9E9EFF, #FFFFFFFF, #4CAF50FF");
+        ColourParse parse = ColourSettings.Parse(ValueScale.Condition, "6, 11, 16", "#9E9E9EFF, #FFFFFFFF, #4CAF50FF");
 
-        Assert.Equal("AttributeColours", parse.BadKey);
+        Assert.Equal("ConditionColours", parse.BadKey);
         Assert.Equal("needs 4 colours for 3 thresholds", parse.Problem);
     }
 
@@ -204,9 +204,9 @@ public sealed class ColourSettingsTests
     [Trait("req", "REQ-SET-01")]
     public void ThresholdProblemsComeBeforeColourProblems()
     {
-        ColourParse parse = ColourSettings.Parse(ValueScale.Attribute, "6, x", "red");
+        ColourParse parse = ColourSettings.Parse(ValueScale.Condition, "6, x", "red");
 
-        Assert.Equal("AttributeThresholds", parse.BadKey);
+        Assert.Equal("ConditionThresholds", parse.BadKey);
         Assert.Equal(NotWholeNumbers, parse.Problem);
     }
 
@@ -237,13 +237,13 @@ public sealed class ColourSettingsTests
     [InlineData("6", "")]
     [InlineData("x", FourColours)]
     [InlineData("1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11", FourColours)]
-    [InlineData("1", "#9E9E9EFF, #FFFFFFFF")]
+    [InlineData("0", "#9E9E9EFF, #FFFFFFFF")]
     [InlineData("11, 6", FourColours)]
     [InlineData("6, 11, 16", "red")]
     [InlineData("6, 11, 16", "#9E9E9EFF")]
     public void ProblemsAreShortAndUseNoDashes(string thresholds, string colours)
     {
-        ColourParse parse = ColourSettings.Parse(ValueScale.Attribute, thresholds, colours);
+        ColourParse parse = ColourSettings.Parse(ValueScale.Condition, thresholds, colours);
 
         Assert.NotNull(parse.Problem);
         Assert.DoesNotContain('\u2013', parse.Problem);

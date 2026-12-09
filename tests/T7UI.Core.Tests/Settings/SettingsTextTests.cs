@@ -7,7 +7,7 @@ namespace T7UI.Core.Tests.Settings;
 
 public sealed class SettingsTextTests
 {
-    private static readonly string[] AttributeAndJadedness = { "Attribute", "Jadedness" };
+    private static readonly string[] ConditionAndJadedness = { "Condition", "Jadedness" };
     private static readonly string[] MatchTilesOnly = { "MatchTiles" };
     private static readonly string[] ConditionOnly = { "Condition" };
     private static readonly string[] ConditionAndSharpness = { "Condition", "Sharpness" };
@@ -24,8 +24,8 @@ public sealed class SettingsTextTests
     public void IgnoredLineNamesTheKeyAndTheProblem()
     {
         Assert.Equal(
-            "T7UI settings: Colours.AttributeThresholds ignored, keeping the last good value: needs 4 colours for 3 thresholds",
-            SettingsText.Ignored("Colours", "AttributeThresholds", "needs 4 colours for 3 thresholds"));
+            "T7UI settings: Colours.ConditionThresholds ignored, keeping the last good value: needs 4 colours for 3 thresholds",
+            SettingsText.Ignored("Colours", "ConditionThresholds", "needs 4 colours for 3 thresholds"));
     }
 
     [Fact]
@@ -33,8 +33,8 @@ public sealed class SettingsTextTests
     public void IgnoredLineStaysOnOneLine()
     {
         Assert.Equal(
-            "T7UI settings: General.Preset ignored, keeping the last good value: not one of Game, KRoll93Style",
-            SettingsText.Ignored("General", "Preset", "not one of\r\nGame,\tKRoll93Style\n"));
+            "T7UI settings: Colours.JadednessColours ignored, keeping the last good value: needs 5 colours for 4 thresholds",
+            SettingsText.Ignored("Colours", "JadednessColours", "needs 5 colours\r\nfor\t4 thresholds\n"));
     }
 
     [Fact]
@@ -49,10 +49,10 @@ public sealed class SettingsTextTests
     [Trait("req", "REQ-SET-05")]
     public void SnapshotWithDefaultsSaysNoneForEveryList()
     {
-        string line = SettingsText.Snapshot(true, Preset.Game, Array.Empty<string>(), Array.Empty<string>(), ScreenSwitches.AllOn, true, true);
+        string line = SettingsText.Snapshot(true, Array.Empty<string>(), Array.Empty<string>(), ScreenSwitches.AllOn, true, true);
 
         Assert.Equal(
-            "T7UI settings debug: Enabled true, Preset Game, colour overrides none, features off none, screens off none, badge main menu on, top bar on",
+            "T7UI settings debug: Enabled true, colour overrides none, features off none, screens off none, badge main menu on, top bar on",
             line);
     }
 
@@ -60,12 +60,12 @@ public sealed class SettingsTextTests
     [Trait("req", "REQ-SET-05")]
     public void SnapshotNamesWhatIsChanged()
     {
-        ScreenSwitches screens = ScreenSwitches.AllOn.With(Screen.TacticsTable, false).With(Screen.StaffProfile, false);
+        ScreenSwitches screens = ScreenSwitches.AllOn.With(Screen.TacticsTable, false).With(Screen.SquadTable, false);
 
-        string line = SettingsText.Snapshot(false, Preset.KRoll93Style, AttributeAndJadedness, MatchTilesOnly, screens, false, true);
+        string line = SettingsText.Snapshot(false, ConditionAndJadedness, MatchTilesOnly, screens, false, true);
 
         Assert.Equal(
-            "T7UI settings debug: Enabled false, Preset KRoll93Style, colour overrides Attribute, Jadedness, features off MatchTiles, screens off StaffProfile, TacticsTable, badge main menu off, top bar on",
+            "T7UI settings debug: Enabled false, colour overrides Condition, Jadedness, features off MatchTiles, screens off SquadTable, TacticsTable, badge main menu off, top bar on",
             line);
     }
 
@@ -73,9 +73,9 @@ public sealed class SettingsTextTests
     [Trait("req", "REQ-SET-05")]
     public void SnapshotTakesNullListsAsNone()
     {
-        string line = SettingsText.Snapshot(true, Preset.KRoll93Style, null, null, default, true, false);
+        string line = SettingsText.Snapshot(true, null, null, default, true, false);
 
-        Assert.Contains("Preset KRoll93Style, colour overrides none, features off none", line, StringComparison.Ordinal);
+        Assert.Contains("Enabled true, colour overrides none, features off none", line, StringComparison.Ordinal);
         Assert.EndsWith("top bar off", line, StringComparison.Ordinal);
     }
 
@@ -87,16 +87,6 @@ public sealed class SettingsTextTests
         Assert.Equal("none", SettingsText.ListOrNone(Array.Empty<string>()));
         Assert.Equal("Condition", SettingsText.ListOrNone(ConditionOnly));
         Assert.Equal("Condition, Sharpness", SettingsText.ListOrNone(ConditionAndSharpness));
-    }
-
-    [Theory]
-    [Trait("req", "REQ-COL-02")]
-    [InlineData(Preset.Game, "Game")]
-    [InlineData(Preset.KRoll93Style, "KRoll93Style")]
-    [InlineData((Preset)7, "unknown")]
-    public void PresetNameIsTheSettingsName(Preset preset, string name)
-    {
-        Assert.Equal(name, SettingsText.PresetName(preset));
     }
 
     [Fact]

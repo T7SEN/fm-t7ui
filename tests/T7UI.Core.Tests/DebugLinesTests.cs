@@ -11,7 +11,7 @@ public sealed class DebugLinesTests
     [Trait("req", "REQ-SET-05")]
     public void EveryLineStartsWithTheFeatureAndDebug()
     {
-        Assert.Equal("T7UI staff-numbers debug: ", DebugLines.Prefix("staff-numbers"));
+        Assert.Equal("T7UI squad-condition debug: ", DebugLines.Prefix("squad-condition"));
         Assert.StartsWith("T7UI jadedness debug: ", DebugLines.HealthChanged("jadedness", "off", null), StringComparison.Ordinal);
         Assert.StartsWith("T7UI squad-cells debug: ", DebugLines.Counts("squad-cells"), StringComparison.Ordinal);
     }
@@ -20,10 +20,10 @@ public sealed class DebugLinesTests
     [Trait("req", "REQ-SET-05")]
     public void GuardDetailKeepsTheFullTextOnLinesOfItsOwn()
     {
-        string line = DebugLines.GuardDetail("staff-numbers", 2, 3, "System.InvalidOperationException: T7UI test throw\r\n   at T7UI.Guard.SafeHook.Run()\r\n");
+        string line = DebugLines.GuardDetail("squad-condition", 2, 3, "System.InvalidOperationException: T7UI test throw\r\n   at T7UI.Guard.SafeHook.Run()\r\n");
 
         Assert.Equal(
-            "T7UI staff-numbers debug: error 2 of 3, full text:\nSystem.InvalidOperationException: T7UI test throw\n   at T7UI.Guard.SafeHook.Run()",
+            "T7UI squad-condition debug: error 2 of 3, full text:\nSystem.InvalidOperationException: T7UI test throw\n   at T7UI.Guard.SafeHook.Run()",
             line);
     }
 

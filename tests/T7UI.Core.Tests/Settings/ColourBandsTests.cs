@@ -12,7 +12,7 @@ public sealed class ColourBandsTests
     private static readonly RgbaColour Green = new(76, 175, 80, 255);
     private static readonly RgbaColour Orange = new(255, 152, 0, 255);
 
-    private static readonly ColourBands KRoll93Style = new(new[] { 6, 11, 16 }, new[] { Grey, White, Green, Orange });
+    private static readonly ColourBands FourBands = new(new[] { 6, 11, 16 }, new[] { Grey, White, Green, Orange });
 
     private static readonly int[] ZeroThreshold = { 0 };
 
@@ -22,7 +22,7 @@ public sealed class ColourBandsTests
     [InlineData(5)]
     public void BelowTheFirstThresholdIsTheFirstColour(int value)
     {
-        Assert.Equal(Grey, KRoll93Style.For(value));
+        Assert.Equal(Grey, FourBands.For(value));
     }
 
     [Theory]
@@ -33,7 +33,7 @@ public sealed class ColourBandsTests
     [InlineData(15, 175)]
     public void ThresholdStartsItsBand(int value, int green)
     {
-        Assert.Equal(green, KRoll93Style.For(value).G);
+        Assert.Equal(green, FourBands.For(value).G);
     }
 
     [Theory]
@@ -43,7 +43,7 @@ public sealed class ColourBandsTests
     [InlineData(int.MaxValue)]
     public void AtOrAboveTheLastThresholdIsTheLastColour(int value)
     {
-        Assert.Equal(Orange, KRoll93Style.For(value));
+        Assert.Equal(Orange, FourBands.For(value));
     }
 
     [Fact]
@@ -70,9 +70,9 @@ public sealed class ColourBandsTests
     [InlineData(int.MaxValue, 3)]
     public void IndexOfIsTheBandForPicksTheColourFrom(int value, int expected)
     {
-        int index = KRoll93Style.IndexOf(value);
+        int index = FourBands.IndexOf(value);
 
         Assert.Equal(expected, index);
-        Assert.Equal(KRoll93Style.Colours[index], KRoll93Style.For(value));
+        Assert.Equal(FourBands.Colours[index], FourBands.For(value));
     }
 }

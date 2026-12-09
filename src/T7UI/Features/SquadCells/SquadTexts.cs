@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using System.Runtime.CompilerServices;
+
 using Il2CppInterop.Runtime.InteropTypes;
 
 using SI.Bindable;
@@ -245,7 +247,17 @@ internal static class SquadTexts
             return IsBound(link.IconImage.m_bindingHandler);
         }
 
-        return link.IconSetter is not null && IsBound(link.IconSetter.m_bindingHandler);
+        return link.IconSetter is not null && IsSetterBound(link.IconSetter);
+    }
+
+    // On its own and never inlined: the setter's handler is the morale word's own anchor. If a
+    // game patch moves it, only a call with a setter fails, and every other squad cell still
+    // binds (seen on 27.2.0, where the handler moved into SIStyleSetterCore).
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool IsSetterBound(SIStyleSetter setter)
+    {
+        SIStyleSetterCore? core = setter.m_core;
+        return core is not null && IsBound(core.m_bindingHandler);
     }
 
     /// <summary>True while the text is bound to data.</summary>

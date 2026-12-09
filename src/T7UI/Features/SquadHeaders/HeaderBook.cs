@@ -642,7 +642,7 @@ internal static class HeaderBook
         }
 
         TranslationID id = new() { GameID = nameId };
-        string? text = id.TranslatedString;
+        string? text = id.GetTranslatedString();
         string? name = string.IsNullOrWhiteSpace(text) ? null : text;
         Names[nameId] = name;
         if (name is null && NamesMissingLogged.Count < MaxLogged && NamesMissingLogged.Add(nameId))

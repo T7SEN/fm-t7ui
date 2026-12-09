@@ -31,8 +31,8 @@ public sealed class FeatureGuardTests
     {
         FeatureGuard guard = new();
 
-        Assert.False(guard.IsDisabled("staff-numbers"));
-        Assert.Equal(0, guard.FailureCount("staff-numbers"));
+        Assert.False(guard.IsDisabled("squad-condition"));
+        Assert.Equal(0, guard.FailureCount("squad-condition"));
     }
 
     [Fact]
@@ -41,14 +41,14 @@ public sealed class FeatureGuardTests
     {
         FeatureGuard guard = new();
 
-        GuardOutcome outcome = guard.RecordFailure("staff-numbers", "InvalidOperationException", "T7UI test throw");
+        GuardOutcome outcome = guard.RecordFailure("squad-condition", "InvalidOperationException", "T7UI test throw");
 
-        Assert.Equal("T7UI staff-numbers error: InvalidOperationException: T7UI test throw", outcome.ErrorLine);
+        Assert.Equal("T7UI squad-condition error: InvalidOperationException: T7UI test throw", outcome.ErrorLine);
         Assert.Null(outcome.DisabledLine);
         Assert.Null(outcome.Reason);
         Assert.False(outcome.JustDisabled);
-        Assert.False(guard.IsDisabled("staff-numbers"));
-        Assert.Equal(1, guard.FailureCount("staff-numbers"));
+        Assert.False(guard.IsDisabled("squad-condition"));
+        Assert.Equal(1, guard.FailureCount("squad-condition"));
     }
 
     [Fact]
@@ -56,15 +56,15 @@ public sealed class FeatureGuardTests
     public void ErrorsBetweenTheFirstAndTheThresholdGiveNothing()
     {
         FeatureGuard guard = new(4);
-        _ = guard.RecordFailure("staff-numbers", "InvalidOperationException", "first");
+        _ = guard.RecordFailure("squad-condition", "InvalidOperationException", "first");
 
-        GuardOutcome second = guard.RecordFailure("staff-numbers", "InvalidOperationException", "second");
-        GuardOutcome third = guard.RecordFailure("staff-numbers", "InvalidOperationException", "third");
+        GuardOutcome second = guard.RecordFailure("squad-condition", "InvalidOperationException", "second");
+        GuardOutcome third = guard.RecordFailure("squad-condition", "InvalidOperationException", "third");
 
         Assert.Equal(default, second);
         Assert.Equal(default, third);
-        Assert.False(guard.IsDisabled("staff-numbers"));
-        Assert.Equal(3, guard.FailureCount("staff-numbers"));
+        Assert.False(guard.IsDisabled("squad-condition"));
+        Assert.Equal(3, guard.FailureCount("squad-condition"));
     }
 
     [Fact]
@@ -72,17 +72,17 @@ public sealed class FeatureGuardTests
     public void ErrorThatReachesTheThresholdSwitchesTheFeatureOff()
     {
         FeatureGuard guard = new();
-        _ = guard.RecordFailure("staff-numbers", "InvalidOperationException", "first");
-        _ = guard.RecordFailure("staff-numbers", "InvalidOperationException", "second");
+        _ = guard.RecordFailure("squad-condition", "InvalidOperationException", "first");
+        _ = guard.RecordFailure("squad-condition", "InvalidOperationException", "second");
 
-        GuardOutcome outcome = guard.RecordFailure("staff-numbers", "NullReferenceException", "third");
+        GuardOutcome outcome = guard.RecordFailure("squad-condition", "NullReferenceException", "third");
 
         Assert.Null(outcome.ErrorLine);
-        Assert.Equal("T7UI staff-numbers disabled: NullReferenceException: third", outcome.DisabledLine);
+        Assert.Equal("T7UI squad-condition disabled: NullReferenceException: third", outcome.DisabledLine);
         Assert.Equal("NullReferenceException: third", outcome.Reason);
         Assert.True(outcome.JustDisabled);
-        Assert.True(guard.IsDisabled("staff-numbers"));
-        Assert.Equal(3, guard.FailureCount("staff-numbers"));
+        Assert.True(guard.IsDisabled("squad-condition"));
+        Assert.Equal(3, guard.FailureCount("squad-condition"));
     }
 
     [Fact]
@@ -118,11 +118,11 @@ public sealed class FeatureGuardTests
     public void ErrorsOfOneFeatureLeaveTheOthersOn()
     {
         FeatureGuard guard = new(1);
-        _ = guard.RecordFailure("staff-numbers", "InvalidOperationException", "T7UI test throw");
+        _ = guard.RecordFailure("squad-condition", "InvalidOperationException", "T7UI test throw");
 
-        Assert.False(guard.IsDisabled("staff-search"));
         Assert.False(guard.IsDisabled("jadedness"));
-        Assert.Equal(0, guard.FailureCount("staff-search"));
+        Assert.False(guard.IsDisabled("jadedness"));
+        Assert.Equal(0, guard.FailureCount("jadedness"));
     }
 
     [Fact]
@@ -130,12 +130,12 @@ public sealed class FeatureGuardTests
     public void EachFeatureCountsItsOwnErrors()
     {
         FeatureGuard guard = new(2);
-        _ = guard.RecordFailure("staff-numbers", "InvalidOperationException", "a");
+        _ = guard.RecordFailure("squad-condition", "InvalidOperationException", "a");
 
         GuardOutcome other = guard.RecordFailure("jadedness", "InvalidOperationException", "b");
 
         Assert.NotNull(other.ErrorLine);
-        Assert.False(guard.IsDisabled("staff-numbers"));
+        Assert.False(guard.IsDisabled("squad-condition"));
         Assert.False(guard.IsDisabled("jadedness"));
     }
 
@@ -180,10 +180,10 @@ public sealed class FeatureGuardTests
     {
         FeatureGuard guard = new();
 
-        Assert.True(guard.Disable("staff-search"));
-        Assert.True(guard.IsDisabled("staff-search"));
-        Assert.Equal(0, guard.FailureCount("staff-search"));
-        Assert.False(guard.IsDisabled("staff-numbers"));
+        Assert.True(guard.Disable("jadedness"));
+        Assert.True(guard.IsDisabled("jadedness"));
+        Assert.Equal(0, guard.FailureCount("jadedness"));
+        Assert.False(guard.IsDisabled("squad-condition"));
     }
 
     [Fact]
@@ -192,10 +192,10 @@ public sealed class FeatureGuardTests
     {
         FeatureGuard guard = new(1);
         _ = guard.RecordFailure("badge", "InvalidOperationException", "x");
-        _ = guard.Disable("staff-search");
+        _ = guard.Disable("jadedness");
 
         Assert.False(guard.Disable("badge"));
-        Assert.False(guard.Disable("staff-search"));
+        Assert.False(guard.Disable("jadedness"));
     }
 
     [Fact]
@@ -203,12 +203,12 @@ public sealed class FeatureGuardTests
     public void ErrorsOfAFeatureSwitchedOffThroughDisableGiveNothing()
     {
         FeatureGuard guard = new(1);
-        _ = guard.Disable("staff-search");
+        _ = guard.Disable("jadedness");
 
-        GuardOutcome outcome = guard.RecordFailure("staff-search", "InvalidOperationException", "x");
+        GuardOutcome outcome = guard.RecordFailure("jadedness", "InvalidOperationException", "x");
 
         Assert.Equal(default, outcome);
-        Assert.Equal(0, guard.FailureCount("staff-search"));
+        Assert.Equal(0, guard.FailureCount("jadedness"));
     }
 
     [Fact]

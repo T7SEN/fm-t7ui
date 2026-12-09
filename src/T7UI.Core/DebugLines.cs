@@ -32,7 +32,7 @@ public static class DebugLines
 
     /// <summary>
     /// One counted error of the fail-safe with its full text, for example
-    /// "T7UI staff-numbers debug: error 2 of 3, full text:\nSystem.InvalidOperationException: ...".
+    /// "T7UI squad-condition debug: error 2 of 3, full text:\nSystem.InvalidOperationException: ...".
     /// </summary>
     public static string GuardDetail(string feature, int n, int threshold, string? fullText)
     {

@@ -367,11 +367,15 @@ internal static class MatchTileLists
         for (int i = PendingRows.Count - 1; i >= 0; i--)
         {
             PendingRow pending = PendingRows[i];
+
+            // Each row leaves the list once: the catch removes it only if nothing above did.
+            bool removed = false;
             try
             {
                 if (!Lists.TryGetValue(pending.List, out MatchListState? state))
                 {
                     PendingRows.RemoveAt(i);
+                    removed = true;
                     continue;
                 }
 
@@ -380,17 +384,23 @@ internal static class MatchTileLists
                 if (result == TileResult.Done)
                 {
                     PendingRows.RemoveAt(i);
+                    removed = true;
                 }
                 else if (MatchTileRules.IsPendingExpired(pending.Born, Frame))
                 {
                     PendingRows.RemoveAt(i);
+                    removed = true;
                     NoteLeft(result == TileResult.WaitForIcon ? MatchTileLeft.NoIcon : MatchTileLeft.NoContent, pending.Row.Pointer);
                 }
             }
             catch (Exception)
             {
                 // A row of a closed screen; the others still get their text.
-                PendingRows.RemoveAt(i);
+                if (!removed)
+                {
+                    PendingRows.RemoveAt(i);
+                }
+
                 Failed++;
             }
         }

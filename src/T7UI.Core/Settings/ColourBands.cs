@@ -4,8 +4,8 @@ namespace T7UI.Core.Settings;
 /// <summary>
 /// Thresholds going up and one more colour than thresholds. Colours[0] is for values below
 /// Thresholds[0]; Colours[i] for values from Thresholds[i - 1] up to below Thresholds[i]; the
-/// last colour for values at or above the last threshold. For example 6, 11, 16 with grey,
-/// white, green, orange is the KRoll93Style attribute preset.
+/// last colour for values at or above the last threshold. For example 51, 66, 76, 86 with five
+/// colours from red to green are the game's own Condition bands.
 /// </summary>
 public sealed record ColourBands(IReadOnlyList<int> Thresholds, IReadOnlyList<RgbaColour> Colours)
 {

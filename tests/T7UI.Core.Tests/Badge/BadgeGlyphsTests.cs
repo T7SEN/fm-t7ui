@@ -25,7 +25,7 @@ public sealed class BadgeGlyphsTests
     [InlineData("T7UI ✓ 9/9")]
     [InlineData("T7UI ⚠ 8/9")]
     [InlineData("○ Health badge: off")]
-    [InlineData("? Staff numbers: not checked yet")]
+    [InlineData("? Jadedness: not checked yet")]
     [InlineData("")]
     [Trait("req", "REQ-HEALTH-07")]
     public void GlyphsTheGameDrawsAreKept(string text)

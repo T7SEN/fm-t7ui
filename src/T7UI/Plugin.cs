@@ -15,8 +15,6 @@ using T7UI.Features.MatchTiles;
 using T7UI.Features.MergedTechnicals;
 using T7UI.Features.SquadCells;
 using T7UI.Features.SquadHeaders;
-using T7UI.Features.StaffCells;
-using T7UI.Features.StaffSearch;
 using T7UI.Health;
 using T7UI.Settings;
 
@@ -30,7 +28,7 @@ public sealed class Plugin : BasePlugin
     internal const string Name = "T7UI";
 
     // The build fails if this differs from Version in Directory.Build.props (T7UI.csproj).
-    internal const string Version = "1.0.0-beta.1";
+    internal const string Version = "1.0.0-beta.2";
 
     /// <summary>The plugin's log source; set first thing in Load.</summary>
     internal static ManualLogSource L { get; private set; } = null!;
@@ -85,12 +83,6 @@ public sealed class Plugin : BasePlugin
         // feature fails.
         PluginBehaviour.UseBadge(BadgeHost.Tick);
         FeatureTable.SetRemover(FeatureTable.Badge, BadgeHost.RemoveAll);
-        FeatureTable.SetRemover(FeatureTable.StaffNumbers, static () => StaffCellEngine.Remove(FeatureTable.StaffNumbers));
-        FeatureTable.SetRemover(FeatureTable.StaffSearch, static () =>
-        {
-            StaffCellEngine.Remove(FeatureTable.StaffSearch);
-            StaffSearchFilters.Remove();
-        });
         FeatureTable.SetRemover(FeatureTable.SquadCondition, static () =>
         {
             SquadCellEngine.Remove(FeatureTable.SquadCondition);

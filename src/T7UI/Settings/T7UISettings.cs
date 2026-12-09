@@ -11,7 +11,8 @@ namespace T7UI.Settings;
 /// (REQ-SET-01, REQ-SET-03 to REQ-SET-05, REQ-SET-07). The Dev section stays in DevSettings.
 /// P2 bound General.Enabled and Preset and the Features, Colours and Badge keys, including
 /// those of features built later (decision D-020); P6 added the Screens section and
-/// General.DebugLog.
+/// General.DebugLog. 1.0.0-beta.2 removed General.Preset, the Attribute colour pair, the staff
+/// switches and the staff screens with the staff features (decision D-076).
 /// </summary>
 internal static class T7UISettings
 {
@@ -25,17 +26,12 @@ internal static class T7UISettings
     private static readonly List<ColourPair> Pairs = new();
     private static readonly List<ConfigEntry<bool>> ScreenEntries = new();
 
-    private static Preset s_preset = Preset.Game;
-    private static Preset? s_rejectedPreset;
     private static ScreenSwitches s_screens = ScreenSwitches.AllOn;
     private static bool s_debugLog;
     private static bool s_checked;
 
     /// <summary>General.Enabled: the master switch. False removes every change live.</summary>
     internal static ConfigEntry<bool> Enabled { get; private set; } = null!;
-
-    /// <summary>General.Preset as written in the file; read <see cref="ActivePreset"/> for the checked value.</summary>
-    internal static ConfigEntry<Preset> PresetEntry { get; private set; } = null!;
 
     /// <summary>General.DebugLog as written in the file; read <see cref="DebugLogOn"/> for the value of the last check.</summary>
     internal static ConfigEntry<bool> DebugLogEntry { get; private set; } = null!;
@@ -45,9 +41,6 @@ internal static class T7UISettings
 
     /// <summary>Badge.ShowInGame: the badge in the game's top bar.</summary>
     internal static ConfigEntry<bool> BadgeInGame { get; private set; } = null!;
-
-    /// <summary>The last preset that passed the check.</summary>
-    internal static Preset ActivePreset => s_preset;
 
     /// <summary>The Screens section as of the last check (REQ-SET-04); every screen on until the first check.</summary>
     internal static ScreenSwitches Screens => s_screens;
@@ -66,7 +59,6 @@ internal static class T7UISettings
     {
         Enabled = config.Bind(General, "Enabled", true,
             "Master switch. false removes every T7UI change at once, without a restart.");
-        PresetEntry = config.Bind(General, "Preset", Preset.Game, PresetDescription);
         DebugLogEntry = config.Bind(General, "DebugLog", false,
             "Writes extra lines to LogOutput.log for issue reports, including the full text of T7UI's errors. Applies on save.");
 
@@ -85,9 +77,9 @@ internal static class T7UISettings
         {
             string what = Describe(scale);
             ConfigEntry<string> thresholds = config.Bind(Colours, scale.Name + "Thresholds", string.Empty,
-                $"Optional override for {what}: whole numbers going up, comma separated, for example 6, 11, 16. Leave empty to use the preset. Set together with {scale.Name}Colours.");
+                $"Optional override for {what}: whole numbers going up, comma separated, for example 50, 75, 90. Leave empty to use the game's own colours. Set together with {scale.Name}Colours.");
             ConfigEntry<string> colours = config.Bind(Colours, scale.Name + "Colours", string.Empty,
-                $"Optional override for {what}: one #RRGGBBAA colour per band, one more than the thresholds, for example #9E9E9EFF, #FFFFFFFF, #4CAF50FF, #FF9800FF. Leave empty to use the preset.");
+                $"Optional override for {what}: one #RRGGBBAA colour per band, one more than the thresholds, for example #FD5353FF, #F58207FF, #FCD110FF, #4EEB3DFF. Leave empty to use the game's own colours.");
             Pairs.Add(new ColourPair(scale, thresholds, colours));
         }
 
@@ -107,7 +99,7 @@ internal static class T7UISettings
         return Switches.TryGetValue(switchKey, out ConfigEntry<bool>? entry) && entry.Value;
     }
 
-    /// <summary>The checked colour override for a value kind; null means "use the preset".</summary>
+    /// <summary>The checked colour override for a value kind; null means "use the game's own bands".</summary>
     internal static ColourBands? ColourOverride(ValueScale scale)
     {
         foreach (ColourPair pair in Pairs)
@@ -128,19 +120,6 @@ internal static class T7UISettings
     /// </summary>
     internal static void Validate()
     {
-        // BepInEx also accepts a number such as 7 for an enum, so the value is checked here.
-        Preset preset = PresetEntry.Value;
-        if (Enum.IsDefined(preset))
-        {
-            s_preset = preset;
-            s_rejectedPreset = null;
-        }
-        else if (s_rejectedPreset != preset)
-        {
-            s_rejectedPreset = preset;
-            Plugin.L.LogWarning(SettingsText.Ignored(General, "Preset", "not one of Game, KRoll93Style"));
-        }
-
         foreach (ColourPair pair in Pairs)
         {
             pair.Check();
@@ -164,7 +143,6 @@ internal static class T7UISettings
     {
         return SettingsText.Snapshot(
             Enabled.Value,
-            s_preset,
             OverrideNames(),
             FeaturesOffNames(),
             s_screens,
@@ -172,7 +150,7 @@ internal static class T7UISettings
             BadgeInGame.Value);
     }
 
-    /// <summary>The scale names with a colour override in use, in scale order (for example "Attribute"). A new list each call.</summary>
+    /// <summary>The scale names with a colour override in use, in scale order (for example "Condition"). A new list each call.</summary>
     internal static IReadOnlyList<string> OverrideNames()
     {
         List<string> names = new();
@@ -230,19 +208,12 @@ internal static class T7UISettings
     {
         return scale.Name switch
         {
-            "Attribute" => "staff attributes (1 to 20)",
             "Condition" => "Condition % (0 to 100)",
             "Sharpness" => "Match Sharpness % (0 to 100)",
             "Jadedness" => "jadedness (about -500 fully rested to 1000 exhausted)",
             _ => scale.Name,
         };
     }
-
-    private const string PresetDescription =
-        "Colours for the numbers T7UI shows: staff numbers, Condition, Sharpness, Jadedness and the match tiles. "
-        + "Game: the game's own colours. "
-        + "KRoll93Style: staff attributes 16+ orange, 11+ green, 6+ white, below 6 grey; squad values in the game's colours. "
-        + "Player attributes keep the colours chosen in the game's Preferences.";
 
     private sealed class ColourPair
     {

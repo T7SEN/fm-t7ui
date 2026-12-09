@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-namespace T7UI.Core.StaffTable;
+namespace T7UI.Core.Squad;
 
-/// <summary>How a feature's applied state changed since its engine last applied it (staff and squad features).</summary>
+/// <summary>How a feature's applied state changed since its engine last applied it (squad features).</summary>
 public enum SwitchChange
 {
     /// <summary>Nothing to do.</summary>

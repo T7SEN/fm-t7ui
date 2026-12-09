@@ -23,7 +23,7 @@ public static class SettingsText
 
     /// <summary>
     /// The one line for a rejected value, for example
-    /// "T7UI settings: Colours.AttributeThresholds ignored, keeping the last good value: needs 4 colours for 3 thresholds".
+    /// "T7UI settings: Colours.ConditionThresholds ignored, keeping the last good value: needs 4 colours for 3 thresholds".
     /// The problem goes through LogText.OneLine.
     /// </summary>
     public static string Ignored(string section, string key, string problem)
@@ -53,26 +53,14 @@ public static class SettingsText
         return text.ToString();
     }
 
-    /// <summary>The preset's settings name, for example "KRoll93Style"; "unknown" for a value that is not a defined preset.</summary>
-    public static string PresetName(Preset preset)
-    {
-        return preset switch
-        {
-            Preset.Game => nameof(Preset.Game),
-            Preset.KRoll93Style => nameof(Preset.KRoll93Style),
-            _ => Unknown,
-        };
-    }
-
     /// <summary>
     /// The debug line with the settings now in use, written at start and after each reload
     /// while General.DebugLog is on, for example
-    /// "T7UI settings debug: Enabled true, Preset Game, colour overrides none, features off none, screens off none, badge main menu on, top bar on".
+    /// "T7UI settings debug: Enabled true, colour overrides none, features off none, screens off none, badge main menu on, top bar on".
     /// The lists are setting names (scale names, Features keys); empty lists read "none".
     /// </summary>
     public static string Snapshot(
         bool enabled,
-        Preset preset,
         IReadOnlyList<string>? colourOverrides,
         IReadOnlyList<string>? featuresOff,
         ScreenSwitches screens,
@@ -81,7 +69,6 @@ public static class SettingsText
     {
         return DebugLines.Prefix("settings")
             + "Enabled " + (enabled ? "true" : "false")
-            + ", Preset " + PresetName(preset)
             + ", colour overrides " + ListOrNone(colourOverrides)
             + ", features off " + ListOrNone(featuresOff)
             + ", screens off " + screens.OffList()

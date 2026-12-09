@@ -11,7 +11,7 @@ namespace T7UI.Features.SquadCells;
 /// <summary>
 /// The colours of the squad numbers (REQ-SQUAD-01 to REQ-SQUAD-03, REQ-SQUAD-06, REQ-COL-03):
 /// the bands in use for Condition, Sharpness and Jadedness (the user's checked override, else the
-/// preset's), worked out once per settings check and kept as one Unity colour per band, so a
+/// game's own bands), worked out once per settings check and kept as one Unity colour per band, so a
 /// value never converts a colour (REQ-PERF-01). Main thread only.
 /// </summary>
 internal static class SquadColours
@@ -40,11 +40,10 @@ internal static class SquadColours
     internal static bool Refresh()
     {
         int version = T7UISettings.Version;
-        Preset preset = T7UISettings.ActivePreset;
         bool changed = s_settingsVersion == int.MinValue;
-        changed |= Fill(0, ValueScale.Condition, preset);
-        changed |= Fill(1, ValueScale.Sharpness, preset);
-        changed |= Fill(2, ValueScale.Jadedness, preset);
+        changed |= Fill(0, ValueScale.Condition);
+        changed |= Fill(1, ValueScale.Sharpness);
+        changed |= Fill(2, ValueScale.Jadedness);
         s_settingsVersion = version;
         if (changed)
         {
@@ -78,9 +77,9 @@ internal static class SquadColours
     }
 
     // True when the scale's bands differ from the cached ones; the cache is replaced either way.
-    private static bool Fill(int index, ValueScale scale, Preset preset)
+    private static bool Fill(int index, ValueScale scale)
     {
-        ColourBands? bands = SquadBands.Effective(scale, preset, T7UISettings.ColourOverride(scale));
+        ColourBands? bands = SquadBands.Effective(scale, T7UISettings.ColourOverride(scale));
         bool changed = !SameBands(Bands[index], bands);
         StyleColor[]? colours = null;
         if (bands is not null)

@@ -59,7 +59,7 @@ public static class SelfCheckReport
 
     /// <summary>
     /// The report text with the settings in use (P6): the same as the other overload, with
-    /// these lines after the "Badge:" line: "Preset: {name}", "Colour overrides: {scale names
+    /// these lines after the "Badge:" line: "Colour overrides: {scale names
     /// or none}", "Screens off: {keys or none}" and "Debug log: {on or off}".
     /// </summary>
     public static string Text(string t7uiVersion, BuildId build, string bepInExVersion, string writtenAt, IReadOnlyList<FeatureRow> rows, HealthSummary summary, SettingsReport settings)
@@ -73,7 +73,7 @@ public static class SelfCheckReport
     /// (Dev.SimulateMissingAnchors). Header lines in this order: "T7UI self-check",
     /// "T7UI: {version}", "Game:", "Store:", "BepInEx:", "Written:", "Badge:", then
     /// "Dev: simulated missing anchors: {ids separated by commas}" when
-    /// <paramref name="simulatedMissing"/> is not empty, then "Preset:", "Colour overrides:",
+    /// <paramref name="simulatedMissing"/> is not empty, then "Colour overrides:",
     /// "Screens off:" and "Debug log:", a blank line and one line per row as in the other
     /// overloads. A report with the Dev line is never kept as the record of a build
     /// (<see cref="ShouldWrite"/>).
@@ -91,7 +91,7 @@ public static class SelfCheckReport
     /// "Badge:", then the Dev lines, first "Dev: simulated missing anchors: {ids separated by
     /// commas}" when <paramref name="simulatedMissing"/> is not empty (Dev.SimulateMissingAnchors),
     /// then "Dev: simulated all disabled" when <paramref name="simulatedAllDisabled"/> is true
-    /// (Dev.SimulateAllDisabled), then "Preset:", "Colour overrides:", "Screens off:" and
+    /// (Dev.SimulateAllDisabled), then "Colour overrides:", "Screens off:" and
     /// "Debug log:", a blank line and one line per row as in the other overloads. A report with
     /// either Dev line is never kept as the record of a build (<see cref="ShouldWrite"/>).
     /// </summary>
@@ -290,7 +290,6 @@ public static class SelfCheckReport
     private static void AppendSettings(StringBuilder text, SettingsReport settings)
     {
         // Each part stays on one line, so a stray line break cannot start a fake row.
-        _ = text.Append("Preset: ").Append(SettingsText.PresetName(settings.Preset)).Append('\n');
         _ = text.Append("Colour overrides: ").Append(LogText.OneLine(SettingsText.ListOrNone(settings.ColourOverrides))).Append('\n');
         _ = text.Append("Screens off: ").Append(settings.Screens.OffList()).Append('\n');
         _ = text.Append("Debug log: ").Append(SettingsText.OnOff(settings.DebugLog)).Append('\n');

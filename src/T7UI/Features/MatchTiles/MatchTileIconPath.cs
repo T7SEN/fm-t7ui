@@ -116,7 +116,7 @@ internal static class MatchTileIconPath
 
     // A direct binding of the path in a fresh box, written once and kept for the session; texts
     // only ever receive it through the game's TextBinding setter, which copies it with the game's
-    // own write barriers (as SquadTexts and StaffBindings).
+    // own write barriers (as SquadTexts does).
     private static BindingMethod<SIText> BuildDirect(string path)
     {
         BindingMethod<SIText> method = new();
@@ -132,8 +132,7 @@ internal static class MatchTileIconPath
     }
 
     // The generated getter of VisualArg<T>.m_value boxes a value type twice in the bundled
-    // Il2CppInterop, so the BindingPath is boxed once here from the field's own offset (D-038), as
-    // StaffFunctions reads a staff cell's path.
+    // Il2CppInterop, so the BindingPath is boxed once here from the field's own offset (D-038).
     private static string? ReadPath(GenericVisualArg<BindingPath> argument)
     {
         IntPtr boxed = IL2CPP.il2cpp_value_box(Il2CppClassPointerStore<BindingPath>.NativeClassPtr, argument.Pointer + s_pathOffset);

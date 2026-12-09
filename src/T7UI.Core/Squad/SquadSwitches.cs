@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
-using T7UI.Core.StaffTable;
-
 namespace T7UI.Core.Squad;
 
 /// <summary>
 /// The state each squad feature was last applied in, so the engine's frame step sees a switch
 /// change exactly once each way and walks the tables only then (REQ-SET-02, REQ-PERF-01). A
-/// removal the fail-safe asks for (REQ-CORE-04) counts as a switch-off. Same behaviour as
-/// StaffSwitches, for the squad features.
+/// removal the fail-safe asks for (REQ-CORE-04) counts as a switch-off.
 /// </summary>
 public sealed class SquadSwitches
 {

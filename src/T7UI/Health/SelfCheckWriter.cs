@@ -19,7 +19,7 @@ namespace T7UI.Health;
 /// session, when the report carries a "Dev: " header line (a dry run, or Dev.SimulateAllDisabled
 /// on while it was written), or when this session is a dry run (Dev.SimulateMissingAnchors);
 /// otherwise the file keeps showing the first session of this T7UI version on this game build,
-/// store build and BepInEx build. The report also lists the settings in use (preset, colour overrides,
+/// store build and BepInEx build. The report also lists the settings in use (colour overrides,
 /// screens off, debug log) and is written again after a settings check as well as after a health
 /// change. The plugin's frame hook runs the features' frame step before this one, so the first
 /// write and the summary line come after the features' first install pass.
@@ -124,7 +124,6 @@ internal static class SelfCheckWriter
         BuildId build = Plugin.Build ?? BuildId.Create(null, null);
         string writtenAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
         SettingsReport settings = new(
-            T7UISettings.ActivePreset,
             T7UISettings.OverrideNames(),
             T7UISettings.Screens,
             T7UISettings.DebugLogOn);

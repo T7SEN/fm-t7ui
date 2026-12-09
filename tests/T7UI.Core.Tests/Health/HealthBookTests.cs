@@ -10,7 +10,7 @@ public sealed class HealthBookTests
     private const string Reason = "InvalidOperationException: T7UI test throw";
 
     private static readonly FeatureInfo Badge = new("badge", "Health badge", IsDev: false);
-    private static readonly FeatureInfo Staff = new("staff-numbers", "Staff numbers", IsDev: false);
+    private static readonly FeatureInfo Squad = new("squad-condition", "Squad condition", IsDev: false);
     private static readonly FeatureInfo Proof = new("proof-staff-table", "Staff table proof", IsDev: true);
     private static readonly FeatureInfo SelfBadge = new("badge", "Health badge", IsDev: false, CountsOnBadge: false);
 
@@ -79,7 +79,7 @@ public sealed class HealthBookTests
         book.Register(Badge, switchedOn: false);
 
         Assert.True(book.IsRegistered("badge"));
-        Assert.False(book.IsRegistered("staff-numbers"));
+        Assert.False(book.IsRegistered("squad-condition"));
         Assert.False(book.IsRegistered("Badge"));
     }
 
@@ -161,12 +161,12 @@ public sealed class HealthBookTests
     {
         HealthBook book = new();
         book.Register(Badge, switchedOn: true);
-        book.Register(Staff, switchedOn: false);
+        book.Register(Squad, switchedOn: false);
         _ = book.MarkOk("badge");
         int version = book.Version;
 
         Assert.False(book.SetSwitch("badge", true));
-        Assert.False(book.SetSwitch("staff-numbers", false));
+        Assert.False(book.SetSwitch("squad-condition", false));
 
         Assert.Equal(HealthKind.Ok, book.Get("badge")!.Kind);
         Assert.Equal(version, book.Version);
@@ -320,11 +320,11 @@ public sealed class HealthBookTests
     public void SwitchedOffFeatureIsListedAsOff()
     {
         HealthBook book = new();
-        book.Register(Staff, switchedOn: false);
+        book.Register(Squad, switchedOn: false);
 
         FeatureRow row = Assert.Single(book.Rows());
 
-        Assert.Equal(Staff, row.Info);
+        Assert.Equal(Squad, row.Info);
         Assert.Equal(HealthKind.Off, row.Health.Kind);
     }
 
@@ -333,14 +333,14 @@ public sealed class HealthBookTests
     public void RowsFollowTableOrder()
     {
         HealthBook book = new();
-        book.Register(Staff, switchedOn: true);
+        book.Register(Squad, switchedOn: true);
         book.Register(Proof, switchedOn: true);
         book.Register(Badge, switchedOn: true);
 
         IReadOnlyList<FeatureRow> rows = book.Rows();
 
         Assert.Equal(3, rows.Count);
-        Assert.Equal("staff-numbers", rows[0].Info.Id);
+        Assert.Equal("squad-condition", rows[0].Info.Id);
         Assert.Equal("proof-staff-table", rows[1].Info.Id);
         Assert.Equal("badge", rows[2].Info.Id);
     }
@@ -367,7 +367,7 @@ public sealed class HealthBookTests
     {
         HealthBook book = new();
         book.Register(Badge, switchedOn: true);
-        book.Register(Staff, switchedOn: true);
+        book.Register(Squad, switchedOn: true);
         _ = book.MarkOk("badge");
 
         Assert.Equal(new HealthSummary(2, 2, BadgeLevel.Good), book.Summary());
@@ -379,8 +379,8 @@ public sealed class HealthBookTests
     {
         HealthBook book = new();
         book.Register(Badge, switchedOn: true);
-        book.Register(Staff, switchedOn: true);
-        _ = book.Disable("staff-numbers", Reason);
+        book.Register(Squad, switchedOn: true);
+        _ = book.Disable("squad-condition", Reason);
 
         Assert.Equal(new HealthSummary(1, 2, BadgeLevel.Warn), book.Summary());
     }
@@ -391,9 +391,9 @@ public sealed class HealthBookTests
     {
         HealthBook book = new();
         book.Register(Badge, switchedOn: true);
-        book.Register(Staff, switchedOn: true);
+        book.Register(Squad, switchedOn: true);
         _ = book.Disable("badge", Reason);
-        _ = book.Disable("staff-numbers", Reason);
+        _ = book.Disable("squad-condition", Reason);
 
         Assert.Equal(new HealthSummary(0, 2, BadgeLevel.Bad), book.Summary());
     }
@@ -404,8 +404,8 @@ public sealed class HealthBookTests
     {
         HealthBook book = new();
         book.Register(Badge, switchedOn: true);
-        book.Register(Staff, switchedOn: false);
-        _ = book.Disable("staff-numbers", Reason);
+        book.Register(Squad, switchedOn: false);
+        _ = book.Disable("squad-condition", Reason);
 
         Assert.Equal(new HealthSummary(1, 1, BadgeLevel.Good), book.Summary());
     }
@@ -416,7 +416,7 @@ public sealed class HealthBookTests
     {
         HealthBook book = new();
         book.Register(SelfBadge, switchedOn: true);
-        book.Register(Staff, switchedOn: true);
+        book.Register(Squad, switchedOn: true);
         _ = book.MarkOk("badge");
 
         Assert.Equal(2, book.Rows().Count);
@@ -453,7 +453,7 @@ public sealed class HealthBookTests
     {
         HealthBook book = new();
         book.Register(Badge, switchedOn: false);
-        book.Register(Staff, switchedOn: false);
+        book.Register(Squad, switchedOn: false);
 
         Assert.Equal(new HealthSummary(0, 0, BadgeLevel.Good), book.Summary());
     }
@@ -464,7 +464,7 @@ public sealed class HealthBookTests
     {
         HealthBook book = new();
         book.Register(Badge, switchedOn: true);
-        book.Register(Staff, switchedOn: true);
+        book.Register(Squad, switchedOn: true);
         book.Register(new FeatureInfo("jadedness", "Jadedness", IsDev: false), switchedOn: false);
         _ = book.MarkOk("badge");
         int version = book.Version;
@@ -473,7 +473,7 @@ public sealed class HealthBookTests
 
         Assert.True(book.SimulateAllDisabled);
         Assert.Equal(new FeatureHealth(HealthKind.Disabled, HealthBook.SimulatedReason), book.Get("badge"));
-        Assert.Equal(new FeatureHealth(HealthKind.Disabled, HealthBook.SimulatedReason), book.Get("staff-numbers"));
+        Assert.Equal(new FeatureHealth(HealthKind.Disabled, HealthBook.SimulatedReason), book.Get("squad-condition"));
         Assert.Equal(new FeatureHealth(HealthKind.Off, string.Empty), book.Get("jadedness"));
         Assert.Equal(new HealthSummary(0, 2, BadgeLevel.Bad), book.Summary());
         Assert.Equal(version + 1, book.Version);
@@ -498,7 +498,7 @@ public sealed class HealthBookTests
     {
         HealthBook book = new();
         book.Register(Badge, switchedOn: true);
-        book.Register(Staff, switchedOn: true);
+        book.Register(Squad, switchedOn: true);
         _ = book.MarkOk("badge");
         book.SimulateAllDisabled = true;
         int version = book.Version;
@@ -506,7 +506,7 @@ public sealed class HealthBookTests
         book.SimulateAllDisabled = false;
 
         Assert.Equal(HealthKind.Ok, book.Get("badge")!.Kind);
-        Assert.Equal(HealthKind.Unverified, book.Get("staff-numbers")!.Kind);
+        Assert.Equal(HealthKind.Unverified, book.Get("squad-condition")!.Kind);
         Assert.Equal(new HealthSummary(2, 2, BadgeLevel.Good), book.Summary());
         Assert.Equal(version + 1, book.Version);
     }

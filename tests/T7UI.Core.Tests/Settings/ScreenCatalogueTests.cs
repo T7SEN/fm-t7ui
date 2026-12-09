@@ -11,11 +11,6 @@ public sealed class ScreenCatalogueTests
 
     private static readonly string[] ExpectedKeys =
     {
-        "StaffProfile",
-        "StaffSearch",
-        "StaffRecruitment",
-        "ClubStaff",
-        "ManagerCreation",
         "SquadTable",
         "TacticsTable",
         "PlayerProfile",
@@ -25,11 +20,6 @@ public sealed class ScreenCatalogueTests
 
     public static TheoryData<Screen> Screens { get; } = new()
     {
-        Screen.StaffProfile,
-        Screen.StaffSearch,
-        Screen.StaffRecruitment,
-        Screen.ClubStaff,
-        Screen.ManagerCreation,
         Screen.SquadTable,
         Screen.TacticsTable,
         Screen.PlayerProfile,
@@ -39,8 +29,6 @@ public sealed class ScreenCatalogueTests
 
     public static TheoryData<string, Screen[]> FeatureScreens { get; } = new()
     {
-        { "staff-numbers", new[] { Screen.StaffProfile, Screen.StaffRecruitment, Screen.ClubStaff, Screen.ManagerCreation } },
-        { "staff-search", new[] { Screen.StaffSearch } },
         { "squad-condition", new[] { Screen.SquadTable, Screen.TacticsTable } },
         { "jadedness", new[] { Screen.SquadTable, Screen.TacticsTable } },
         { "merged-technicals", new[] { Screen.PlayerProfile, Screen.PlayerTooltip } },
@@ -49,7 +37,7 @@ public sealed class ScreenCatalogueTests
 
     [Fact]
     [Trait("req", "REQ-SET-04")]
-    public void TheTenScreensAreInKeyOrder()
+    public void TheFiveScreensAreInKeyOrder()
     {
         Assert.Equal(Enum.GetValues<Screen>(), ScreenCatalogue.All);
         Assert.Equal(ExpectedKeys, ScreenCatalogue.All.Select(ScreenCatalogue.Key));
@@ -136,8 +124,6 @@ public sealed class ScreenCatalogueTests
         Assert.Equal(ScreenCatalogue.MaskFor("squad-condition"), ScreenCatalogue.MaskFor("jadedness"));
         int[] masks =
         {
-            ScreenCatalogue.MaskFor("staff-numbers"),
-            ScreenCatalogue.MaskFor("staff-search"),
             ScreenCatalogue.MaskFor("squad-condition"),
             ScreenCatalogue.MaskFor("merged-technicals"),
             ScreenCatalogue.MaskFor("match-tiles"),
@@ -157,6 +143,8 @@ public sealed class ScreenCatalogueTests
     [Trait("req", "REQ-SET-04")]
     [InlineData("badge")]
     [InlineData("colours")]
+    [InlineData("staff-numbers")]
+    [InlineData("staff-search")]
     [InlineData("")]
     public void TheBadgeAndUnknownIdsHaveNoScreens(string featureId)
     {
@@ -168,9 +156,9 @@ public sealed class ScreenCatalogueTests
     [Trait("req", "REQ-SET-04")]
     public void AnUndefinedScreenThrowsForItsKeyAndHasNoBit()
     {
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => ScreenCatalogue.Key((Screen)10));
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => ScreenCatalogue.Key((Screen)5));
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => ScreenCatalogue.Description((Screen)(-1)));
-        Assert.Equal(0, ScreenCatalogue.Bit((Screen)10));
+        Assert.Equal(0, ScreenCatalogue.Bit((Screen)5));
         Assert.Equal(0, ScreenCatalogue.Bit((Screen)(-1)));
     }
 
@@ -179,7 +167,7 @@ public sealed class ScreenCatalogueTests
     public void TheListsCannotBeChangedThroughACast()
     {
         Assert.False(ScreenCatalogue.All is Screen[]);
-        Assert.False(ScreenCatalogue.ScreensFor("staff-numbers") is Screen[]);
+        Assert.False(ScreenCatalogue.ScreensFor("merged-technicals") is Screen[]);
         Assert.False(ScreenCatalogue.ScreensFor("match-tiles") is Screen[]);
     }
 
@@ -188,7 +176,7 @@ public sealed class ScreenCatalogueTests
     public void TheListsAreMadeOnce()
     {
         Assert.Same(ScreenCatalogue.ScreensFor("jadedness"), ScreenCatalogue.ScreensFor("squad-condition"));
-        Assert.Same(ScreenCatalogue.ScreensFor("staff-numbers"), ScreenCatalogue.ScreensFor("staff-numbers"));
+        Assert.Same(ScreenCatalogue.ScreensFor("merged-technicals"), ScreenCatalogue.ScreensFor("merged-technicals"));
         Assert.Same(ScreenCatalogue.ScreensFor("badge"), ScreenCatalogue.ScreensFor("no-such-feature"));
     }
 }

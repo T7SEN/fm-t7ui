@@ -7,11 +7,12 @@ namespace T7UI.Core.Tests.Health;
 
 public sealed class SimulatedAnchorsTests
 {
-    private static readonly string[] MatchTilesThenStaffSearch = { "match-tiles", "staff-search" };
-    private static readonly string[] StaffSearchThenMatchTiles = { "staff-search", "match-tiles" };
-    private static readonly string[] StaffSearchOnly = { "staff-search" };
+    private static readonly string[] MatchTilesThenMerged = { "match-tiles", "merged-technicals" };
+    private static readonly string[] MergedThenMatchTiles = { "merged-technicals", "match-tiles" };
+    private static readonly string[] MergedOnly = { "merged-technicals" };
     private static readonly string[] BadgeOnly = { "badge" };
-    private static readonly string[] UnknownNames = { "x", "y", "StaffSearch" };
+    private static readonly string[] RemovedStaffIds = { "staff-numbers", "staff-search" };
+    private static readonly string[] UnknownNames = { "x", "y", "MergedTechnicals" };
 
     [Theory]
     [Trait("req", "REQ-SET-06")]
@@ -33,18 +34,16 @@ public sealed class SimulatedAnchorsTests
     [Trait("req", "REQ-CORE-05")]
     public void IdsAreTrimmedAndKeepTheirOrder()
     {
-        SimulatedAnchors parsed = SimulatedAnchors.Parse(" match-tiles ,staff-search");
+        SimulatedAnchors parsed = SimulatedAnchors.Parse(" match-tiles ,merged-technicals");
 
         Assert.True(parsed.Any);
-        Assert.Equal(MatchTilesThenStaffSearch, parsed.Ids);
+        Assert.Equal(MatchTilesThenMerged, parsed.Ids);
         Assert.Empty(parsed.Unknown);
         Assert.Null(parsed.UnknownLine());
     }
 
     [Theory]
     [Trait("req", "REQ-CORE-05")]
-    [InlineData("staff-numbers")]
-    [InlineData("staff-search")]
     [InlineData("squad-condition")]
     [InlineData("jadedness")]
     [InlineData("merged-technicals")]
@@ -58,28 +57,38 @@ public sealed class SimulatedAnchorsTests
     [Trait("req", "REQ-CORE-05")]
     public void IdsMatchWithoutRegardToCaseAndTakeTheCataloguesSpelling()
     {
-        SimulatedAnchors parsed = SimulatedAnchors.Parse("Staff-Search, MATCH-TILES");
+        SimulatedAnchors parsed = SimulatedAnchors.Parse("Merged-Technicals, MATCH-TILES");
 
-        Assert.Equal(StaffSearchThenMatchTiles, parsed.Ids);
+        Assert.Equal(MergedThenMatchTiles, parsed.Ids);
     }
 
     [Fact]
     [Trait("req", "REQ-CORE-05")]
     public void RepeatedIdsCountOnce()
     {
-        SimulatedAnchors parsed = SimulatedAnchors.Parse("match-tiles, staff-search, Match-Tiles, match-tiles");
+        SimulatedAnchors parsed = SimulatedAnchors.Parse("match-tiles, merged-technicals, Match-Tiles, match-tiles");
 
-        Assert.Equal(MatchTilesThenStaffSearch, parsed.Ids);
+        Assert.Equal(MatchTilesThenMerged, parsed.Ids);
     }
 
     [Fact]
     [Trait("req", "REQ-CORE-05")]
     public void EmptyNamesAreSkipped()
     {
-        SimulatedAnchors parsed = SimulatedAnchors.Parse(",, staff-search ,,");
+        SimulatedAnchors parsed = SimulatedAnchors.Parse(",, merged-technicals ,,");
 
-        Assert.Equal(StaffSearchOnly, parsed.Ids);
+        Assert.Equal(MergedOnly, parsed.Ids);
         Assert.Empty(parsed.Unknown);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-CORE-05")]
+    public void TheRemovedStaffFeaturesAreUnknown()
+    {
+        SimulatedAnchors parsed = SimulatedAnchors.Parse("staff-numbers, staff-search");
+
+        Assert.False(parsed.Any);
+        Assert.Equal(RemovedStaffIds, parsed.Unknown);
     }
 
     [Fact]
@@ -97,11 +106,11 @@ public sealed class SimulatedAnchorsTests
     [Trait("req", "REQ-CORE-05")]
     public void UnknownNamesAreReturnedOnceInOrderForOneWarning()
     {
-        SimulatedAnchors parsed = SimulatedAnchors.Parse("x, staff-search, y, X, StaffSearch");
+        SimulatedAnchors parsed = SimulatedAnchors.Parse("x, merged-technicals, y, X, MergedTechnicals");
 
-        Assert.Equal(StaffSearchOnly, parsed.Ids);
+        Assert.Equal(MergedOnly, parsed.Ids);
         Assert.Equal(UnknownNames, parsed.Unknown);
-        Assert.Equal("T7UI dev: SimulateMissingAnchors ignores unknown feature ids: x, y, StaffSearch", parsed.UnknownLine());
+        Assert.Equal("T7UI dev: SimulateMissingAnchors ignores unknown feature ids: x, y, MergedTechnicals", parsed.UnknownLine());
     }
 
     [Fact]
@@ -132,7 +141,7 @@ public sealed class SimulatedAnchorsTests
     [Trait("req", "REQ-CORE-05")]
     public void TheListsCannotBeChangedThroughACast()
     {
-        SimulatedAnchors parsed = SimulatedAnchors.Parse("staff-search, x");
+        SimulatedAnchors parsed = SimulatedAnchors.Parse("merged-technicals, x");
 
         _ = Assert.Throws<NotSupportedException>(() => ((IList<string>)parsed.Ids).Add("match-tiles"));
         _ = Assert.Throws<NotSupportedException>(() => ((IList<string>)parsed.Unknown).Add("y"));

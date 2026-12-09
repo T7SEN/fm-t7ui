@@ -10,21 +10,16 @@ namespace T7UI.Features;
 /// <summary>
 /// The features in this build, their switches and their health (REQ-SET-03,
 /// REQ-HEALTH-01). A feature joins the table in the phase that builds it: the
-/// health badge in P2, the staff numbers and staff search numbers in P3, squad condition and
-/// jadedness in P4 (the M0 jadedness proof it replaces is removed), merged technicals and match tiles in P5. From P6 a
-/// feature whose screens are all off counts as switched off. The table is changed on the main
+/// health badge in P2, squad condition and jadedness in P4 (the M0 jadedness proof it replaces
+/// is removed), merged technicals and match tiles in P5. The staff numbers and staff search
+/// numbers of P3 were removed in 1.0.0-beta.2, because FM27 27.2.0 shows staff numbers itself
+/// (decision D-076). From P6 a feature whose screens are all off counts as switched off. The table is changed on the main
 /// thread only; the health book itself is thread-safe.
 /// </summary>
 internal static class FeatureTable
 {
     /// <summary>The health badge and panel.</summary>
     internal const string Badge = FeatureCatalogue.Badge;
-
-    /// <summary>Feature 1: staff attributes as numbers outside staff search (REQ-STAFF-01 to REQ-STAFF-03).</summary>
-    internal const string StaffNumbers = "staff-numbers";
-
-    /// <summary>Feature 5: staff attributes as numbers in staff search, cells and filters (REQ-STAFF-04, REQ-STAFF-05).</summary>
-    internal const string StaffSearch = "staff-search";
 
     /// <summary>Feature 3: Condition and Match Sharpness as coloured %, the injury icon, the Morale word and full headers (REQ-SQUAD-01 to REQ-SQUAD-05).</summary>
     internal const string SquadCondition = "squad-condition";
@@ -50,8 +45,6 @@ internal static class FeatureTable
     {
         // The badge is listed but not counted on itself, so a real failure of everything else shows red (D-027).
         Add(new FeatureInfo(Badge, "Health badge", IsDev: false, CountsOnBadge: false), static () => T7UISettings.IsSwitchOn("HealthBadge"));
-        AddUserFeature(StaffNumbers);
-        AddUserFeature(StaffSearch);
         AddUserFeature(SquadCondition);
         AddUserFeature(Jadedness);
         AddUserFeature(MergedTechnicals);

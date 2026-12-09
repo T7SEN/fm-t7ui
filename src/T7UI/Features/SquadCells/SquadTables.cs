@@ -450,11 +450,16 @@ internal static class SquadTables
         for (int i = PendingCells.Count - 1; i >= 0; i--)
         {
             PendingCell pending = PendingCells[i];
+
+            // Each cell leaves the list once: the catch removes it only if nothing above did, so
+            // an error after the removal is counted, not hidden behind an index error.
+            bool removed = false;
             try
             {
                 if (!Tables.ContainsKey(pending.State.Pointer) || !pending.State.ScreenOn || !IsApplied(SquadColumns.FeatureOf(pending.Kind)))
                 {
                     PendingCells.RemoveAt(i);
+                    removed = true;
                     continue;
                 }
 
@@ -464,6 +469,7 @@ internal static class SquadTables
                     if (now - pending.Born > PendingFrames)
                     {
                         PendingCells.RemoveAt(i);
+                        removed = true;
                         NoteMissing(pending.State, pending.ColumnId);
                     }
 
@@ -471,6 +477,7 @@ internal static class SquadTables
                 }
 
                 PendingCells.RemoveAt(i);
+                removed = true;
                 SquadCellLink? link = Insert(pending.State, element, image, setter, pending.Kind);
                 if (link is not null)
                 {
@@ -481,7 +488,11 @@ internal static class SquadTables
             catch (Exception)
             {
                 // A cell of a closed screen; the others still get their text.
-                PendingCells.RemoveAt(i);
+                if (!removed)
+                {
+                    PendingCells.RemoveAt(i);
+                }
+
                 Failed++;
             }
         }

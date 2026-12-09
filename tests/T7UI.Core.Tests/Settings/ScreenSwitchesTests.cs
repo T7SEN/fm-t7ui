@@ -55,27 +55,27 @@ public sealed class ScreenSwitchesTests
     [Trait("req", "REQ-SET-04")]
     public void EqualSnapshotsCompareEqual()
     {
-        ScreenSwitches a = ScreenSwitches.AllOn.With(Screen.StaffSearch, false).With(Screen.PlayerTooltip, false);
-        ScreenSwitches b = ScreenSwitches.AllOn.With(Screen.PlayerTooltip, false).With(Screen.StaffSearch, false);
+        ScreenSwitches a = ScreenSwitches.AllOn.With(Screen.MatchScreen, false).With(Screen.PlayerTooltip, false);
+        ScreenSwitches b = ScreenSwitches.AllOn.With(Screen.PlayerTooltip, false).With(Screen.MatchScreen, false);
 
         Assert.True(a == b);
         Assert.False(a != b);
         Assert.True(a.Equals((object)b));
         Assert.Equal(a.GetHashCode(), b.GetHashCode());
         Assert.NotEqual(a, ScreenSwitches.AllOn);
-        Assert.False(a.Equals("StaffSearch"));
+        Assert.False(a.Equals("MatchScreen"));
     }
 
     [Fact]
     [Trait("req", "REQ-SET-04")]
     public void ChangedFindsExactlyTheScreensThatDiffer()
     {
-        ScreenSwitches before = ScreenSwitches.AllOn.With(Screen.ClubStaff, false);
+        ScreenSwitches before = ScreenSwitches.AllOn.With(Screen.PlayerProfile, false);
         ScreenSwitches after = ScreenSwitches.AllOn.With(Screen.SquadTable, false);
 
         List<Screen> changed = ScreenCatalogue.All.Where(screen => after.Changed(screen, before)).ToList();
 
-        Assert.Equal(new[] { Screen.ClubStaff, Screen.SquadTable }, changed);
+        Assert.Equal(new[] { Screen.SquadTable, Screen.PlayerProfile }, changed);
         Assert.DoesNotContain(ScreenCatalogue.All, screen => after.Changed(screen, after));
     }
 
@@ -88,7 +88,7 @@ public sealed class ScreenSwitchesTests
 
         Assert.True(after.ChangedFor("squad-condition", before));
         Assert.True(after.ChangedFor("jadedness", before));
-        Assert.False(after.ChangedFor("staff-numbers", before));
+        Assert.False(after.ChangedFor("merged-technicals", before));
         Assert.False(after.ChangedFor("badge", before));
     }
 
@@ -101,22 +101,8 @@ public sealed class ScreenSwitchesTests
         Assert.True(before.With(Screen.PlayerProfile, false).ChangedFor("merged-technicals", before));
         Assert.True(before.With(Screen.PlayerTooltip, false).ChangedFor("merged-technicals", before));
         Assert.False(before.With(Screen.MatchScreen, false).ChangedFor("merged-technicals", before));
-        Assert.False(before.With(Screen.StaffProfile, false).ChangedFor("merged-technicals", before));
+        Assert.False(before.With(Screen.SquadTable, false).ChangedFor("merged-technicals", before));
         Assert.False(before.With(Screen.PlayerTooltip, false).ChangedFor("match-tiles", before));
-    }
-
-    [Fact]
-    [Trait("req", "REQ-SET-04")]
-    public void ChangedForStaffSearchLooksOnlyAtTheStaffSearchScreen()
-    {
-        ScreenSwitches before = ScreenSwitches.AllOn;
-        ScreenSwitches searchOff = before.With(Screen.StaffSearch, false);
-
-        Assert.True(searchOff.ChangedFor("staff-search", before));
-        Assert.True(before.ChangedFor("staff-search", searchOff));
-        Assert.False(searchOff.ChangedFor("staff-numbers", before));
-        Assert.False(before.With(Screen.StaffRecruitment, false).ChangedFor("staff-search", before));
-        Assert.False(before.With(Screen.ClubStaff, false).ChangedFor("staff-search", before));
     }
 
     [Fact]
@@ -136,23 +122,6 @@ public sealed class ScreenSwitchesTests
 
     [Fact]
     [Trait("req", "REQ-SET-04")]
-    public void StaffSearchIsAllOffWithItsOneScreenOffWhateverTheOtherStaffScreens()
-    {
-        ScreenSwitches searchOff = ScreenSwitches.AllOn.With(Screen.StaffSearch, false);
-        ScreenSwitches othersOff = ScreenSwitches.AllOn
-            .With(Screen.StaffProfile, false)
-            .With(Screen.StaffRecruitment, false)
-            .With(Screen.ClubStaff, false)
-            .With(Screen.ManagerCreation, false);
-
-        Assert.True(searchOff.AllOffFor("staff-search"));
-        Assert.False(searchOff.AllOffFor("staff-numbers"));
-        Assert.False(othersOff.AllOffFor("staff-search"));
-        Assert.True(othersOff.AllOffFor("staff-numbers"));
-    }
-
-    [Fact]
-    [Trait("req", "REQ-SET-04")]
     public void AFeatureIsAllOffOnlyWhenEveryOneOfItsScreensIsOff()
     {
         ScreenSwitches oneOff = ScreenSwitches.AllOn.With(Screen.SquadTable, false);
@@ -162,21 +131,7 @@ public sealed class ScreenSwitchesTests
         Assert.False(oneOff.AllOffFor("squad-condition"));
         Assert.True(bothOff.AllOffFor("squad-condition"));
         Assert.True(bothOff.AllOffFor("jadedness"));
-        Assert.False(bothOff.AllOffFor("staff-numbers"));
-    }
-
-    [Fact]
-    [Trait("req", "REQ-SET-04")]
-    public void StaffNumbersNeedsAllFourOfItsScreensOff()
-    {
-        ScreenSwitches three = ScreenSwitches.AllOn
-            .With(Screen.StaffProfile, false)
-            .With(Screen.StaffRecruitment, false)
-            .With(Screen.ClubStaff, false);
-
-        Assert.False(three.AllOffFor("staff-numbers"));
-        Assert.True(three.With(Screen.ManagerCreation, false).AllOffFor("staff-numbers"));
-        Assert.False(three.With(Screen.ManagerCreation, false).AllOffFor("staff-search"));
+        Assert.False(bothOff.AllOffFor("merged-technicals"));
     }
 
     [Fact]
@@ -191,6 +146,7 @@ public sealed class ScreenSwitchesTests
 
         Assert.False(everyOff.AllOffFor("badge"));
         Assert.False(everyOff.AllOffFor("no-such-feature"));
+        Assert.False(everyOff.AllOffFor("staff-numbers"));
         Assert.True(everyOff.AllOffFor("match-tiles"));
     }
 
@@ -205,9 +161,9 @@ public sealed class ScreenSwitchesTests
     [Trait("req", "REQ-SET-04")]
     public void OffListNamesTheOffScreensInKeyOrder()
     {
-        ScreenSwitches screens = ScreenSwitches.AllOn.With(Screen.MatchScreen, false).With(Screen.StaffSearch, false);
+        ScreenSwitches screens = ScreenSwitches.AllOn.With(Screen.MatchScreen, false).With(Screen.PlayerProfile, false);
 
-        Assert.Equal("StaffSearch, MatchScreen", screens.OffList());
+        Assert.Equal("PlayerProfile, MatchScreen", screens.OffList());
         Assert.Equal(screens.OffList(), screens.ToString());
     }
 }

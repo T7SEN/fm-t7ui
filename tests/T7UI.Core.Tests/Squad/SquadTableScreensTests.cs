@@ -57,7 +57,7 @@ public sealed class SquadTableScreensTests
     public void OtherScreensDoNotTouchTheSquadKinds()
     {
         ScreenSwitches screens = ScreenSwitches.AllOn
-            .With(Screen.StaffProfile, on: false)
+            .With(Screen.PlayerProfile, on: false)
             .With(Screen.MatchScreen, on: false)
             .With(Screen.PlayerTooltip, on: false);
 

@@ -6,7 +6,6 @@ using SI.Bindable;
 using T7UI.Core;
 using T7UI.Core.Settings;
 using T7UI.Core.Squad;
-using T7UI.Core.StaffTable;
 using T7UI.Guard;
 using T7UI.Settings;
 
