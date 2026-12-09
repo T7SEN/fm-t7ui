@@ -550,3 +550,9 @@ Every departure from the project brief, and every choice later work depends on, 
 - **Brief said:** releases on GitHub, sortitoutsi and FM Scout (R9).
 - **Why:** the 1.0.0-beta.1 page sent to FM Scout on 2026-11-29 was still waiting for a moderator on 2026-12-09, and a page that waits has no edit option, so it could not take the 1.0.0-beta.2 text and zip.
 - **Effect:** the listing drops its FM Scout line, and the 1.0.0-beta.2 release record shows FM Scout as paused. D-074 and the 1.0.0-beta.1 records stay as the history of that upload. The FM Scout copies of the text and pictures stay in the maintainer's notes for a later return.
+
+## D-078 A report written after a forced error is marked and replaced at the next start (2026-12-09)
+
+- **Decision:** once `Dev.ThrowInHook` has thrown in a session, the self-check report written in that session gets the header line `Dev: forced errors`, after the other `Dev:` lines. The mark stays for the rest of the session, even after the switch goes back off, because the features the test switched off stay off until the game restarts. As with every `Dev:` line, the next start writes the report again (D-064, D-070). A session that kept the report at start takes it over at its first forced error, so the report shows the test's result, with the mark. This extends D-064 and D-070.
+- **Why:** the forced-error test left no mark in the report. A report written in that session, for example the first one after a new T7UI version, named the same T7UI version, game build, store build and BepInEx build as the next normal session, so that session kept it. The report then listed working features as disabled. A dev build carries the same version, so it didn't help either.
+- **Effect:** nothing changes for players with the Dev section off. The rule is `SelfCheckReport.Text` and the `ForcedErrorsLine` in Core, with 8 new Core tests (1133 in all); the plugin reads `SafeHook.ForcedErrorThrown`. REQ-HEALTH-01 amended.
