@@ -567,6 +567,7 @@ public sealed class SelfCheckReportTests
     {
         Assert.StartsWith(SelfCheckReport.DevLinePrefix, SelfCheckReport.SimulatedLinePrefix, StringComparison.Ordinal);
         Assert.StartsWith(SelfCheckReport.DevLinePrefix, SelfCheckReport.SimulatedAllLine, StringComparison.Ordinal);
+        Assert.StartsWith(SelfCheckReport.DevLinePrefix, SelfCheckReport.ForcedErrorsLine, StringComparison.Ordinal);
         Assert.Equal("Dev: ", SelfCheckReport.DevLinePrefix);
     }
 
@@ -574,6 +575,7 @@ public sealed class SelfCheckReportTests
     [Trait("req", "REQ-HEALTH-01")]
     [InlineData("Dev: simulated all disabled")]
     [InlineData("Dev: simulated missing anchors: jadedness")]
+    [InlineData("Dev: forced errors")]
     [InlineData("Dev: a line a later version adds")]
     public void AReportWithAnyDevHeaderLineIsWrittenAgain(string devLine)
     {
@@ -621,6 +623,100 @@ public sealed class SelfCheckReportTests
         string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-11-29 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, Array.Empty<string>(), simulatedAllDisabled: false);
 
         Assert.False(SelfCheckReport.ShouldWrite(text, "0.0.1", Build, "unknown", simulating: false));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void TextAfterAForcedErrorHasItsDevLineAfterTheBadge()
+    {
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+
+        string text = SelfCheckReport.Text("0.0.1", Build, Be793, "2026-12-09 21:40:00", MixedRows, new HealthSummary(1, 4, BadgeLevel.Warn), settings, Array.Empty<string>(), simulatedAllDisabled: false, forcedErrors: true);
+
+        Assert.StartsWith(
+            "T7UI self-check\n"
+            + "T7UI: 0.0.1\n"
+            + "Game: 27.1.1+2511875\n"
+            + "Store: GamePass 0.9.2562.0\n"
+            + "BepInEx: " + Be793 + "\n"
+            + "Written: 2026-12-09 21:40:00\n"
+            + "Badge: T7UI ⚠ 1/4\n"
+            + "Dev: forced errors\n"
+            + "Colour overrides: none\n",
+            text,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void TheForcedErrorsLineComesAfterTheSimulationLines()
+    {
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+
+        string text = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-12-09 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, MergedAndMatchTiles, simulatedAllDisabled: true, forcedErrors: true);
+
+        Assert.Contains(
+            "Badge: T7UI ⚠ 2/3\n"
+            + "Dev: simulated missing anchors: merged-technicals, match-tiles\n"
+            + "Dev: simulated all disabled\n"
+            + "Dev: forced errors\n"
+            + "Colour overrides: none\n",
+            text,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void TextWithoutAForcedErrorHasNoForcedErrorsLine()
+    {
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+
+        string withFlag = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-12-09 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, MergedAndMatchTiles, simulatedAllDisabled: true, forcedErrors: false);
+        string without = SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-12-09 10:00:00", MixedRows, new HealthSummary(2, 3, BadgeLevel.Warn), settings, MergedAndMatchTiles, simulatedAllDisabled: true);
+
+        Assert.Equal(without, withFlag);
+        Assert.DoesNotContain(SelfCheckReport.ForcedErrorsLine, withFlag, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void TextAfterAForcedErrorWithANullDryRunListThrows()
+    {
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+
+        _ = Assert.Throws<ArgumentNullException>(() =>
+            SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-12-09 10:00:00", Array.Empty<FeatureRow>(), new HealthSummary(0, 0, BadgeLevel.Good), settings, null!, simulatedAllDisabled: false, forcedErrors: true));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void TextAfterAForcedErrorWithNullSettingsThrows()
+    {
+        _ = Assert.Throws<ArgumentNullException>(() =>
+            SelfCheckReport.Text("0.0.1", Build, "unknown", "2026-12-09 10:00:00", Array.Empty<FeatureRow>(), new HealthSummary(0, 0, BadgeLevel.Good), null!, Array.Empty<string>(), simulatedAllDisabled: false, forcedErrors: true));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void AReportWrittenAfterAForcedErrorIsReplacedByTheNextNormalStart()
+    {
+        // Both reports name the same T7UI version, game build, store build and BepInEx build.
+        // Before D-078 the next start kept the first one and listed the features the test
+        // switched off as disabled.
+        SettingsReport settings = new(Array.Empty<string>(), ScreenSwitches.AllOn, DebugLog: false);
+        string forced = SelfCheckReport.Text("0.0.1", Build, Be793, "2026-12-09 21:40:00", MixedRows, new HealthSummary(1, 4, BadgeLevel.Warn), settings, Array.Empty<string>(), simulatedAllDisabled: false, forcedErrors: true);
+        string normal = SelfCheckReport.Text("0.0.1", Build, Be793, "2026-12-09 21:52:00", MixedRows, new HealthSummary(4, 4, BadgeLevel.Good), settings, Array.Empty<string>(), simulatedAllDisabled: false, forcedErrors: false);
+
+        Assert.True(SelfCheckReport.ShouldWrite(forced, "0.0.1", Build, Be793, simulating: false));
+        Assert.True(SelfCheckReport.ShouldWrite(forced.Replace("\n", "\r\n", StringComparison.Ordinal), "0.0.1", Build, Be793, simulating: false));
+        Assert.False(SelfCheckReport.ShouldWrite(normal, "0.0.1", Build, Be793, simulating: false));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void AForcedErrorsLineBelowTheHeaderKeepsTheReport()
+    {
+        Assert.False(SelfCheckReport.ShouldWrite(ReportHead("0.0.1") + SelfCheckReport.ForcedErrorsLine + "\n", "0.0.1", Build, Be793, simulating: false));
     }
 
     [Fact]

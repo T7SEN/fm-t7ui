@@ -10,7 +10,8 @@ namespace T7UI.Core.Health;
 /// The self-check report (REQ-HEALTH-01): its file name, its text, the rule for when a session
 /// writes it and the one summary line for LogOutput.log. One report per game build; a session
 /// writes it when the T7UI version, game build, store build or BepInEx build is new to the file,
-/// for a dry run, and when the file was written with a Dev simulation on.
+/// for a dry run, and when the file was written with a Dev simulation on or after a forced error
+/// (Dev.ThrowInHook).
 /// </summary>
 public static class SelfCheckReport
 {
@@ -38,6 +39,13 @@ public static class SelfCheckReport
     /// <summary>The header line of a report written while Dev.SimulateAllDisabled is on.</summary>
     public const string SimulatedAllLine = DevLinePrefix + "simulated all disabled";
 
+    /// <summary>
+    /// The header line of a report written in a session where Dev.ThrowInHook threw at least
+    /// once (decision D-078). The features the test switched off stay off for the rest of that
+    /// session, so the report does not describe a normal start.
+    /// </summary>
+    public const string ForcedErrorsLine = DevLinePrefix + "forced errors";
+
     /// <summary>"selfcheck-" + build.FileSafe + ".txt", for example "selfcheck-27.1.1-2511875.txt".</summary>
     public static string FileName(BuildId build)
     {
@@ -54,7 +62,7 @@ public static class SelfCheckReport
     /// </summary>
     public static string Text(string t7uiVersion, BuildId build, string bepInExVersion, string writtenAt, IReadOnlyList<FeatureRow> rows, HealthSummary summary)
     {
-        return Build(t7uiVersion, build, bepInExVersion, writtenAt, rows, summary, null, Array.Empty<string>(), simulatedAllDisabled: false);
+        return Build(t7uiVersion, build, bepInExVersion, writtenAt, rows, summary, null, Array.Empty<string>(), simulatedAllDisabled: false, forcedErrors: false);
     }
 
     /// <summary>
@@ -65,7 +73,7 @@ public static class SelfCheckReport
     public static string Text(string t7uiVersion, BuildId build, string bepInExVersion, string writtenAt, IReadOnlyList<FeatureRow> rows, HealthSummary summary, SettingsReport settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        return Build(t7uiVersion, build, bepInExVersion, writtenAt, rows, summary, settings, Array.Empty<string>(), simulatedAllDisabled: false);
+        return Build(t7uiVersion, build, bepInExVersion, writtenAt, rows, summary, settings, Array.Empty<string>(), simulatedAllDisabled: false, forcedErrors: false);
     }
 
     /// <summary>
@@ -82,7 +90,7 @@ public static class SelfCheckReport
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(simulatedMissing);
-        return Build(t7uiVersion, build, bepInExVersion, writtenAt, rows, summary, settings, simulatedMissing, simulatedAllDisabled: false);
+        return Build(t7uiVersion, build, bepInExVersion, writtenAt, rows, summary, settings, simulatedMissing, simulatedAllDisabled: false, forcedErrors: false);
     }
 
     /// <summary>
@@ -99,14 +107,29 @@ public static class SelfCheckReport
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(simulatedMissing);
-        return Build(t7uiVersion, build, bepInExVersion, writtenAt, rows, summary, settings, simulatedMissing, simulatedAllDisabled);
+        return Build(t7uiVersion, build, bepInExVersion, writtenAt, rows, summary, settings, simulatedMissing, simulatedAllDisabled, forcedErrors: false);
     }
 
     /// <summary>
-    /// True when this session writes the report (decisions D-022, D-064 and D-070). The report is
-    /// kept only while its header names the running session and it was written with no Dev
-    /// simulation on: the first header lines that start with "T7UI: ", "Game: ", "Store: " and
-    /// "BepInEx: " must equal <paramref name="version"/>, <see cref="BuildId.Product"/>,
+    /// The report text with the settings in use, both Dev simulations and the forced-error test.
+    /// It matches the overload before it and adds "Dev: forced errors"
+    /// (<see cref="ForcedErrorsLine"/>) after the other Dev lines when
+    /// <paramref name="forcedErrors"/> is true, that is when Dev.ThrowInHook threw in this session
+    /// (decision D-078). The next start never keeps a report with a Dev line
+    /// (<see cref="ShouldWrite"/>).
+    /// </summary>
+    public static string Text(string t7uiVersion, BuildId build, string bepInExVersion, string writtenAt, IReadOnlyList<FeatureRow> rows, HealthSummary summary, SettingsReport settings, IReadOnlyList<string> simulatedMissing, bool simulatedAllDisabled, bool forcedErrors)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(simulatedMissing);
+        return Build(t7uiVersion, build, bepInExVersion, writtenAt, rows, summary, settings, simulatedMissing, simulatedAllDisabled, forcedErrors);
+    }
+
+    /// <summary>
+    /// True when this session writes the report (decisions D-022, D-064, D-070 and D-078). The
+    /// report is kept only while its header names the running session and it was written with no
+    /// Dev simulation on and no forced error: the first header lines that start with "T7UI: ",
+    /// "Game: ", "Store: " and "BepInEx: " must equal <paramref name="version"/>, <see cref="BuildId.Product"/>,
     /// <see cref="BuildId.Store"/> and <paramref name="bepInExVersion"/> (ordinal, after a
     /// trailing carriage return is trimmed), and no header line may start with "Dev: "
     /// (<see cref="DevLinePrefix"/>). So the session writes when no file exists
@@ -228,7 +251,7 @@ public static class SelfCheckReport
             fileName);
     }
 
-    private static string Build(string t7uiVersion, BuildId build, string bepInExVersion, string writtenAt, IReadOnlyList<FeatureRow> rows, HealthSummary summary, SettingsReport? settings, IReadOnlyList<string> simulatedMissing, bool simulatedAllDisabled)
+    private static string Build(string t7uiVersion, BuildId build, string bepInExVersion, string writtenAt, IReadOnlyList<FeatureRow> rows, HealthSummary summary, SettingsReport? settings, IReadOnlyList<string> simulatedMissing, bool simulatedAllDisabled, bool forcedErrors)
     {
         ArgumentNullException.ThrowIfNull(build);
         ArgumentNullException.ThrowIfNull(rows);
@@ -249,6 +272,11 @@ public static class SelfCheckReport
         if (simulatedAllDisabled)
         {
             _ = text.Append(SimulatedAllLine).Append('\n');
+        }
+
+        if (forcedErrors)
+        {
+            _ = text.Append(ForcedErrorsLine).Append('\n');
         }
 
         if (settings is not null)

@@ -23,6 +23,14 @@ internal static class SafeHook
     // to the next frame step. Main thread only, like every patch.
     private static int s_gameDepth;
 
+    /// <summary>
+    /// True once the forced-error test (Dev.ThrowInHook) has thrown in this session. It stays
+    /// true after the setting goes back to false, because the features the test switched off stay
+    /// off until the game restarts. The self-check report reads it to add its "Dev: forced errors"
+    /// line (decision D-078). Main thread only.
+    /// </summary>
+    internal static bool ForcedErrorThrown { get; private set; }
+
     /// <summary>True once the fail-safe has switched the feature off.</summary>
     internal static bool IsDisabled(string feature)
     {
@@ -133,6 +141,7 @@ internal static class SafeHook
     {
         if (DevSettings.IsBound && DevSettings.ThrowInHook.Value)
         {
+            ForcedErrorThrown = true;
             throw new InvalidOperationException(TestThrowMessage);
         }
     }

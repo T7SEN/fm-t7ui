@@ -7,18 +7,21 @@ using T7UI.Core.Health;
 using T7UI.Core.Settings;
 using T7UI.Dev;
 using T7UI.Features;
+using T7UI.Guard;
 using T7UI.Settings;
 
 namespace T7UI.Health;
 
 /// <summary>
 /// Writes BepInEx\T7UI\selfcheck-&lt;build&gt;.txt and keeps it current while the session runs,
-/// with one summary line in LogOutput.log (REQ-HEALTH-01, decisions D-022, D-064 and D-070). One
-/// report per game build: a session writes it when no report exists for the build, when the
-/// report names another T7UI version, game build, store build or BepInEx build than the running
-/// session, when the report carries a "Dev: " header line (a dry run, or Dev.SimulateAllDisabled
-/// on while it was written), or when this session is a dry run (Dev.SimulateMissingAnchors);
-/// otherwise the file keeps showing the first session of this T7UI version on this game build,
+/// with one summary line in LogOutput.log (REQ-HEALTH-01, decisions D-022, D-064, D-070 and
+/// D-078). One report per game build: a session writes it when no report exists for the build,
+/// when the report names another T7UI version, game build, store build or BepInEx build than the
+/// running session, when the report carries a "Dev: " header line (a dry run,
+/// Dev.SimulateAllDisabled on or a forced error while it was written), when this session is a dry
+/// run (Dev.SimulateMissingAnchors), or from the first forced error (Dev.ThrowInHook) of this
+/// session, which puts the test's result in the report with a Dev line for the next start to
+/// replace; otherwise the file keeps showing the first session of this T7UI version on this game build,
 /// store build and BepInEx build. The report also lists the settings in use (colour overrides,
 /// screens off, debug log) and is written again after a settings check as well as after a health
 /// change. The plugin's frame hook runs the features' frame step before this one, so the first
@@ -33,9 +36,15 @@ internal static class SelfCheckWriter
     private const int HeadLimit = 4096;
 
     private static string? s_path;
+
+    // The report this session kept at start, which it takes over at its first forced error.
+    // Null once taken, when the session writes the report from the start, or when the report
+    // could not be read.
+    private static string? s_takeOverPath;
     private static string s_fileName = string.Empty;
     private static int s_writtenVersion = -1;
     private static int s_writtenSettings = -1;
+    private static bool s_writtenForced;
     private static long s_lastWriteMs;
 
     /// <summary>
@@ -46,6 +55,7 @@ internal static class SelfCheckWriter
     internal static void Start(string bepInExRoot, BuildId build)
     {
         s_path = null;
+        s_takeOverPath = null;
         try
         {
             s_fileName = SelfCheckReport.FileName(build);
@@ -55,30 +65,45 @@ internal static class SelfCheckWriter
             {
                 s_path = path;
             }
+            else
+            {
+                s_takeOverPath = path;
+            }
         }
         catch (Exception ex)
         {
             // Writing over a report that could not be read could lose the first session's record.
             s_path = null;
+            s_takeOverPath = null;
             Plugin.L.LogWarning($"T7UI self-check report not read: {LogText.OneLine(ex.Message)}");
         }
     }
 
     /// <summary>
-    /// Main thread, every frame. Costs three integer comparisons while nothing changed; writes
-    /// after a change, at most every two seconds.
+    /// Main thread, every frame. Costs a few comparisons while nothing changed; writes after a
+    /// change, at most every two seconds.
     /// </summary>
     internal static void Tick()
     {
+        bool forced = SafeHook.ForcedErrorThrown;
         string? path = s_path;
         if (path is null)
         {
-            return;
+            // Without this, a kept report would hide the forced-error test. This session's
+            // report now carries the Dev line, so the next normal start writes it again.
+            if (!forced || s_takeOverPath is null)
+            {
+                return;
+            }
+
+            path = s_takeOverPath;
+            s_path = path;
+            s_takeOverPath = null;
         }
 
         int version = FeatureTable.Health.Version;
         int settings = T7UISettings.Version;
-        if (version == s_writtenVersion && settings == s_writtenSettings)
+        if (version == s_writtenVersion && settings == s_writtenSettings && forced == s_writtenForced)
         {
             return;
         }
@@ -89,7 +114,7 @@ internal static class SelfCheckWriter
             return;
         }
 
-        Write(path, version, settings, now);
+        Write(path, version, settings, forced, now);
     }
 
     // The first characters of the report, or null when there is none. IOException and
@@ -117,7 +142,7 @@ internal static class SelfCheckWriter
         }
     }
 
-    private static void Write(string path, int version, int settingsVersion, long now)
+    private static void Write(string path, int version, int settingsVersion, bool forced, long now)
     {
         IReadOnlyList<FeatureRow> rows = FeatureTable.Health.Rows();
         HealthSummary summary = FeatureTable.Health.Summary();
@@ -127,7 +152,7 @@ internal static class SelfCheckWriter
             T7UISettings.OverrideNames(),
             T7UISettings.Screens,
             T7UISettings.DebugLogOn);
-        string text = SelfCheckReport.Text(Plugin.Version, build, Plugin.BepInExVersion, writtenAt, rows, summary, settings, DevSettings.MissingAnchors.Ids, FeatureTable.Health.SimulateAllDisabled);
+        string text = SelfCheckReport.Text(Plugin.Version, build, Plugin.BepInExVersion, writtenAt, rows, summary, settings, DevSettings.MissingAnchors.Ids, FeatureTable.Health.SimulateAllDisabled, forced);
 
         try
         {
@@ -158,6 +183,7 @@ internal static class SelfCheckWriter
         bool first = s_writtenVersion < 0;
         s_writtenVersion = version;
         s_writtenSettings = settingsVersion;
+        s_writtenForced = forced;
         s_lastWriteMs = now;
         if (first)
         {
