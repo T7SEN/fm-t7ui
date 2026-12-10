@@ -98,7 +98,7 @@ The BepInEx documentation names the log `LogOutput.txt`; build be.793 writes `Lo
 
 If you see `T7UI <version> failed to start:` instead, or no T7UI line at all, please report it as the [README](../README.md#reporting-a-problem) explains.
 
-The settings file `<game folder>\BepInEx\config\t7sen.fm27.ui.cfg` is written at this first start. The [README](../README.md#settings) explains every setting.
+The settings file `<game folder>\BepInEx\config\t7sen.fm27.ui.cfg` is written at this first start. [Settings](settings.md) explains every setting.
 
 ## 7. Uninstall
 

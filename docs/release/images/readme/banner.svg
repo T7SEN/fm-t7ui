@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img">
+<title>T7UI: numbers where FM27 shows words, built so a patch never crashes your game.</title>
+<defs>
+<linearGradient id="frame" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1280" y2="0" spreadMethod="repeat">
+<stop offset="0" stop-color="#ef4444"/><stop offset="0.25" stop-color="#a855f7"/><stop offset="0.5" stop-color="#3b82f6"/>
+<stop offset="0.75" stop-color="#a855f7"/><stop offset="1" stop-color="#ef4444"/>
+</linearGradient>
+<linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#ef4444"/><stop offset="0.5" stop-color="#a855f7"/><stop offset="1" stop-color="#3b82f6"/>
+</linearGradient>
+<linearGradient id="word" gradientUnits="userSpaceOnUse" x1="520" y1="0" x2="760" y2="0">
+<stop offset="0" stop-color="#ef4444"/><stop offset="0.5" stop-color="#a855f7"/><stop offset="1" stop-color="#3b82f6"/>
+</linearGradient>
+<radialGradient id="glowL" cx="0.18" cy="0.2" r="0.5"><stop offset="0" stop-color="#a855f7" stop-opacity="0.22"/><stop offset="1" stop-color="#a855f7" stop-opacity="0"/></radialGradient>
+<radialGradient id="glowR" cx="0.85" cy="0.9" r="0.45"><stop offset="0" stop-color="#3b82f6" stop-opacity="0.18"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient>
+<clipPath id="ring"><path clip-rule="evenodd" d="M24 0H1256A24 24 0 0 1 1280 24V376A24 24 0 0 1 1256 400H24A24 24 0 0 1 0 376V24A24 24 0 0 1 24 0Z M24 6A18 18 0 0 0 6 24V376A18 18 0 0 0 24 394H1256A18 18 0 0 0 1274 376V24A18 18 0 0 0 1256 6Z"/></clipPath>
+<filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<style>
+.slide { animation: slide 8s linear infinite; }
+.pulse { animation: pulse 3s ease-in-out infinite; }
+@keyframes slide { from { transform: translateX(0); } to { transform: translateX(1280px); } }
+@keyframes pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) {
+.slide, .pulse { animation: none; }
+.pulse { opacity: 0.5; }
+}
+</style>
+<rect x="2" y="2" width="1276" height="396" rx="22" fill="#111114"/>
+<rect x="2" y="2" width="1276" height="396" rx="22" fill="url(#glowL)"/>
+<rect x="2" y="2" width="1276" height="396" rx="22" fill="url(#glowR)"/>
+<g clip-path="url(#ring)"><rect class="slide" x="-1280" y="0" width="2560" height="400" fill="url(#frame)"/></g>
+<g transform="translate(582.0 38) scale(0.25)">
+<polygon class="pulse" points="464.22 0 464.22 7.43 411.18 73.13 186.22 351.77 113.09 442.36 113.09 325.94 186.22 235.35 317.19 73.13 186.22 73.13 186.22 164.38 113.09 254.97 113.09 73.13 0 73.13 0 0 464.22 0" fill="url(#mark)" filter="url(#blur)"/>
+<polygon points="464.22 0 464.22 7.43 411.18 73.13 186.22 351.77 113.09 442.36 113.09 325.94 186.22 235.35 317.19 73.13 186.22 73.13 186.22 164.38 113.09 254.97 113.09 73.13 0 73.13 0 0 464.22 0" fill="url(#mark)"/>
+</g>
+<text x="640.0" y="250" text-anchor="middle" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="104" font-weight="800" fill="url(#word)">T7UI</text>
+<g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="30" fill="#e6edf3" text-anchor="middle">
+<text x="640.0" y="310">Numbers where FM27 shows words,</text>
+<text x="640.0" y="352">built so a patch never crashes your game.</text>
+</g>
+</svg>

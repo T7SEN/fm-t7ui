@@ -1,207 +1,91 @@
-# T7UI
+<p align="center">
+  <img src="docs/release/images/readme/banner.svg" width="830" alt="T7UI: numbers where FM27 shows words, built so a patch never crashes your game.">
+</p>
 
-Numbers where FM27 shows words, built so a patch never crashes your game.
+<p align="center">
+  <a href="https://github.com/T7SEN/fm-t7ui/releases"><img src="https://img.shields.io/github/v/release/T7SEN/fm-t7ui?include_prereleases&label=release&style=for-the-badge&color=a855f7" alt="Release"></a>
+  <a href="#where-it-works"><img src="https://img.shields.io/badge/FM27-27.2.0-3b82f6?style=for-the-badge" alt="FM27 27.2.0"></a>
+  <a href="docs/bepinex-guide.md"><img src="https://img.shields.io/badge/BepInEx-be.793-ef4444?style=for-the-badge" alt="BepInEx be.793"></a>
+  <a href="https://github.com/T7SEN/fm-t7ui/actions/workflows/core-tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/T7SEN/fm-t7ui/core-tests.yml?branch=main&label=tests&style=for-the-badge" alt="Core tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-6e40c9?style=for-the-badge" alt="Licence GPL-3.0"></a>
+</p>
 
-T7UI is a plugin for Football Manager 27 on Windows. It runs on BepInEx 6 and changes only what the game shows on screen: it never writes your saves, the game's data or the game's files.
+<p align="center">
+  <img src="docs/release/images/readme/squad.svg" width="830" alt="The Squad table switching between the game's condition, sharpness and morale icons and T7UI's coloured percentages with the Morale word">
+</p>
 
-**Status:** Beta, tested on Game Pass 27.2.0. Version 1.0.0-beta.2.
+T7UI is a plugin for Football Manager 27 on Windows. It runs on BepInEx 6, changes only what the game shows on screen, and never writes to your saves or the game's files.
 
-**Staff attributes as numbers:** FM27 27.2.0 does this itself. Tick **Use numbers to display non-player attributes** in Preferences → Detailed → Display. T7UI 1.0.0-beta.1 had its own staff numbers; they were taken out in 1.0.0-beta.2.
+The current version is 1.0.0-beta.2, a beta tested on FM27 27.2.0 from Game Pass.
 
-## Contents
-
-- [Before and after](#before-and-after)
-- [What it does](#what-it-does)
-- [Requirements](#requirements)
-- [Install](#install)
-- [Settings](#settings)
-- [The health badge](#the-health-badge)
-- [After a game patch](#after-a-game-patch)
-- [Known issues](#known-issues)
-- [Reporting a problem](#reporting-a-problem)
-- [Uninstall](#uninstall)
-- [Build from source](#build-from-source)
-- [Repository layout](#repository-layout)
-- [Credits](#credits)
-- [Licence](#licence)
-
-## Before and after
-
-Each picture shows the same screen at the same moment, first with T7UI switched off and then with it on. They were taken on FM27 27.1.1 on Game Pass at 1920×1080 and cut to the part that changes; none of the values shown was edited. These screens look the same on 27.2.0.
-
-**Squad condition** (Squad, Selection Info view)
-
-![Squad condition: the Squad table with the game's condition, sharpness and morale icons, then with Condition and Match Sharpness as coloured percentages and the Morale word](docs/release/images/03-squad-condition.png)
-
-**Jadedness** (Squad, Risk Assessment view)
-
-![Jadedness: the game's Fatigue icons in the Squad table, then the same column as coloured numbers](docs/release/images/04-jadedness.png)
-
-**Merged technicals** (a player profile)
-
-![Merged technicals: a player's Technical and Set Pieces lists, then one alphabetical Technical list](docs/release/images/05-merged-technicals.png)
-
-**Match tiles** (the live match squad bar, expanded)
-
-![Match tiles: the match squad bar with the game's condition icons, then with the coloured Condition %](docs/release/images/06-match-tiles.png)
-
-## What it does
-
-Each feature has its own switch, and each screen has its own switch too (see [Settings](#settings)).
-
-- **Squad condition.** In the Squad and Tactics tables: Condition and Match Sharpness as coloured percentages in place of the icons, the game's injury icon for an injured player, the game's Morale word without its icon, and full column headers.
-- **Jadedness.** A coloured number in the game's own Fatigue column of the Squad and Tactics tables. T7UI adds no column. Some of the game's views (Reports, Injuries, Risk Assessment) already have it; anywhere else, add the Fatigue column once through the game's column menu.
-- **Merged technicals.** For outfield players, Technical and Set Pieces become one alphabetical list where the game shows both in one column: the player profile and the player hover tooltip (on the Squad and Tactics screens). Goalkeepers keep the game's view.
-- **Match tiles.** In the squad bar of the live match screen, expanded and collapsed, the coloured Condition % replaces the condition icon. Injured players keep the game's injury icon.
-- **Colours.** The game's own bands and colours by default, or your own bands for Condition, Sharpness and Jadedness. See [Colours](#colours).
-- **Per-screen switches.** Turn a feature off on one screen and keep it on the others.
-- **Fail-safe and health badge.** A feature that keeps failing switches itself off and the game keeps running. The badge on the main menu and in the top bar shows how many features work. See [The health badge](#the-health-badge).
-
-Mapped from the game's screens but not checked in game yet: the pre-match team selection (squad condition and jadedness), the player hover tooltip on other screens, individual training and the match player report (merged technicals).
-
-T7UI reads the numbers from the game's data, not from the words on screen, so it does not depend on the game's language. It has been tested in English only. T7UI's own text (log lines, the settings file, the health panel) is in English.
-
-## Requirements
-
-- Windows, 64-bit.
-- Football Manager 27 from Steam, Epic or Game Pass. Only Game Pass 27.2.0 is tested with this version.
-- BepInEx 6 IL2CPP, build be.793, the newest bleeding-edge build. T7UI is built against it and checked on it. Older builds are not tested with this version of T7UI.
-
-BepInEx brings its own .NET runtime, so you do not need to install .NET.
+FM27 27.2.0 can show staff attributes as numbers itself: tick **Use numbers to display non-player attributes** in Preferences → Detailed → Display. T7UI 1.0.0-beta.1 had its own staff numbers; 1.0.0-beta.2 took them out.
 
 ## Install
 
-1. Install BepInEx: extract its zip into the game folder as it is, start the game once, and check that `BepInEx\LogOutput.log` has appeared. New to BepInEx, or on Game Pass? Follow the [BepInEx guide](docs/bepinex-guide.md) step by step; it has a note on the loader file name for Game Pass.
-2. Close FM27.
-3. Download the T7UI zip from the [releases page](https://github.com/T7SEN/fm-t7ui/releases) and open it.
-4. Copy its `T7UI` folder into `BepInEx\plugins` inside your game folder, so you end up with:
+1. Install BepInEx 6 IL2CPP, build be.793. The [BepInEx guide](docs/bepinex-guide.md) goes through it step by step, Game Pass included.
+2. Close FM27. Download the T7UI zip from the [releases page](https://github.com/T7SEN/fm-t7ui/releases) and copy its `T7UI` folder into `<game folder>\BepInEx\plugins`.
+3. Start FM27. The T7UI badge shows on the main menu, just right of the header buttons.
 
-   ```
-   <game folder>\BepInEx\plugins\T7UI\T7UI.dll
-   <game folder>\BepInEx\plugins\T7UI\T7UI.Core.dll
-   ```
-
-5. Start FM27. The T7UI badge shows on the main menu, just right of the header buttons.
-
-To check the install, open `<game folder>\BepInEx\LogOutput.log` and look for a line like:
+`<game folder>\BepInEx\LogOutput.log` should then have a line like:
 
 ```
 T7UI 1.0.0-beta.2 loaded on 27.2.0+2531741 (GamePass 0.9.2667.0)
 ```
 
-## Settings
+## What it does
 
-The first start writes `<game folder>\BepInEx\config\t7sen.fm27.ui.cfg`, with a comment above every key. Open it in any text editor while the game runs; your change applies when you save the file, no restart needed. The one exception is `Dev.SimulateMissingAnchors`, which applies at the next start (see [Dev](#dev)). A value T7UI cannot use is ignored: the last good value stays and one line in `LogOutput.log` names the key.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Squad condition</b><br>
+      Condition and Match Sharpness as coloured percentages in the Squad and Tactics tables, plus the game's Morale word and full column headers.<br><br>
+      <img src="docs/release/images/readme/grid-squad.svg" width="400" alt="Condition, Sharpness and Morale columns: the game's icons, then coloured percentages and the Morale word">
+    </td>
+    <td width="50%" valign="top">
+      <b>Jadedness</b><br>
+      A coloured number in the game's own Fatigue column. T7UI adds no column; add Fatigue once through the column menu where a view doesn't have it.<br><br>
+      <img src="docs/release/images/readme/grid-jadedness.svg" width="400" alt="The Risk Assessment view: the game's Fatigue icons, then the same column as coloured numbers">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <b>Merged technicals</b><br>
+      Technical and Set Pieces as one alphabetical list in the player profile and the hover tooltip. Goalkeepers keep the game's view.<br><br>
+      <img src="docs/release/images/readme/grid-merged.svg" width="400" alt="A player's Technical list as the game shows it, then the same list with the Set Pieces attributes merged in alphabetically">
+    </td>
+    <td width="50%" valign="top">
+      <b>Match tiles</b><br>
+      The coloured Condition % in place of the condition icon in the live match squad bar, expanded and collapsed.<br><br>
+      <img src="docs/release/images/readme/grid-match-tiles.svg" width="400" alt="The match squad bar: the game's condition icons, then the coloured Condition %">
+    </td>
+  </tr>
+</table>
 
-### General
+Every feature has its own switch, and so does every screen. Colours follow the game's own bands unless you set your own. See [Settings](docs/settings.md).
 
-| Key | Default | Meaning |
-| --- | --- | --- |
-| Enabled | true | Master switch. `false` removes every T7UI change at once |
-| DebugLog | false | Extra lines in `LogOutput.log` for issue reports |
+If a feature keeps failing, it switches itself off and the game carries on. The health badge shows how many features work, and a click on it shows why one is off. See [The health badge and game patches](docs/health-badge.md).
 
-### Features
+## Where it works
 
-Every key defaults to `true`. `false` switches the feature off and takes its changes out.
-
-| Key | Feature |
+| | |
 | --- | --- |
-| SquadCondition | Condition, Sharpness, injury icon, Morale word, full headers |
-| Jadedness | Jadedness in the Fatigue column |
-| MergedTechnicals | Technical and Set Pieces in one list |
-| MatchTiles | Condition % in the match squad bar |
-| HealthBadge | The badge on the main menu and top bar |
+| Windows | 64-bit only. No Mac |
+| FM27 on Game Pass | 27.2.0, tested |
+| FM27 on Steam or Epic | Should work, not tested yet |
+| BepInEx | 6 IL2CPP be.793. Older builds aren't tested with this version |
+| Game language | Any, since T7UI reads the game's data and not the words on screen. Tested in English |
 
-### Screens
-
-Every key defaults to `true`. A screen switch works only while its feature is on. A feature whose screens are all off counts as off. Places marked * are mapped from the game's screens but not checked in game yet.
-
-| Key | Where |
-| --- | --- |
-| SquadTable | The Squad table |
-| TacticsTable | The Tactics table and pre-match team selection* |
-| PlayerProfile | Player profile, individual training*, match player report* |
-| PlayerTooltip | Player attributes hover tooltip on the Squad and Tactics screens, and on other screens* |
-| MatchScreen | Squad bar of the live match screen |
-
-### Colours
-
-Every key is empty by default, which means the game's own bands and colours. Set a pair together to use your own bands for one value.
-
-| Key pair | Value |
-| --- | --- |
-| ConditionThresholds, ConditionColours | Condition % (0 to 100) |
-| SharpnessThresholds, SharpnessColours | Match Sharpness % (0 to 100) |
-| JadednessThresholds, JadednessColours | Jadedness (-500 to 1000) |
-
-The format:
-
-- **Thresholds:** 1 to 10 whole numbers going up, comma separated. Each must be above the lowest value of the scale and no higher than its top value.
-- **Colours:** one `#RRGGBBAA` colour per band, so one more colour than thresholds.
-
-For example, Condition red below 60, orange from 60, white from 80 and green from 95:
-
-```
-ConditionThresholds = 60, 80, 95
-ConditionColours = #E5484DFF, #F58207FF, #FFFFFFFF, #4EEB3DFF
-```
-
-For jadedness a higher number is more jaded. A valid pair replaces the game's bands for that value.
-
-The game's own player and staff attribute numbers are not coloured by T7UI. They keep the colours chosen in the game's Preferences.
-
-### Badge
-
-| Key | Default | Meaning |
-| --- | --- | --- |
-| ShowOnMainMenu | true | The badge on the main menu |
-| ShowInGame | true | The badge in the game's top bar |
-
-### Dev
-
-For diagnostics only; leave these at their defaults unless an issue report asks you to change one. Keys: `DumpKey` and `SimulateMissingAnchors` (empty), `ThrowInHook`, `FrameTimer` and `SimulateAllDisabled` (`false`).
-
-`SimulateMissingAnchors` is a patch-day dry run: it takes feature ids separated by commas, from `squad-condition`, `jadedness`, `merged-technicals` and `match-tiles`, and each listed feature switches itself off as after a game patch. It is read at start, so a change applies at the next start, not on save. A self-check report written while `SimulateMissingAnchors` or `SimulateAllDisabled` is in use carries a `Dev:` line, and the next start writes the report again.
-
-## The health badge
-
-The badge shows how many of the features you switched on are working. A feature counts as working until it fails, so one whose screen has not opened yet this session counts too. The badge itself is not counted.
-
-| Badge | Meaning |
-| --- | --- |
-| T7UI ✓ 4/4 | No feature has switched itself off |
-| T7UI ⚠ 3/4 | Some features have switched themselves off |
-| T7UI ✗ 0/4 | Every feature has switched itself off |
-
-The icon and the numbers carry the state, so you can read it without colour. In the game the ✗ shows as ×, because the game's font has no ✗. The badge pulses once when it turns to ✗; nothing else moves.
-
-Click the badge to open the health panel. It has one line per feature with its state:
-
-- **OK:** it found what it needs and has worked.
-- **not checked yet:** its screen has not opened this session.
-- **off:** you switched it off.
-- **disabled:** it switched itself off, with the reason.
-
-The panel footer shows the T7UI version, store, game build and BepInEx build. **Copy** puts all of it on the clipboard for an issue report. Close the panel with a second click on the badge, its **Close** button or Escape.
-
-T7UI also writes a self-check report to `<game folder>\BepInEx\T7UI\selfcheck-<build>.txt`. It is written again on the first start after a new version of T7UI, the game or BepInEx, and it lists each feature's state and the settings in use.
-
-## After a game patch
-
-T7UI finds what it changes by name and checks it at start. After a game patch:
-
-- A feature whose parts are gone or renamed switches itself off, with a reason in the health panel.
-- The other features keep working.
-- The badge shows it at once, for example `T7UI ⚠ 3/4`.
-- A feature that fails three times in one session switches itself off for that session. The game keeps running.
-
-After a game update, BepInEx rebuilds its interop files on the first start, as it did on its very first start. Its setting `UpdateInteropAssemblies` in `BepInEx\config\BepInEx.cfg`, on by default, does this whenever they are out of date.
+BepInEx brings its own .NET runtime, so you don't need to install .NET.
 
 ## Known issues
 
 - Early in a match, before the game shows the players' body-language faces, the rating in an expanded squad bar tile covers the % of the Condition number. It reads properly once the faces show.
 - The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
 - Mapped from the game's screens but not checked in game yet: the pre-match team selection (squad condition and jadedness), the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
+
+## Settings
+
+The first start writes `<game folder>\BepInEx\config\t7sen.fm27.ui.cfg`. Edit it while the game runs and your change applies when you save. [Settings](docs/settings.md) explains every key.
 
 ## Reporting a problem
 
@@ -218,53 +102,12 @@ After a game update, BepInEx rebuilds its interop files on the first start, as i
 
 To remove BepInEx as well, see [Uninstall in the BepInEx guide](docs/bepinex-guide.md#7-uninstall).
 
-## Build from source
+## More
 
-You need:
-
-- The .NET SDK 10.0.404 exactly (`global.json` pins it with no roll forward).
-- FM27 installed with BepInEx 6 IL2CPP be.793, started once so BepInEx has generated its interop assemblies. The build references them from your install; they are never part of this repository or a release.
-
-Steps:
-
-1. Point the build at your game folder (the one that holds `fm.exe` and `BepInEx`):
-
-   ```powershell
-   $env:FM27_INSTALL = '<game folder>'
-   ```
-
-2. Build:
-
-   ```powershell
-   dotnet build -c Release
-   ```
-
-   `T7UI.dll` and `T7UI.Core.dll` land in `src\T7UI\bin\Release\net6.0\`.
-
-3. Run the Core tests. They need no game install:
-
-   ```powershell
-   dotnet test --project tests/T7UI.Core.Tests/T7UI.Core.Tests.csproj -c Release
-   ```
-
-4. For a dev copy, close the game and run:
-
-   ```powershell
-   pwsh tools/deploy-dev.ps1
-   ```
-
-   It refuses to run while `fm.exe` is running, builds Release, and copies only the two DLLs and their `.pdb` files into `BepInEx\plugins\T7UI\`.
-
-## Repository layout
-
-| Path | What |
-| --- | --- |
-| `src/T7UI.Core` | Game-free logic, unit tested |
-| `src/T7UI` | The BepInEx plugin: hooks, UI and settings |
-| `tests/T7UI.Core.Tests` | Unit tests for T7UI.Core |
-| `tools` | Dev deploy, the Core boundary check, read-only recon |
-| `docs` | Guide, decisions, test log, results, and the release texts and screenshots |
-| `.github` | Core tests workflow and the issue form |
+- [Settings](docs/settings.md): every key, including your own colours and the per-screen switches.
+- [The health badge and game patches](docs/health-badge.md): what the badge and panel show, and what happens after a game update.
+- [BepInEx guide](docs/bepinex-guide.md): installing BepInEx from scratch.
+- [Building T7UI](docs/building.md): build from source and the repository layout.
 
 ## Credits
 
