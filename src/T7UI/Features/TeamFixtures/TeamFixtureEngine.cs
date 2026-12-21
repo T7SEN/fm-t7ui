@@ -34,7 +34,7 @@ internal static class TeamFixtureEngine
     // as a changed bar.
     private const int MaxDateSearches = 60;
     private const int SlowDateSearch = 30;
-    private const string DateBoxMissing = "date box not found in its place in the top bar";
+    private const string DateBoxMissing = "date box or its month text not found in its place in the top bar";
     private const string DateFailedReason = "date not formatted";
     private const string DateReadyFact = "date route ready";
     private const int DebugCount = 8;

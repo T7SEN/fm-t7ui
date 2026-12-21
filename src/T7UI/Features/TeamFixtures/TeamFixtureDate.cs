@@ -96,9 +96,10 @@ internal static class TeamFixtureDate
 
     /// <summary>
     /// Reads the date box under the top bar layer and builds the date binding of every slot.
-    /// True when ready. False with a null failure while the date box is not found; false with a
-    /// failure when it is there but differs from what the route expects, or a build failed. A
-    /// failure is final for the session: the caller logs it and switches the feature off.
+    /// True when ready. False with a null failure while it cannot find the date box or its
+    /// month text; false with a failure when they differ from what the route expects or a
+    /// build fails. A failure is final for the session: the caller logs it and switches the
+    /// feature off.
     /// </summary>
     internal static bool TryPrepare(VisualElement layer, out string? failure)
     {
