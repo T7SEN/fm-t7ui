@@ -138,7 +138,8 @@ internal static class TeamFixtureEngine
         {
             // No game bar on screen (the main menu, a match): a row the bar took with it goes
             // now, so no text stays bound to the old game's data (REQ-CORE-08). A row still in a
-            // hidden bar stays until the bar shows again or is rebuilt, which drops it.
+            // hidden bar stays until the bar shows again, or until the game builds a new bar
+            // without it.
             if (s_tiles is not null && !s_tiles.IsAttached)
             {
                 Remove();
@@ -202,8 +203,8 @@ internal static class TeamFixtureEngine
         int fit = TileFit.Count(room, Widths, TileRoom.Gap);
         LogCounts(bound, full, fit, measured, room, barStart, containerStart, share);
 
-        // Before the first layout, or when the bar cannot be measured, no new tile shows, and a
-        // shown tile stays only while it is still kept (TileFit.Show).
+        // Before the first layout, or when the step cannot measure the bar, no new tile shows,
+        // and a shown tile stays only while it is still kept (TileFit.Show).
         for (int i = 0; i < SlotCount; i++)
         {
             ShownNow[i] = tiles.IsShown(i);
@@ -255,7 +256,7 @@ internal static class TeamFixtureEngine
     // The date route needs the date box, which is in the bar's layer. While neither the box nor
     // its place is there, later steps look again, slowly after about a minute, with one line in
     // the log; the feature stays not checked yet and shows no tile. A place seen without its box
-    // on 60 steps in all, a date box of another shape, or a failed build is final: the feature
+    // for 60 steps in all, a date box of another shape, or a failed build is final: the feature
     // switches off with a reason.
     private static bool PrepareDate()
     {

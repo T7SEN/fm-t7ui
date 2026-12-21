@@ -6,7 +6,7 @@ Builds:
 
 - Build 1: 1.0.0-beta.2+72f854f, team fixtures as committed before this round. It ran only the first load in step 1.
 - Build 2: build 1 plus the room fix below, for every other step. Its DLLs still read +72f854f, as the fix was not committed yet.
-- Build 3: the committed code. On top of build 2 the dry-run setting's description lists team-fixtures, the install checks only the text bindings team fixtures uses (not the match tiles' icon members), and a shown tile goes as soon as its texts stop being full, even in a step where the bar cannot be measured. It ran the short recheck at the end.
+- Build 3: the committed code. On top of build 2 the dry-run setting's description lists team-fixtures, the install checks only the text bindings team fixtures uses (not the match tiles' icon members), and a shown tile goes as soon as its texts stop being full, even in a step where T7UI cannot measure the bar. T7SEN ran the short recheck on it at the end.
 
 ## Step 1 on build 1: one tile, not two
 
@@ -37,8 +37,8 @@ Apart from the test errors of step 7 and the dry run's line in step 8, T7UI logg
 
 | Check | Result |
 | --- | --- |
-| Load the save | Passed: both tiles as in step 1 just before `T7UI ✓ 5/5`, both in one step (room 302, share 50%); no warning, error or exception. The settings file now lists team-fixtures among the dry run's ids |
-| `Features.TeamFixtures` off, then on, live | Passed: off, no tiles and `✓ 4/4`; on, `shown 2 tiles` in the log, room 302 |
+| Load the save | Passed: both tiles as in step 1 just before `T7UI ✓ 5/5`, both in one step (room 302, share 50%); the log has no T7UI warning or error and no exception. The settings file now lists team-fixtures among the dry run's ids |
+| `Features.TeamFixtures` off, then on, live | Passed: off, no tiles and `✓ 4/4` on screen; on, `shown 2 tiles` and room 302 in the log (no screenshot) |
 
 ## Frame time
 
@@ -58,7 +58,7 @@ A scroll pair on the Squad table ran first and is not comparable: the run with t
 | Check | Why |
 | --- | --- |
 | Other screen sizes, window sizes and text scaling | No longer tested (D-081). How tiles drop when the bar is short is covered only by the Core tests of the arithmetic; reading the bar's layout and leaving a tile out were not seen in game on build 2 |
-| A team with no next fixture | On the test save every team had a next match within a week. The Core tests cover a text that reads empty; whether the game empties a bound text when a team's next fixture goes is not known |
+| A team with no next fixture | On the test save every team had a next match within a week. The Core tests cover a text that reads empty. Whether the game empties a bound text when a team runs out of fixtures is still open |
 | A club with a light top bar | Arsenal's bar is red. The tiles use the badge's text class, which follows a light bar, but that was not seen in game |
 | A second game language | As in earlier rounds, English only |
 | Steam and Epic | No tester |

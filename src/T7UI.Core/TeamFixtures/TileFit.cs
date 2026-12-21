@@ -48,9 +48,10 @@ public static class TileFit
     /// <summary>
     /// Fills <paramref name="show"/> with one answer per slot, in bar order. When the widths and
     /// the room were <paramref name="measured"/>, the first <paramref name="fit"/> tiles
-    /// <see cref="TileRules.Visible"/> kept show. When they were not, no new tile shows: a tile
-    /// shows only while it is kept and <paramref name="shownNow"/>, so a shown tile whose texts
-    /// stop being full or turn out to be the same team still goes. It allocates nothing.
+    /// that <see cref="TileRules.Visible"/> kept show. When they were not, no new tile shows:
+    /// a tile shows only while it is kept and <paramref name="shownNow"/>, so a shown tile
+    /// whose texts stop being full or turn out to be the same team still goes. It allocates
+    /// nothing.
     /// </summary>
     public static void Show(bool measured, int fit, IReadOnlyList<bool> kept, IReadOnlyList<bool> shownNow, bool[] show)
     {
