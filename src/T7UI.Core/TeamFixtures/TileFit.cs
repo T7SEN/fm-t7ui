@@ -44,4 +44,35 @@ public static class TileFit
 
         return widths.Count;
     }
+
+    /// <summary>
+    /// Fills <paramref name="show"/> with one answer per slot, in bar order. When the widths and
+    /// the room were <paramref name="measured"/>, the first <paramref name="fit"/> tiles
+    /// <see cref="TileRules.Visible"/> kept show. When they were not, no new tile shows: a tile
+    /// shows only while it is kept and <paramref name="shownNow"/>, so a shown tile whose texts
+    /// stop being full or turn out to be the same team still goes. It allocates nothing.
+    /// </summary>
+    public static void Show(bool measured, int fit, IReadOnlyList<bool> kept, IReadOnlyList<bool> shownNow, bool[] show)
+    {
+        ArgumentNullException.ThrowIfNull(kept);
+        ArgumentNullException.ThrowIfNull(shownNow);
+        ArgumentNullException.ThrowIfNull(show);
+        if (kept.Count != show.Length || shownNow.Count != show.Length)
+        {
+            throw new ArgumentException("kept, shownNow and show need one entry per slot");
+        }
+
+        int counted = 0;
+        for (int i = 0; i < show.Length; i++)
+        {
+            if (!kept[i])
+            {
+                show[i] = false;
+                continue;
+            }
+
+            show[i] = measured ? counted < fit : shownNow[i];
+            counted++;
+        }
+    }
 }

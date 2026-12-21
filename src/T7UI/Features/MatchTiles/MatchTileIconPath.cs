@@ -69,6 +69,28 @@ internal static class MatchTileIconPath
     }
 
     /// <summary>
+    /// Checks only what <see cref="BindingFor"/> uses, for a feature that binds texts and reads
+    /// no icon (team fixtures). Null when all are there, else a short reason.
+    /// </summary>
+    internal static string? ResolveTextBinding()
+    {
+        try
+        {
+            return NeedClass<BindingMethod<SIText>>("SI.Bindable.BindingMethod<SIText>")
+                ?? NeedClass<DirectBinding>("SI.Bindable.DirectBinding")
+                ?? NeedClass<BindingPath>("SI.Bindable.BindingPath")
+                ?? Need(AccessTools.Property(typeof(BindingMethod<SIText>), nameof(BindingMethod<SIText>.m_kind)), "BindingMethod<SIText>.m_kind")
+                ?? Need(AccessTools.Property(typeof(BindingMethod<SIText>), nameof(BindingMethod<SIText>.m_direct)), "BindingMethod<SIText>.m_direct")
+                ?? Need(AccessTools.Property(typeof(DirectBinding), nameof(DirectBinding.Path)), "DirectBinding.Path")
+                ?? Need(AccessTools.Method(typeof(BindingPath), nameof(BindingPath.Create), new[] { typeof(string) }), "BindingPath.Create");
+        }
+        catch (Exception ex)
+        {
+            return ex.GetType().Name + ": " + ex.Message;
+        }
+    }
+
+    /// <summary>
     /// The path the icon binds, or null when it cannot be read; how says which route gave it
     /// ("direct" or "visual function"), for the log.
     /// </summary>

@@ -121,7 +121,7 @@ public sealed class TileRulesTests
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
-    public void SameLabelOtherMatchShowsBoth(int part)
+    public void ReadsThatDifferInAnyPartBothShow(int part)
     {
         bool[] shown = new bool[2];
         TileRead other = part switch

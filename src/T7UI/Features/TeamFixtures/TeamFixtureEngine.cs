@@ -30,14 +30,14 @@ internal static class TeamFixtureEngine
     // The date box sits in a switch the game binds to the manager's transfer deadline day option,
     // so at times neither it nor its place in the bar is built. While its place is missing,
     // each step looks for it for about the first minute, then one step in thirty, and the feature
-    // waits. Once its place is on screen, about a minute of steps without the box inside it counts
-    // as a changed bar.
+    // waits. Steps that find the place without the box inside it count up over the session; the
+    // 60th, about a minute in all, counts as a changed bar.
     private const int MaxDateSearches = 60;
     private const int SlowDateSearch = 30;
     private const string DateBoxMissing = "date box or its month text not found in its place in the top bar";
     private const string DateFailedReason = "date not formatted";
     private const string DateReadyFact = "date route ready";
-    private const int DebugCount = 8;
+    private const int DebugCount = 9;
 
     private static readonly Action Step = StepBody;
     private static readonly Action RemoveAll = Remove;
@@ -46,6 +46,8 @@ internal static class TeamFixtureEngine
     private static readonly TileRead?[] Reads = new TileRead?[SlotCount];
     private static readonly TileRead?[] LastReads = new TileRead?[SlotCount];
     private static readonly bool[] Kept = new bool[SlotCount];
+    private static readonly bool[] ShownNow = new bool[SlotCount];
+    private static readonly bool[] Showing = new bool[SlotCount];
     private static readonly List<double> Widths = new(SlotCount);
     private static readonly int[] DebugValues = new int[DebugCount];
 
@@ -64,11 +66,12 @@ internal static class TeamFixtureEngine
 
     /// <summary>
     /// Checks every type and member the feature uses and sets its remover. Null when all are
-    /// there, else the reason the install fails with.
+    /// there, else the reason the install fails with. Of the match tiles' helper it checks only
+    /// the text bindings, so a change to the match screen's icons never switches this feature off.
     /// </summary>
     internal static string? Install()
     {
-        string? reason = MatchTileIconPath.Resolve() ?? TeamFixtureDate.Resolve() ?? TeamFixtureTiles.Resolve();
+        string? reason = MatchTileIconPath.ResolveTextBinding() ?? TeamFixtureDate.Resolve() ?? TeamFixtureTiles.Resolve();
         if (reason is null)
         {
             FeatureTable.SetRemover(FeatureTable.TeamFixtures, RemoveAll);
@@ -104,7 +107,8 @@ internal static class TeamFixtureEngine
     /// <summary>
     /// Takes the row out of the bar and clears every cache (REQ-CORE-08). Safe with nothing
     /// built and more than once; never throws. The step runs from T7UI's frame step, never from
-    /// inside a game method, so the row can go at once.
+    /// inside a game method, so the row can go at once. The count of tiles shown starts again at
+    /// 0 without a line: the row is gone, and the next row's first tiles log their count.
     /// </summary>
     internal static void Remove()
     {
@@ -132,8 +136,9 @@ internal static class TeamFixtureEngine
         VisualElement? group = Group();
         if (group is null)
         {
-            // Off the game's screens (the main menu): a row the bar took with it goes now, so no
-            // text stays bound to the old game's data (REQ-CORE-08).
+            // No game bar on screen (the main menu, a match): a row the bar took with it goes
+            // now, so no text stays bound to the old game's data (REQ-CORE-08). A row still in a
+            // hidden bar stays until the bar shows again or is rebuilt, which drops it.
             if (s_tiles is not null && !s_tiles.IsAttached)
             {
                 Remove();
@@ -192,32 +197,29 @@ internal static class TeamFixtureEngine
             }
         }
 
-        double room = Room(group, tiles.Row, out double barStart, out double containerStart);
+        double room = Room(group, tiles.Row, out double barStart, out double containerStart, out double share);
         measured &= !double.IsNaN(room);
         int fit = TileFit.Count(room, Widths, TileRoom.Gap);
-        LogCounts(bound, full, fit, measured, room, barStart, containerStart);
+        LogCounts(bound, full, fit, measured, room, barStart, containerStart, share);
 
-        // Before the first layout the widths and room are not known: the tiles keep what they
-        // show. With nothing kept there is nothing to measure, and every tile hides.
-        if (measured || Widths.Count == 0)
+        // Before the first layout, or when the bar cannot be measured, no new tile shows, and a
+        // shown tile stays only while it is still kept (TileFit.Show).
+        for (int i = 0; i < SlotCount; i++)
         {
-            Apply(tiles, fit);
+            ShownNow[i] = tiles.IsShown(i);
         }
+
+        TileFit.Show(measured, fit, Kept, ShownNow, Showing);
+        Apply(tiles);
     }
 
-    // The tiles kept in bar order, the first `fit` of them shown, the rest measured but hidden.
-    private static void Apply(TeamFixtureTiles tiles, int fit)
+    // Each tile shown or measured but hidden, as TileFit.Show decided, in bar order.
+    private static void Apply(TeamFixtureTiles tiles)
     {
-        int kept = 0;
         int shown = 0;
         for (int i = 0; i < SlotCount; i++)
         {
-            bool show = Kept[i] && kept < fit;
-            if (Kept[i])
-            {
-                kept++;
-            }
-
+            bool show = Showing[i];
             tiles.Show(i, show, gapBefore: shown > 0);
             if (show)
             {
@@ -252,8 +254,8 @@ internal static class TeamFixtureEngine
 
     // The date route needs the date box, which is in the bar's layer. While neither the box nor
     // its place is there, later steps look again, slowly after about a minute, with one line in
-    // the log; the feature stays not checked yet and shows no tile. A place without its box for
-    // about a minute, a date box of another shape, or a failed build is final: the feature
+    // the log; the feature stays not checked yet and shows no tile. A place seen without its box
+    // on 60 steps in all, a date box of another shape, or a failed build is final: the feature
     // switches off with a reason.
     private static bool PrepareDate()
     {
@@ -351,6 +353,7 @@ internal static class TeamFixtureEngine
         if (tiles is null || !tiles.IsAttached || !Same(tiles.Row.hierarchy.parent, group))
         {
             tiles?.Drop();
+            s_shown = 0;
             tiles = TeamFixtureTiles.Build();
             s_tiles = tiles;
             if (tiles is null)
@@ -382,12 +385,14 @@ internal static class TeamFixtureEngine
         tiles.ResetBindTries();
     }
 
-    // The room left in the bar (TileRoom), from the group's parent (the badge's anchor) and its
-    // parent (the bar's right part). NaN when the bar is not shaped as expected.
-    private static double Room(VisualElement group, VisualElement row, out double barStart, out double containerStart)
+    // The room left in the bar (TileRoom), from the group's parent (the badge's anchor), its
+    // parent (the bar's right part) and the right part's share of the bar's free space. NaN when
+    // the bar is not shaped as expected.
+    private static double Room(VisualElement group, VisualElement row, out double barStart, out double containerStart, out double share)
     {
         barStart = double.NaN;
         containerStart = double.NaN;
+        share = double.NaN;
         VisualElement? container = group.hierarchy.parent;
         VisualElement? bar = container?.hierarchy.parent;
         if (container is null
@@ -400,12 +405,46 @@ internal static class TeamFixtureEngine
 
         barStart = bar.worldBound.xMin;
         containerStart = container.worldBound.xMin;
+        share = Share(bar);
         double rowWidth = row.layout.width + row.resolvedStyle.marginRight;
-        return TileRoom.For(barStart, containerStart, rowWidth);
+        return TileRoom.For(barStart, containerStart, rowWidth, share);
+    }
+
+    // The layout shares the free space of the bar's row by each part's grow, so the right part's
+    // share is its grow over the grow of every part that takes room in that row. It only reads.
+    private static double Share(VisualElement bar)
+    {
+        VisualElement? line = bar.hierarchy.parent;
+        if (line is null)
+        {
+            return double.NaN;
+        }
+
+        double total = 0;
+        VisualElement.Hierarchy children = line.hierarchy;
+        int count = children.childCount;
+        for (int i = 0; i < count; i++)
+        {
+            VisualElement? child = children[i];
+            if (child is null)
+            {
+                continue;
+            }
+
+            IResolvedStyle style = child.resolvedStyle;
+            if (style.display == DisplayStyle.None || style.position == Position.Absolute)
+            {
+                continue;
+            }
+
+            total += style.flexGrow;
+        }
+
+        return TileRoom.Share(bar.resolvedStyle.flexGrow, total);
     }
 
     // General.DebugLog: one line when a value the fit depends on changes.
-    private static void LogCounts(int bound, int full, int fit, bool measured, double room, double barStart, double containerStart)
+    private static void LogCounts(int bound, int full, int fit, bool measured, double room, double barStart, double containerStart, double share)
     {
         if (!T7UISettings.DebugLogOn)
         {
@@ -421,6 +460,7 @@ internal static class TeamFixtureEngine
         changed |= Note(5, Whole(room));
         changed |= Note(6, Whole(barStart));
         changed |= Note(7, Whole(containerStart));
+        changed |= Note(8, Whole(share * 100));
         if (!changed)
         {
             return;
@@ -436,7 +476,8 @@ internal static class TeamFixtureEngine
             ("measured", DebugValues[4]),
             ("room", DebugValues[5]),
             ("bar start", DebugValues[6]),
-            ("group start", DebugValues[7])));
+            ("group start", DebugValues[7]),
+            ("share %", DebugValues[8])));
     }
 
     private static bool Note(int index, int value)

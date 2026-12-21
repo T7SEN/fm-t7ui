@@ -3,8 +3,9 @@ namespace T7UI.Core.TeamFixtures;
 
 /// <summary>
 /// The team fixtures' log lines (REQ-FIX-05): one when the first tile shows, one each time the
-/// number of tiles shown changes, one if the date cannot be formatted, and one if the date box
-/// stays out of sight. Never one per tile or per step.
+/// number of tiles a row shows changes, one if the date cannot be formatted, and one if the date
+/// box stays out of sight. Never one per tile or per step. A row that goes takes its count with
+/// it without a line, and the next row's tiles log theirs.
 /// </summary>
 public static class TeamFixtureLines
 {
@@ -14,7 +15,7 @@ public static class TeamFixtureLines
     /// <summary>The start of every line.</summary>
     public const string Prefix = "T7UI " + FeatureId;
 
-    /// <summary>The line written when the number of tiles shown changes.</summary>
+    /// <summary>The line written when the number of tiles a row shows changes.</summary>
     public static string Shown(int count)
     {
         return Prefix + " shown " + LogText.Count(count, "tile");

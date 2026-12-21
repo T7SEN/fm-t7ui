@@ -12,7 +12,7 @@ public sealed class TileRoomTests
     public void FreeSpaceLessTheGapAndTheSlack()
     {
         // The bar starts at 800, the badge's container at 1100: 300 free, less 8 and 16.
-        Assert.Equal(276, TileRoom.For(800, 1100, 0));
+        Assert.Equal(276, TileRoom.For(800, 1100, 0, 1));
     }
 
     [Fact]
@@ -20,14 +20,14 @@ public sealed class TileRoomTests
     public void TheRowsOwnWidthCountsAsRoom()
     {
         // The same bar with the row already 120 wide: the container starts 120 further left.
-        Assert.Equal(TileRoom.For(800, 1100, 0), TileRoom.For(800, 980, 120));
+        Assert.Equal(TileRoom.For(800, 1100, 0, 1), TileRoom.For(800, 980, 120, 1));
     }
 
     [Fact]
     [Trait("req", "REQ-FIX-04")]
     public void NoFreeSpaceGivesNoRoom()
     {
-        double room = TileRoom.For(800, 800, 0);
+        double room = TileRoom.For(800, 800, 0, 1);
         Assert.True(room <= 0);
         Assert.Equal(0, TileFit.Count(room, new double[] { 50 }, TileRoom.Gap));
     }
@@ -43,7 +43,7 @@ public sealed class TileRoomTests
     [InlineData(800, 1100, -1)]
     public void AMeasureThatIsNotRealGivesNaN(double barStart, double containerStart, double rowWidth)
     {
-        double room = TileRoom.For(barStart, containerStart, rowWidth);
+        double room = TileRoom.For(barStart, containerStart, rowWidth, 1);
         Assert.True(double.IsNaN(room));
         Assert.Equal(0, TileFit.Count(room, new double[] { 50 }, TileRoom.Gap));
     }
@@ -54,9 +54,77 @@ public sealed class TileRoomTests
     {
         // A window shrunk until the bar's right part starts left of the screen: still a real
         // room, so tiles can drop.
-        Assert.Equal(276, TileRoom.For(-100, 200, 0));
-        Assert.Equal(-74, TileRoom.For(-50, -100, 0));
-        Assert.Equal(0, TileFit.Count(TileRoom.For(-50, -100, 0), new double[] { 50 }, TileRoom.Gap));
+        Assert.Equal(276, TileRoom.For(-100, 200, 0, 1));
+        Assert.Equal(-74, TileRoom.For(-50, -100, 0, 1));
+        Assert.Equal(0, TileFit.Count(TileRoom.For(-50, -100, 0, 1), new double[] { 50 }, TileRoom.Gap));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-FIX-04")]
+    public void AShareOfAHalfCountsTheWholeFreeSpace()
+    {
+        // The menu's side holds as much free space as the right part: 100 there, 100 here.
+        Assert.Equal(176, TileRoom.For(800, 900, 0, 0.5));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-FIX-04")]
+    public void TheRoomStaysPutAsTilesShowWhenTheSpaceIsShared()
+    {
+        // 326 free with no tile, half on each side. A tile of 116 with its margin of 8 takes 62
+        // from each side: the right part starts 62 further left and the group 124 further left.
+        Assert.Equal(302, TileRoom.For(838, 1001, 0, 0.5));
+        Assert.Equal(302, TileRoom.For(776, 877, 124, 0.5));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-FIX-04")]
+    public void TwoTilesFitInTheBarOfTheFirstRound()
+    {
+        // The first in-game round at 1920x1080: one tile shown, the right part at 777, the group
+        // at 878, the row 123 with its margin. The whole free space fits both tiles; the right
+        // part's share alone fitted one, and the room never grew enough for the second.
+        double[] widths = { 115, 120 };
+        Assert.Equal(2, TileFit.Count(TileRoom.For(777, 878, 123, 0.5), widths, TileRoom.Gap));
+        Assert.Equal(1, TileFit.Count(TileRoom.For(777, 878, 123, 1), widths, TileRoom.Gap));
+    }
+
+    [Theory]
+    [Trait("req", "REQ-FIX-04")]
+    [InlineData(0)]
+    [InlineData(-0.5)]
+    [InlineData(1.5)]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void AShareThatIsNotRealGivesNaN(double share)
+    {
+        double room = TileRoom.For(800, 1100, 0, share);
+        Assert.True(double.IsNaN(room));
+        Assert.Equal(0, TileFit.Count(room, new double[] { 50 }, TileRoom.Gap));
+    }
+
+    [Theory]
+    [Trait("req", "REQ-FIX-04")]
+    [InlineData(1, 2, 0.5)]
+    [InlineData(1, 1, 1)]
+    [InlineData(2, 3, 2d / 3)]
+    public void TheShareIsThePartsGrowOverTheWholeRow(double part, double total, double share)
+    {
+        Assert.Equal(share, TileRoom.Share(part, total));
+    }
+
+    [Theory]
+    [Trait("req", "REQ-FIX-04")]
+    [InlineData(0, 2)]
+    [InlineData(-1, 2)]
+    [InlineData(1, 0)]
+    [InlineData(2, 1)]
+    [InlineData(double.NaN, 2)]
+    [InlineData(1, double.NaN)]
+    [InlineData(double.PositiveInfinity, double.PositiveInfinity)]
+    public void APartThatDoesNotGrowHasNoShare(double part, double total)
+    {
+        Assert.True(double.IsNaN(TileRoom.Share(part, total)));
     }
 
     [Fact]
