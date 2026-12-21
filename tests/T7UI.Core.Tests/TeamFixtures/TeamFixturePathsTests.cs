@@ -16,12 +16,13 @@ public sealed class TeamFixturePathsTests
 
     [Theory]
     [Trait("req", "REQ-FIX-02")]
-    [InlineData(TeamSlot.Reserves, TilePart.Label, "human.Club.ReservesTeam.TeamTypeStringTypeOnly")]
+    [InlineData(TeamSlot.Reserves, TilePart.Label, "human.Club.ReservesTeam.TeamTypeStringTypeOnlyAbbreviated")]
+    [InlineData(TeamSlot.TopYouth, TilePart.Label, "human.Club.HighestLevelYouthTeam.TeamTypeStringTypeOnlyAbbreviated")]
     [InlineData(TeamSlot.TopYouth, TilePart.Opponent, "human.Club.HighestLevelYouthTeam.NextFixture.TeamOpponent.AbbreviatedName")]
     [InlineData(TeamSlot.NextYouth, TilePart.Venue, "human.Club.SecondHighestLevelYouthTeam.NextFixture.MatchVenueShort")]
     [InlineData(TeamSlot.TopYouth, TilePart.Days, "human.Club.HighestLevelYouthTeam.NextMatchDaysText")]
     [InlineData(TeamSlot.NextYouth, TilePart.Date, "human.Club.SecondHighestLevelYouthTeam.NextFixture.FixtureDate")]
-    public void PathsMatchTheProof(TeamSlot slot, TilePart part, string path)
+    public void EachSlotAndPartHasItsPath(TeamSlot slot, TilePart part, string path)
     {
         Assert.Equal(path, TeamFixturePaths.For(slot, part));
     }

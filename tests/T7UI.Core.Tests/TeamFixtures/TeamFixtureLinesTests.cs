@@ -9,18 +9,35 @@ public sealed class TeamFixtureLinesTests
 {
     [Fact]
     [Trait("req", "REQ-FIX-04")]
-    public void ShownCountsTiles()
+    public void ShownCountsRows()
     {
-        Assert.Equal("T7UI team-fixtures shown 0 tiles", TeamFixtureLines.Shown(0));
-        Assert.Equal("T7UI team-fixtures shown 1 tile", TeamFixtureLines.Shown(1));
-        Assert.Equal("T7UI team-fixtures shown 2 tiles", TeamFixtureLines.Shown(2));
+        Assert.Equal("T7UI team-fixtures shown 0 rows", TeamFixtureLines.Shown(0));
+        Assert.Equal("T7UI team-fixtures shown 1 row", TeamFixtureLines.Shown(1));
+        Assert.Equal("T7UI team-fixtures shown 2 rows", TeamFixtureLines.Shown(2));
     }
 
     [Fact]
     [Trait("req", "REQ-FIX-05")]
     public void FirstShownSaysTheFeatureWorks()
     {
-        Assert.Equal("T7UI team-fixtures first tile shown", TeamFixtureLines.FirstShown());
+        Assert.Equal("T7UI team-fixtures first row shown", TeamFixtureLines.FirstShown());
+    }
+
+    [Theory]
+    [Trait("req", "REQ-FIX-03")]
+    [InlineData(TeamSlot.Reserves, "T7UI team-fixtures reserves not read: the club has no such team, the team has no next match, or a game update changed its data")]
+    [InlineData(TeamSlot.TopYouth, "T7UI team-fixtures top-youth not read: the club has no such team, the team has no next match, or a game update changed its data")]
+    [InlineData(TeamSlot.NextYouth, "T7UI team-fixtures next-youth not read: the club has no such team, the team has no next match, or a game update changed its data")]
+    public void NothingReadNamesTheSlot(TeamSlot slot, string line)
+    {
+        Assert.Equal(line, TeamFixtureLines.NothingRead(slot));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-FIX-03")]
+    public void NothingReadOfAnUnknownSlotThrows()
+    {
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => TeamFixtureLines.NothingRead((TeamSlot)7));
     }
 
     [Fact]
@@ -51,9 +68,9 @@ public sealed class TeamFixtureLinesTests
 
     [Fact]
     [Trait("req", "REQ-FIX-02")]
-    public void DateBoxWaitingSaysTheTilesWait()
+    public void DateBoxWaitingSaysTheRowsWait()
     {
-        Assert.Equal("T7UI team-fixtures date box not found yet, tiles wait for it", TeamFixtureLines.DateBoxWaiting());
+        Assert.Equal("T7UI team-fixtures date box not found yet, rows wait for it", TeamFixtureLines.DateBoxWaiting());
     }
 
     [Fact]
@@ -66,6 +83,7 @@ public sealed class TeamFixtureLinesTests
             TeamFixtureLines.FirstShown(),
             TeamFixtureLines.DateRouteFailed("reason"),
             TeamFixtureLines.DateBoxWaiting(),
+            TeamFixtureLines.NothingRead(TeamSlot.TopYouth),
         };
 
         foreach (string line in lines)

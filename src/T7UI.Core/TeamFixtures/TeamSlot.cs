@@ -2,7 +2,7 @@
 namespace T7UI.Core.TeamFixtures;
 
 /// <summary>
-/// The club's teams that get a tile, in the order the tiles sit in the bar (REQ-FIX-01). The
+/// The club's teams that get a row, in the order the rows sit in the box (REQ-FIX-01). The
 /// first team and B teams have no slot.
 /// </summary>
 public enum TeamSlot

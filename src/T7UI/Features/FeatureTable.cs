@@ -34,7 +34,7 @@ internal static class FeatureTable
     /// <summary>Feature 4: the live match screen's squad bar, coloured Condition % in place of the condition icon (REQ-MATCH-01).</summary>
     internal const string MatchTiles = "match-tiles";
 
-    /// <summary>Team fixtures: the next match of the club's reserve and youth teams as tiles in the top bar (REQ-FIX-01 to REQ-FIX-05).</summary>
+    /// <summary>Team fixtures: the next match of the club's reserve and youth teams in a box in the top bar (REQ-FIX-01 to REQ-FIX-05).</summary>
     internal const string TeamFixtures = "team-fixtures";
 
     private static readonly List<string> Order = new();

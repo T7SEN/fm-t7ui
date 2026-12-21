@@ -4,8 +4,10 @@ using System.Collections.ObjectModel;
 namespace T7UI.Core.TeamFixtures;
 
 /// <summary>
-/// The data path each tile text binds, as the in-game proof read them on 27.2.1 (REQ-FIX-01,
-/// REQ-FIX-02). Each path is built once, so asking for one allocates nothing.
+/// The data path each text of the team fixtures box binds (REQ-FIX-01, REQ-FIX-02). The in-game
+/// proof read the team paths and the opponent, venue, days and date paths on 27.2.1. The short
+/// team name is a path the game's own 27.2.0 screens bind on a team, not read by T7UI in game yet.
+/// Each path is built once, so asking for one allocates nothing.
 /// </summary>
 public static class TeamFixturePaths
 {
@@ -21,7 +23,7 @@ public static class TeamFixturePaths
     // In the order of TilePart.
     private static readonly string[] PartPaths =
     {
-        "TeamTypeStringTypeOnly",
+        "TeamTypeStringTypeOnlyAbbreviated",
         "NextFixture.TeamOpponent.AbbreviatedName",
         "NextFixture.MatchVenueShort",
         "NextMatchDaysText",
@@ -44,7 +46,7 @@ public static class TeamFixturePaths
     public static IReadOnlyList<TeamSlot> Slots => SlotList;
 
     /// <summary>
-    /// The path a tile text binds, such as "human.Club.ReservesTeam.NextMatchDaysText".
+    /// The path a text binds, such as "human.Club.ReservesTeam.NextMatchDaysText".
     /// </summary>
     public static string For(TeamSlot slot, TilePart part)
     {

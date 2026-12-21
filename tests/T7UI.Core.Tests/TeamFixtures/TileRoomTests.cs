@@ -7,6 +7,14 @@ namespace T7UI.Core.Tests.TeamFixtures;
 
 public sealed class TileRoomTests
 {
+    private const double BarHeight = 63;
+    private const double RowHeight = 20;
+
+    private static readonly double[] SmallRow = { 10, 10, 10, 10 };
+
+    // Two rows whose widest columns add up to 222, so 262 with a padding of 16 and gaps of 8.
+    private static readonly double[] MockupRows = { 32, 80, 70, 40, 32, 78, 66, 40 };
+
     [Fact]
     [Trait("req", "REQ-FIX-04")]
     public void FreeSpaceLessTheGapAndTheSlack()
@@ -29,7 +37,7 @@ public sealed class TileRoomTests
     {
         double room = TileRoom.For(800, 800, 0, 1);
         Assert.True(room <= 0);
-        Assert.Equal(0, TileFit.Count(room, new double[] { 50 }, TileRoom.Gap));
+        Assert.Equal(0, BlockFit.Count(room, BarHeight, SmallRow, RowHeight, 0, 0, 0));
     }
 
     [Theory]
@@ -45,7 +53,7 @@ public sealed class TileRoomTests
     {
         double room = TileRoom.For(barStart, containerStart, rowWidth, 1);
         Assert.True(double.IsNaN(room));
-        Assert.Equal(0, TileFit.Count(room, new double[] { 50 }, TileRoom.Gap));
+        Assert.Equal(0, BlockFit.Count(room, BarHeight, SmallRow, RowHeight, 0, 0, 0));
     }
 
     [Fact]
@@ -56,7 +64,7 @@ public sealed class TileRoomTests
         // room, so tiles can drop.
         Assert.Equal(276, TileRoom.For(-100, 200, 0, 1));
         Assert.Equal(-74, TileRoom.For(-50, -100, 0, 1));
-        Assert.Equal(0, TileFit.Count(TileRoom.For(-50, -100, 0, 1), new double[] { 50 }, TileRoom.Gap));
+        Assert.Equal(0, BlockFit.Count(TileRoom.For(-50, -100, 0, 1), BarHeight, SmallRow, RowHeight, 0, 0, 0));
     }
 
     [Fact]
@@ -79,14 +87,18 @@ public sealed class TileRoomTests
 
     [Fact]
     [Trait("req", "REQ-FIX-04")]
-    public void TwoTilesFitInTheBarOfTheFirstRound()
+    public void TheBarOfTheFirstRoundHasRoomForTwoRows()
     {
         // The first in-game round at 1920x1080: one tile shown, the right part at 777, the group
-        // at 878, the row 123 with its margin. The whole free space fits both tiles; the right
-        // part's share alone fitted one, and the room never grew enough for the second.
-        double[] widths = { 115, 120 };
-        Assert.Equal(2, TileFit.Count(TileRoom.For(777, 878, 123, 0.5), widths, TileRoom.Gap));
-        Assert.Equal(1, TileFit.Count(TileRoom.For(777, 878, 123, 1), widths, TileRoom.Gap));
+        // at 878, the row 123 with its margin. The whole free space gives 301; the right part's
+        // share alone gave 200. A box of two rows 262 wide, about the size of the approved
+        // mockup, fits in the first and not in the second.
+        double whole = TileRoom.For(777, 878, 123, 0.5);
+        double shareOnly = TileRoom.For(777, 878, 123, 1);
+        Assert.Equal(301, whole);
+        Assert.Equal(200, shareOnly);
+        Assert.Equal(2, BlockFit.Count(whole, BarHeight, MockupRows, RowHeight, 8, 16, 8));
+        Assert.Equal(0, BlockFit.Count(shareOnly, BarHeight, MockupRows, RowHeight, 8, 16, 8));
     }
 
     [Theory]
@@ -100,7 +112,7 @@ public sealed class TileRoomTests
     {
         double room = TileRoom.For(800, 1100, 0, share);
         Assert.True(double.IsNaN(room));
-        Assert.Equal(0, TileFit.Count(room, new double[] { 50 }, TileRoom.Gap));
+        Assert.Equal(0, BlockFit.Count(room, BarHeight, SmallRow, RowHeight, 0, 0, 0));
     }
 
     [Theory]

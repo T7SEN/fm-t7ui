@@ -4,6 +4,7 @@ using Il2CppInterop.Runtime.InteropTypes;
 using T7UI.Badge;
 using T7UI.Core;
 using T7UI.Core.Badge;
+using T7UI.Core.Settings;
 using T7UI.Core.TeamFixtures;
 using T7UI.Features.MatchTiles;
 using T7UI.Guard;
@@ -16,12 +17,12 @@ namespace T7UI.Features.TeamFixtures;
 
 /// <summary>
 /// Team fixtures (REQ-FIX-01 to REQ-FIX-05): the next match of the club's reserve and youth
-/// teams as tiles just before the health badge in the game's top bar. The frame step checks the
-/// switch every frame and does its work at most once a second, inside the feature's fail-safe:
-/// it finds the bar, builds and places the row, binds the texts, reads them back, keeps the full
-/// and different reads, and shows from the first as many as fit. A tile shows only once all five
-/// texts read in full and held for a step; T7UI never writes to the game's own objects. Main
-/// thread only.
+/// teams as rows of one box just before the health badge in the game's top bar. The frame step
+/// checks the switch every frame and does its work at most once a second, inside the feature's
+/// fail-safe: it finds the bar, builds and places the box, binds the texts, reads them back,
+/// keeps the full and different reads, and shows from the first as many rows as fit. A row shows
+/// only once all five texts read in full and held for a step; T7UI never writes to the game's
+/// own objects. Main thread only.
 /// </summary>
 internal static class TeamFixtureEngine
 {
@@ -37,7 +38,19 @@ internal static class TeamFixtureEngine
     private const string DateBoxMissing = "date box or its month text not found in its place in the top bar";
     private const string DateFailedReason = "date not formatted";
     private const string DateReadyFact = "date route ready";
-    private const int DebugCount = 9;
+
+    // The calendar button's child that paints its surface; the box takes its colour first.
+    private const string BackgroundBorderName = "BackgroundBorder";
+
+    // The date box's own texts: the month line in the primary text colour, the weekday in the
+    // secondary one. On a light title bar the game darkens both only inside the date box.
+    private const string PrimaryTextName = "Month";
+    private const string SecondaryTextName = "WeekDay";
+    private const int DateTextDepth = 4;
+
+    // The look index in the debug line when the date box is not there (the box keeps its colour).
+    private const int NoDateBox = -2;
+    private const int DebugCount = 15;
 
     private static readonly Action Step = StepBody;
     private static readonly Action RemoveAll = Remove;
@@ -48,12 +61,15 @@ internal static class TeamFixtureEngine
     private static readonly bool[] Kept = new bool[SlotCount];
     private static readonly bool[] ShownNow = new bool[SlotCount];
     private static readonly bool[] Showing = new bool[SlotCount];
-    private static readonly List<double> Widths = new(SlotCount);
+    private static readonly bool[] NothingReadLogged = new bool[SlotCount];
+    private static readonly List<double> Widths = new(SlotCount * BlockFit.Columns);
+    private static readonly List<double> Heights = new(SlotCount * BlockFit.Columns);
+    private static readonly RgbaColour?[] LookColours = new RgbaColour?[2];
     private static readonly int[] DebugValues = new int[DebugCount];
 
     private static VisualElement? s_root;
     private static VisualElement? s_group;
-    private static TeamFixtureTiles? s_tiles;
+    private static TeamFixtureBlock? s_block;
     private static int s_dateSearches;
     private static int s_placeSearches;
     private static bool s_placeSeen;
@@ -61,6 +77,9 @@ internal static class TeamFixtureEngine
     private static bool s_dateWaitLogged;
     private static bool s_firstShown;
     private static int s_shown;
+    private static int s_lookIndex = NoDateBox;
+    private static BoxLookRead? s_lookRead;
+    private static BoxLookRead? s_look;
     private static bool s_debugLogged;
     private static bool s_bindErrorLogged;
 
@@ -71,7 +90,7 @@ internal static class TeamFixtureEngine
     /// </summary>
     internal static string? Install()
     {
-        string? reason = MatchTileIconPath.ResolveTextBinding() ?? TeamFixtureDate.Resolve() ?? TeamFixtureTiles.Resolve();
+        string? reason = MatchTileIconPath.ResolveTextBinding() ?? TeamFixtureDate.Resolve() ?? TeamFixtureBlock.Resolve();
         if (reason is null)
         {
             FeatureTable.SetRemover(FeatureTable.TeamFixtures, RemoveAll);
@@ -82,7 +101,7 @@ internal static class TeamFixtureEngine
 
     /// <summary>
     /// Main thread, every frame, inside the feature host's tool guard. Switched off (its own
-    /// switch, General.Enabled or the fail-safe): the row goes. Otherwise one step a second runs
+    /// switch, General.Enabled or the fail-safe): the box goes. Otherwise one step a second runs
     /// through the feature's own fail-safe, so its errors and the forced-error test count against
     /// team-fixtures.
     /// </summary>
@@ -90,7 +109,7 @@ internal static class TeamFixtureEngine
     {
         if (!FeatureTable.IsOn(FeatureTable.TeamFixtures))
         {
-            if (s_tiles is not null)
+            if (s_block is not null)
             {
                 Remove();
             }
@@ -105,25 +124,30 @@ internal static class TeamFixtureEngine
     }
 
     /// <summary>
-    /// Takes the row out of the bar and clears every cache (REQ-CORE-08). Safe with nothing
+    /// Takes the box out of the bar and clears every cache (REQ-CORE-08). Safe with nothing
     /// built and more than once; never throws. The step runs from T7UI's frame step, never from
-    /// inside a game method, so the row can go at once. The count of tiles shown starts again at
-    /// 0 without a line: the row is gone, and the next row's first tiles log their count.
+    /// inside a game method, so the box can go at once. The count of rows shown starts again at
+    /// 0 without a line: the box is gone, and the next box's first rows log their count. The
+    /// lines for a slot that was never read stay logged: once per slot in a game session.
     /// </summary>
     internal static void Remove()
     {
-        TeamFixtureTiles? tiles = s_tiles;
-        s_tiles = null;
+        TeamFixtureBlock? block = s_block;
+        s_block = null;
         s_group = null;
         s_root = null;
         s_shown = 0;
+        s_lookIndex = NoDateBox;
+        s_lookRead = null;
+        s_look = null;
+        TeamFixtureDate.ForgetDateBox();
         s_debugLogged = false;
         Array.Clear(Reads, 0, Reads.Length);
         Array.Clear(LastReads, 0, LastReads.Length);
         Gate.Reset();
         try
         {
-            tiles?.Drop();
+            block?.Drop();
         }
         catch (Exception)
         {
@@ -136,11 +160,11 @@ internal static class TeamFixtureEngine
         VisualElement? group = Group();
         if (group is null)
         {
-            // No game bar on screen (the main menu, a match): a row the bar took with it goes
-            // now, so no text stays bound to the old game's data (REQ-CORE-08). A row still in a
+            // No game bar on screen (the main menu, a match): a box the bar took with it goes
+            // now, so no text stays bound to the old game's data (REQ-CORE-08). A box still in a
             // hidden bar stays until the bar shows again, or until the game builds a new bar
             // without it.
-            if (s_tiles is not null && !s_tiles.IsAttached)
+            if (s_block is not null && !s_block.IsAttached)
             {
                 Remove();
             }
@@ -153,23 +177,25 @@ internal static class TeamFixtureEngine
             return;
         }
 
-        TeamFixtureTiles? tiles = Tiles(group);
-        if (tiles is null)
+        TeamFixtureBlock? block = Block(group);
+        if (block is null)
         {
             return;
         }
 
-        int bound = tiles.BindUnbound();
-        if (tiles.BindError is not null && !s_bindErrorLogged && T7UISettings.DebugLogOn)
+        int bound = block.BindUnbound();
+        if (block.BindError is not null && !s_bindErrorLogged && T7UISettings.DebugLogOn)
         {
             s_bindErrorLogged = true;
-            Plugin.L.LogInfo(DebugLines.Fact(FeatureTable.TeamFixtures, "bind failed: " + tiles.BindError));
+            Plugin.L.LogInfo(DebugLines.Fact(FeatureTable.TeamFixtures, "bind failed: " + block.BindError));
         }
+
+        NoteNothingRead(block);
 
         int full = 0;
         for (int i = 0; i < SlotCount; i++)
         {
-            TileRead read = tiles.Read(i);
+            TileRead read = block.Read(i);
             bool settled = read.Equals(LastReads[i]);
             LastReads[i] = read;
             if (TileRules.IsFull(read))
@@ -177,62 +203,76 @@ internal static class TeamFixtureEngine
                 full++;
             }
 
-            // A tile starts to show only once its texts held for a whole step, so its width comes
-            // from a layout of those texts; a tile already shown stays while its texts change. A
-            // tile still settling takes no part, so it never takes the place of a shown tile with
+            // A row starts to show only once its texts held for a whole step, so its width comes
+            // from a layout of those texts; a row already shown stays while its texts change. A
+            // row still settling takes no part, so it never takes the place of a shown row with
             // the same team.
-            Reads[i] = settled || tiles.IsShown(i) ? read : null;
+            Reads[i] = settled || block.IsShown(i) ? read : null;
         }
 
         TileRules.Visible(Reads, Kept);
 
+        // The widths of the kept rows, and the text heights of every row, shown or not: the
+        // tallest text is the height of every row, so the columns line up.
         Widths.Clear();
+        Heights.Clear();
         bool measured = true;
         for (int i = 0; i < SlotCount; i++)
         {
-            if (Kept[i])
+            for (int column = 0; column < BlockFit.Columns; column++)
             {
-                double width = tiles.Width(i);
-                measured &= width > 0 && !double.IsInfinity(width);
-                Widths.Add(width);
+                Heights.Add(block.TextHeight(i, column));
+                if (Kept[i])
+                {
+                    double width = block.CellWidth(i, column);
+                    measured &= IsReal(width);
+                    Widths.Add(width);
+                }
             }
         }
 
-        double room = Room(group, tiles.Row, out double barStart, out double containerStart, out double share);
-        measured &= !double.IsNaN(room);
-        int fit = TileFit.Count(room, Widths, TileRoom.Gap);
-        LogCounts(bound, full, fit, measured, room, barStart, containerStart, share);
+        double rowHeight = BlockFit.RowHeight(Heights);
+        block.SetRowHeight(rowHeight);
+        double room = Room(group, block, out double roomHeight, out double barStart, out double containerStart, out double share);
+        measured &= !double.IsNaN(room) && IsReal(roomHeight) && IsReal(rowHeight);
+        double columnGap = block.ColumnGap;
+        double padX = block.PadX;
+        double padY = block.PadY;
+        int fit = BlockFit.Count(room, roomHeight, Widths, rowHeight, columnGap, padX, padY);
+        Look(block, group);
+        LogCounts(bound, full, fit, measured, room, roomHeight, rowHeight, padX, padY, columnGap, barStart, containerStart, share);
 
-        // Before the first layout, or when the step cannot measure the bar, no new tile shows,
-        // and a shown tile stays only while it is still kept (TileFit.Show).
+        // Before the first layout, or when the step cannot measure the bar, no new row shows,
+        // and a shown row stays only while it is still kept (TileFit.Show).
         for (int i = 0; i < SlotCount; i++)
         {
-            ShownNow[i] = tiles.IsShown(i);
+            ShownNow[i] = block.IsShown(i);
         }
 
         TileFit.Show(measured, fit, Kept, ShownNow, Showing);
-        Apply(tiles);
+        Apply(block);
     }
 
-    // Each tile shown or measured but hidden, as TileFit.Show decided, in bar order.
-    private static void Apply(TeamFixtureTiles tiles)
+    // Each row shown or measured but hidden, as TileFit.Show decided; the box shows while any
+    // row does.
+    private static void Apply(TeamFixtureBlock block)
     {
         int shown = 0;
         for (int i = 0; i < SlotCount; i++)
         {
             bool show = Showing[i];
-            tiles.Show(i, show, gapBefore: shown > 0);
+            block.ShowRow(i, show);
             if (show)
             {
                 shown++;
             }
         }
 
-        tiles.SetRowGap(shown > 0);
+        block.SetAnyShown(shown > 0);
         NoteShown(shown);
     }
 
-    // Honest health (REQ-HEALTH-01): OK once a tile shows. MarkOk on every such step, because a
+    // Honest health (REQ-HEALTH-01): OK once a row shows. MarkOk on every such step, because a
     // switch change clears the proof; it changes nothing when the feature is already OK.
     private static void NoteShown(int shown)
     {
@@ -253,9 +293,94 @@ internal static class TeamFixtureEngine
         }
     }
 
+    // A slot whose texts the game still will not bind once the first bind tries are done gets
+    // one line in the normal log, once per slot in a game session: the club has no such team,
+    // the team has no next match, or a game update renamed a path. Health does not change; the
+    // other rows still show.
+    private static void NoteNothingRead(TeamFixtureBlock block)
+    {
+        if (!block.BindTriesDone)
+        {
+            return;
+        }
+
+        for (int i = 0; i < SlotCount; i++)
+        {
+            if (!NothingReadLogged[i] && block.IsUnbound(i))
+            {
+                NothingReadLogged[i] = true;
+                Plugin.L.LogInfo(TeamFixtureLines.NothingRead(TeamFixturePaths.Slots[i]));
+            }
+        }
+    }
+
+    // The box copies the game's date box. Its background is the colour of the calendar button's
+    // BackgroundBorder child, or the button's own when the child has none (BoxLook), with the
+    // corner radius of the one picked. Its texts take the colours of the date box's two texts,
+    // which follow a light title bar. A new look goes on only when two steps in a row read the
+    // same, so a short hover over the date box, or the colour fade after it, never reaches the
+    // box. SetLook and SetTextColours write only on a change. While the date box is missing the
+    // box keeps its look, and a box built again gets the last look straight away (Block).
+    private static void Look(TeamFixtureBlock block, VisualElement group)
+    {
+        VisualElement? anchor = group.hierarchy.parent;
+        VisualElement? dateBox = anchor is null ? null : TeamFixtureDate.CurrentDateBox(anchor);
+        VisualElement? button = dateBox?.hierarchy.parent;
+        if (dateBox is null || button is null)
+        {
+            s_lookIndex = NoDateBox;
+            s_lookRead = null;
+            return;
+        }
+
+        VisualElement? border = TeamFixtureBlock.FindByName(button, BackgroundBorderName, 1);
+        LookColours[0] = border is null ? null : BadgeStyle.ToRgbaColour(border.resolvedStyle.backgroundColor, 1f);
+        LookColours[1] = BadgeStyle.ToRgbaColour(button.resolvedStyle.backgroundColor, 1f);
+        int index = BoxLook.IndexOf(LookColours);
+        s_lookIndex = index;
+        VisualElement? picked = index switch
+        {
+            0 => border,
+            1 => button,
+            _ => null,
+        };
+        BoxLookRead read = new(
+            index < 0 ? null : LookColours[index],
+            picked is null ? 0f : picked.resolvedStyle.borderTopLeftRadius,
+            TextColour(dateBox, PrimaryTextName),
+            TextColour(dateBox, SecondaryTextName));
+        bool held = s_lookRead == read;
+        s_lookRead = read;
+        if (held)
+        {
+            s_look = read;
+            ApplyLook(block, read);
+        }
+    }
+
+    private static void ApplyLook(TeamFixtureBlock block, BoxLookRead look)
+    {
+        block.SetLook(look.Background, look.Radius);
+        block.SetTextColours(look.Primary, look.Secondary);
+    }
+
+    // The colour of one of the date box's texts; null when it is not there or draws nothing, so
+    // T7UI's texts keep the game's class colour.
+    private static RgbaColour? TextColour(VisualElement dateBox, string name)
+    {
+        VisualElement? text = TeamFixtureBlock.FindByName(dateBox, name, DateTextDepth);
+        if (text is null)
+        {
+            return null;
+        }
+
+        RgbaColour colour = BadgeStyle.ToRgbaColour(text.resolvedStyle.color, 1f);
+        return colour.A > 0 ? colour : null;
+    }
+
     // The date route needs the date box, which is in the bar's layer. While neither the box nor
     // its place is there, later steps look again, slowly after about a minute, with one line in
-    // the log; the feature stays not checked yet and shows no tile. A place seen without its box
+    // the log; the feature stays not checked yet and shows no row. A place seen without its box
     // for 60 steps in all, a date box of another shape, or a failed build is final: the feature
     // switches off with a reason.
     private static bool PrepareDate()
@@ -272,7 +397,7 @@ internal static class TeamFixtureEngine
         }
 
         VisualElement? root = Root();
-        VisualElement? layer = root is null ? null : TeamFixtureTiles.FindByName(root, BadgeAnchors.TopBarLayer, 1);
+        VisualElement? layer = root is null ? null : TeamFixtureBlock.FindByName(root, BadgeAnchors.TopBarLayer, 1);
         string? failure = null;
         if (layer is not null && TeamFixtureDate.TryPrepare(layer, out failure))
         {
@@ -308,7 +433,7 @@ internal static class TeamFixtureEngine
     }
 
     // The game's own row of bar buttons, cached while it is shown. It never takes the fallback
-    // row: without the game's row there are no tiles.
+    // row: without the game's row there is no box.
     private static VisualElement? Group()
     {
         VisualElement? group = s_group;
@@ -346,32 +471,37 @@ internal static class TeamFixtureEngine
         return s_root;
     }
 
-    // The row, built again when the game rebuilt the bar (a reload) or it left the group, and
+    // The box, built again when the game rebuilt the bar (a reload) or it left the group, and
     // kept just before the badge.
-    private static TeamFixtureTiles? Tiles(VisualElement group)
+    private static TeamFixtureBlock? Block(VisualElement group)
     {
-        TeamFixtureTiles? tiles = s_tiles;
-        if (tiles is null || !tiles.IsAttached || !Same(tiles.Row.hierarchy.parent, group))
+        TeamFixtureBlock? block = s_block;
+        if (block is null || !block.IsAttached || !Same(block.Row.hierarchy.parent, group))
         {
-            tiles?.Drop();
+            block?.Drop();
             s_shown = 0;
-            tiles = TeamFixtureTiles.Build();
-            s_tiles = tiles;
-            if (tiles is null)
+            block = TeamFixtureBlock.Build();
+            s_block = block;
+            if (block is null)
             {
                 return null;
             }
+
+            if (s_look is { } look)
+            {
+                ApplyLook(block, look);
+            }
         }
 
-        Place(group, tiles);
-        return tiles;
+        Place(group, block);
+        return block;
     }
 
     // Just before the badge, or first when the badge is not in the group. A badge that attached
-    // again (after a reload it goes in at index 0) moves the row back before it.
-    private static void Place(VisualElement group, TeamFixtureTiles tiles)
+    // again (after a reload it goes in at index 0) moves the box back before it.
+    private static void Place(VisualElement group, TeamFixtureBlock block)
     {
-        VisualElement row = tiles.Row;
+        VisualElement row = block.Row;
         VisualElement.Hierarchy children = group.hierarchy;
         int badge = IndexOfName(group, BadgeAnchors.BadgeName);
         int index = Same(row.hierarchy.parent, group) ? children.IndexOf(row) : -1;
@@ -383,14 +513,17 @@ internal static class TeamFixtureEngine
         row.RemoveFromHierarchy();
         badge = IndexOfName(group, BadgeAnchors.BadgeName);
         children.Insert(badge < 0 ? 0 : badge, row);
-        tiles.ResetBindTries();
+        block.ResetBindTries();
     }
 
     // The room left in the bar (TileRoom), from the group's parent (the badge's anchor), its
-    // parent (the bar's right part) and the right part's share of the bar's free space. NaN when
-    // the bar is not shaped as expected.
-    private static double Room(VisualElement group, VisualElement row, out double barStart, out double containerStart, out double share)
+    // parent (the bar's right part) and the right part's share of the bar's free space. The room
+    // height is the right part's height: it stretches to the bar's line, while the anchor is only
+    // as high as its content. While no row shows the box is absolute and takes no room, so it
+    // counts as 0 wide. NaN when the bar is not shaped as expected.
+    private static double Room(VisualElement group, TeamFixtureBlock block, out double roomHeight, out double barStart, out double containerStart, out double share)
     {
+        roomHeight = double.NaN;
         barStart = double.NaN;
         containerStart = double.NaN;
         share = double.NaN;
@@ -404,10 +537,12 @@ internal static class TeamFixtureEngine
             return double.NaN;
         }
 
+        roomHeight = bar.layout.height;
         barStart = bar.worldBound.xMin;
         containerStart = container.worldBound.xMin;
         share = Share(bar);
-        double rowWidth = row.layout.width + row.resolvedStyle.marginRight;
+        VisualElement row = block.Row;
+        double rowWidth = block.AnyShown ? row.layout.width + row.resolvedStyle.marginRight : 0;
         return TileRoom.For(barStart, containerStart, rowWidth, share);
     }
 
@@ -444,8 +579,9 @@ internal static class TeamFixtureEngine
         return TileRoom.Share(bar.resolvedStyle.flexGrow, total);
     }
 
-    // General.DebugLog: one line when a value the fit depends on changes.
-    private static void LogCounts(int bound, int full, int fit, bool measured, double room, double barStart, double containerStart, double share)
+    // General.DebugLog: one line when a value the fit or the look depends on changes, so a step
+    // can be read from the log alone.
+    private static void LogCounts(int bound, int full, int fit, bool measured, double room, double roomHeight, double rowHeight, double padX, double padY, double columnGap, double barStart, double containerStart, double share)
     {
         if (!T7UISettings.DebugLogOn)
         {
@@ -455,13 +591,19 @@ internal static class TeamFixtureEngine
         bool changed = !s_debugLogged;
         changed |= Note(0, bound);
         changed |= Note(1, full);
-        changed |= Note(2, Widths.Count);
+        changed |= Note(2, Widths.Count / BlockFit.Columns);
         changed |= Note(3, fit);
         changed |= Note(4, measured ? 1 : 0);
         changed |= Note(5, Whole(room));
-        changed |= Note(6, Whole(barStart));
-        changed |= Note(7, Whole(containerStart));
-        changed |= Note(8, Whole(share * 100));
+        changed |= Note(6, Whole(roomHeight));
+        changed |= Note(7, Whole(rowHeight));
+        changed |= Note(8, Whole(padX));
+        changed |= Note(9, Whole(padY));
+        changed |= Note(10, Whole(columnGap));
+        changed |= Note(11, s_lookIndex);
+        changed |= Note(12, Whole(barStart));
+        changed |= Note(13, Whole(containerStart));
+        changed |= Note(14, Whole(share * 100));
         if (!changed)
         {
             return;
@@ -472,13 +614,19 @@ internal static class TeamFixtureEngine
             FeatureTable.TeamFixtures,
             ("bound", DebugValues[0]),
             ("full", DebugValues[1]),
-            ("kept", DebugValues[2]),
-            ("fit", DebugValues[3]),
+            ("kept rows", DebugValues[2]),
+            ("fit rows", DebugValues[3]),
             ("measured", DebugValues[4]),
             ("room", DebugValues[5]),
-            ("bar start", DebugValues[6]),
-            ("group start", DebugValues[7]),
-            ("share %", DebugValues[8])));
+            ("room height", DebugValues[6]),
+            ("row height", DebugValues[7]),
+            ("padding x", DebugValues[8]),
+            ("padding y", DebugValues[9]),
+            ("column gap", DebugValues[10]),
+            ("look", DebugValues[11]),
+            ("bar start", DebugValues[12]),
+            ("group start", DebugValues[13]),
+            ("share %", DebugValues[14])));
     }
 
     private static bool Note(int index, int value)
@@ -498,6 +646,11 @@ internal static class TeamFixtureEngine
         return double.IsNaN(value) || double.IsInfinity(value)
             ? 0
             : (int)Math.Round(Math.Clamp(value, -1_000_000d, 1_000_000d));
+    }
+
+    private static bool IsReal(double value)
+    {
+        return value > 0 && !double.IsInfinity(value);
     }
 
     private static int IndexOfName(VisualElement parent, string name)
@@ -521,4 +674,8 @@ internal static class TeamFixtureEngine
     {
         return a is not null && b is not null && a.Pointer == b.Pointer;
     }
+
+    // One read of the date box's look: the box's background and corner radius, and the primary
+    // and secondary text colours.
+    private readonly record struct BoxLookRead(RgbaColour? Background, float Radius, RgbaColour? Primary, RgbaColour? Secondary);
 }

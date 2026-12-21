@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 namespace T7UI.Core.TeamFixtures;
 
-/// <summary>The five texts of a tile, each read from the game's data (REQ-FIX-02).</summary>
+/// <summary>The five texts of a row, each read from the game's data (REQ-FIX-02).</summary>
 public enum TilePart
 {
-    /// <summary>The team's label, such as "Under 18s".</summary>
+    /// <summary>The team's short name, as the game words it.</summary>
     Label,
 
     /// <summary>The next opponent's short name.</summary>

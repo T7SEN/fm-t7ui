@@ -2,7 +2,7 @@
 namespace T7UI.Core.TeamFixtures;
 
 /// <summary>
-/// Which tiles show (REQ-FIX-03): a tile shows only when all five texts were read, and a team the
+/// Which rows show (REQ-FIX-03): a row shows only when all five texts were read, and a team the
 /// game gives two slots, such as a club whose reserve team is also its top youth team, shows once.
 /// </summary>
 public static class TileRules

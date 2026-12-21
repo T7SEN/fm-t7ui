@@ -43,7 +43,7 @@ public static class FeatureCatalogue
             "team-fixtures",
             "Team fixtures",
             "TeamFixtures",
-            "The next match of the club's reserve and youth teams as small tiles next to the badge in the game's top bar."),
+            "The next match of the club's reserve and youth teams in a small box next to the badge in the game's top bar."),
         new CatalogueEntry(
             Badge,
             "Health badge",

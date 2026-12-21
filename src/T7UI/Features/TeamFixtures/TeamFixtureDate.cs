@@ -22,7 +22,7 @@ using TranslationID = SI.Translation.TranslationID;
 namespace T7UI.Features.TeamFixtures;
 
 /// <summary>
-/// The tiles' date in the game's own short format (REQ-FIX-02). The game's date box in the top
+/// The rows' date in the game's own short format (REQ-FIX-02). The game's date box in the top
 /// bar formats today's date with a visual function: a translation with one argument, whose
 /// binding is the game date. T7UI reads that function once and builds its own copy for each
 /// team, with only the argument's binding changed to the team's next fixture date. T7UI only
@@ -42,12 +42,20 @@ internal static class TeamFixtureDate
     private const string SourcePath = "game.CurrentGameDate";
     private const int SearchDepth = 24;
     private const int ArgumentCount = 2;
+    private const int DateBoxQuickSearches = 30;
+    private const int DateBoxSearchStep = 30;
 
     private static readonly List<Il2CppObjectBase> Kept = new();
     private static readonly Dictionary<string, BindingMethod<SIText>> Bindings = new(StringComparer.Ordinal);
 
     // Where VisualArg<TranslationID> keeps its value inside the object; -1 until resolved.
     private static int s_translationOffset = -1;
+
+    // The date box CurrentDateBox found last, the anchor it was found under (by pointer, so no
+    // element is kept for it), and the searches that missed since it was lost.
+    private static VisualElement? s_dateBox;
+    private static IntPtr s_dateBoxPlace;
+    private static int s_dateBoxMisses;
 
     /// <summary>True once the date binding of every slot is built.</summary>
     internal static bool IsReady { get; private set; }
@@ -109,8 +117,8 @@ internal static class TeamFixtureDate
             return true;
         }
 
-        VisualElement? box = TeamFixtureTiles.FindByName(layer, DateBoxName, SearchDepth);
-        SIText? month = box is null ? null : TeamFixtureTiles.FindByName(box, MonthName, SearchDepth)?.TryCast<SIText>();
+        VisualElement? box = TeamFixtureBlock.FindByName(layer, DateBoxName, SearchDepth);
+        SIText? month = box is null ? null : TeamFixtureBlock.FindByName(box, MonthName, SearchDepth)?.TryCast<SIText>();
         if (month is null)
         {
             return false;
@@ -135,7 +143,50 @@ internal static class TeamFixtureDate
     /// </summary>
     internal static bool HasPlace(VisualElement layer)
     {
-        return TeamFixtureTiles.FindByName(layer, PlaceName, SearchDepth) is not null;
+        return TeamFixtureBlock.FindByName(layer, PlaceName, SearchDepth) is not null;
+    }
+
+    /// <summary>
+    /// The game's date box under the bar's anchor (the element that holds the badge's group and
+    /// the date box), for the box's look. The one found last is kept while it is in a live panel
+    /// under the same anchor, so a reload or a new bar never hands back an old element. After a
+    /// loss or under a new anchor it looks on every call for 30 calls, then on one call in
+    /// thirty, so a date box the deadline day switch leaves out costs no tree walk every step.
+    /// </summary>
+    internal static VisualElement? CurrentDateBox(VisualElement anchor)
+    {
+        VisualElement? box = s_dateBox;
+        if (box is not null && box.panel is not null && s_dateBoxPlace == anchor.Pointer)
+        {
+            return box;
+        }
+
+        if (box is not null || s_dateBoxPlace != anchor.Pointer)
+        {
+            s_dateBoxMisses = 0;
+        }
+
+        s_dateBox = null;
+        s_dateBoxPlace = anchor.Pointer;
+        int misses = s_dateBoxMisses;
+        if (misses >= DateBoxQuickSearches && misses % DateBoxSearchStep != 0)
+        {
+            s_dateBoxMisses++;
+            return null;
+        }
+
+        box = TeamFixtureBlock.FindByName(anchor, DateBoxName, SearchDepth);
+        s_dateBox = box;
+        s_dateBoxMisses = box is null ? misses + 1 : 0;
+        return box;
+    }
+
+    /// <summary>Lets go of the date box CurrentDateBox keeps (REQ-CORE-08).</summary>
+    internal static void ForgetDateBox()
+    {
+        s_dateBox = null;
+        s_dateBoxPlace = IntPtr.Zero;
+        s_dateBoxMisses = 0;
     }
 
     /// <summary>The date binding of a fixture date path, or null when it was not built.</summary>
