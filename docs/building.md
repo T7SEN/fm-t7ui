@@ -6,7 +6,7 @@ Back to the [README](../README.md).
 
 You need:
 
-- The .NET SDK 10.0.404 exactly (`global.json` pins it with no roll forward).
+- The .NET SDK 10.0.405 exactly (`global.json` pins it with no roll forward).
 - FM27 installed with BepInEx 6 IL2CPP be.793, started once so BepInEx has generated its interop assemblies. The build references them from your install; they are never part of this repository or a release.
 
 Steps:
