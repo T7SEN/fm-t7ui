@@ -45,7 +45,7 @@ internal static class DevSettings
         SimulateAllDisabled = config.Bind(Section, "SimulateAllDisabled", false,
             "For diagnostics only. Shows every switched-on feature as disabled on the badge, the panel and the report, to check the red badge. Changes nothing in the game.");
         SimulateMissingAnchors = config.Bind(Section, "SimulateMissingAnchors", string.Empty,
-            "For diagnostics only, a patch-day dry run: the features listed here, separated by commas, switch themselves off with a simulated reason as after a game patch (valid ids: squad-condition, jadedness, merged-technicals, match-tiles). A change applies at the next start; empty means none.");
+            "For diagnostics only, a patch-day dry run: the features listed here, separated by commas, switch themselves off with a simulated reason as after a game patch (valid ids: squad-condition, jadedness, merged-technicals, match-tiles, team-fixtures). A change applies at the next start; empty means none.");
         IsBound = true;
         ReadMissingAnchors();
     }
