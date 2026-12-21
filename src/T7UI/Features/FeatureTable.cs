@@ -13,8 +13,9 @@ namespace T7UI.Features;
 /// health badge in P2, squad condition and jadedness in P4 (the M0 jadedness proof it replaces
 /// is removed), merged technicals and match tiles in P5. The staff numbers and staff search
 /// numbers of P3 were removed in 1.0.0-beta.2, because FM27 27.2.0 shows staff numbers itself
-/// (decision D-076). From P6 a feature whose screens are all off counts as switched off. The table is changed on the main
-/// thread only; the health book itself is thread-safe.
+/// (decision D-076). Team fixtures joined in December 2026. From P6 a feature whose screens are
+/// all off counts as switched off. The table is changed on the main thread only; the health book
+/// itself is thread-safe.
 /// </summary>
 internal static class FeatureTable
 {
@@ -33,6 +34,9 @@ internal static class FeatureTable
     /// <summary>Feature 4: the live match screen's squad bar, coloured Condition % in place of the condition icon (REQ-MATCH-01).</summary>
     internal const string MatchTiles = "match-tiles";
 
+    /// <summary>Team fixtures: the next match of the club's reserve and youth teams as tiles in the top bar (REQ-FIX-01 to REQ-FIX-05).</summary>
+    internal const string TeamFixtures = "team-fixtures";
+
     private static readonly List<string> Order = new();
     private static readonly Dictionary<string, Func<bool>> Switches = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, Action> Removers = new(StringComparer.Ordinal);
@@ -49,6 +53,7 @@ internal static class FeatureTable
         AddUserFeature(Jadedness);
         AddUserFeature(MergedTechnicals);
         AddUserFeature(MatchTiles);
+        AddUserFeature(TeamFixtures);
         ApplySettings();
     }
 

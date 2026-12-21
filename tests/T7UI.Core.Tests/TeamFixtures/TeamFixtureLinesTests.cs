@@ -50,6 +50,13 @@ public sealed class TeamFixtureLinesTests
     }
 
     [Fact]
+    [Trait("req", "REQ-FIX-02")]
+    public void DateBoxWaitingSaysTheTilesWait()
+    {
+        Assert.Equal("T7UI team-fixtures date box not found yet, tiles wait for it", TeamFixtureLines.DateBoxWaiting());
+    }
+
+    [Fact]
     [Trait("req", "REQ-CORE-03")]
     public void EveryLineStartsWithTheFeature()
     {
@@ -58,6 +65,7 @@ public sealed class TeamFixtureLinesTests
             TeamFixtureLines.Shown(3),
             TeamFixtureLines.FirstShown(),
             TeamFixtureLines.DateRouteFailed("reason"),
+            TeamFixtureLines.DateBoxWaiting(),
         };
 
         foreach (string line in lines)

@@ -33,6 +33,7 @@ public sealed class ScreenCatalogueTests
         { "jadedness", new[] { Screen.SquadTable, Screen.TacticsTable } },
         { "merged-technicals", new[] { Screen.PlayerProfile, Screen.PlayerTooltip } },
         { "match-tiles", new[] { Screen.MatchScreen } },
+        { "team-fixtures", Array.Empty<Screen>() },
     };
 
     [Fact]

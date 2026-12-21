@@ -48,6 +48,7 @@ public sealed class SimulatedAnchorsTests
     [InlineData("jadedness")]
     [InlineData("merged-technicals")]
     [InlineData("match-tiles")]
+    [InlineData("team-fixtures")]
     public void EveryUserFeatureCanBeListed(string id)
     {
         Assert.Equal(new[] { id }, SimulatedAnchors.Parse(id).Ids);

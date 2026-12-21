@@ -3,8 +3,8 @@ namespace T7UI.Core.TeamFixtures;
 
 /// <summary>
 /// The team fixtures' log lines (REQ-FIX-05): one when the first tile shows, one each time the
-/// number of tiles shown changes, and one if the date cannot be formatted. Never one per tile or
-/// per step.
+/// number of tiles shown changes, one if the date cannot be formatted, and one if the date box
+/// stays out of sight. Never one per tile or per step.
 /// </summary>
 public static class TeamFixtureLines
 {
@@ -36,5 +36,14 @@ public static class TeamFixtureLines
     {
         string part = LogText.OneLine(reason);
         return Prefix + " date not formatted: " + (part.Length == 0 ? "unknown" : part);
+    }
+
+    /// <summary>
+    /// The line written once when the game's date box has not been on screen for a while. The
+    /// tiles copy its date, so none shows until it is; the feature keeps looking, more slowly.
+    /// </summary>
+    public static string DateBoxWaiting()
+    {
+        return Prefix + " date box not found yet, tiles wait for it";
     }
 }

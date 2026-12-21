@@ -7,6 +7,7 @@ using T7UI.Features.MatchTiles;
 using T7UI.Features.MergedTechnicals;
 using T7UI.Features.SquadCells;
 using T7UI.Features.SquadHeaders;
+using T7UI.Features.TeamFixtures;
 using T7UI.Guard;
 
 namespace T7UI.Features;
@@ -25,6 +26,7 @@ internal static class FeatureHost
     private const string HeadersTickTool = "squad-headers-tick";
     private const string MergedTickTool = "merged-technicals-tick";
     private const string MatchTilesTickTool = "match-tiles-tick";
+    private const string TeamFixturesTickTool = "team-fixtures-tick";
 
     // Made once: a method group makes a new delegate on every use in C# 10.
     private static readonly Action InstallStep = InstallSwitchedOn;
@@ -32,6 +34,7 @@ internal static class FeatureHost
     private static readonly Action HeadersStep = FullHeaders.Tick;
     private static readonly Action MergedStep = MergedEngine.Tick;
     private static readonly Action MatchTilesStep = MatchTileEngine.Tick;
+    private static readonly Action TeamFixturesStep = TeamFixtureEngine.Tick;
 
     private static Harmony? s_harmony;
     private static bool s_squadTried;
@@ -42,6 +45,8 @@ internal static class FeatureHost
     private static bool s_mergedReady;
     private static bool s_matchTilesTried;
     private static bool s_matchTilesReady;
+    private static bool s_teamFixturesTried;
+    private static bool s_teamFixturesReady;
     private static bool s_simulated;
 
     /// <summary>Main thread, every frame. Each step runs in its own tool guard.</summary>
@@ -79,6 +84,13 @@ internal static class FeatureHost
             s_matchTilesReady = false;
             FeatureTable.ResolveFailed(FeatureTable.MatchTiles, MatchTilesTickTool + " stopped after repeated errors");
         }
+
+        if (s_teamFixturesReady && !SafeHook.RunTool(TeamFixturesTickTool, TeamFixturesStep) && SafeHook.IsDisabled(TeamFixturesTickTool))
+        {
+            // The team fixtures' frame step stopped for the session: say so on the feature (REQ-HEALTH-05).
+            s_teamFixturesReady = false;
+            FeatureTable.ResolveFailed(FeatureTable.TeamFixtures, TeamFixturesTickTool + " stopped after repeated errors");
+        }
     }
 
     // Tried once. A failed install switches its features off with its reason, so the badge,
@@ -96,6 +108,7 @@ internal static class FeatureHost
         InstallHeaders();
         InstallMerged();
         InstallMatchTiles();
+        InstallTeamFixtures();
     }
 
     // The patch-day dry run, once a session and before any install: each listed feature takes
@@ -145,6 +158,25 @@ internal static class FeatureHost
         if (reason is not null)
         {
             FeatureTable.ResolveFailed(FeatureTable.MatchTiles, reason);
+        }
+    }
+
+    // Team fixtures patch no game method: the install checks their types and members by name,
+    // and a failure switches only team-fixtures off. It runs the first time the feature is on, as
+    // merged technicals' install does.
+    private static void InstallTeamFixtures()
+    {
+        if (s_teamFixturesTried || !FeatureTable.IsOn(FeatureTable.TeamFixtures))
+        {
+            return;
+        }
+
+        s_teamFixturesTried = true;
+        string? reason = TeamFixtureEngine.Install();
+        s_teamFixturesReady = reason is null;
+        if (reason is not null)
+        {
+            FeatureTable.ResolveFailed(FeatureTable.TeamFixtures, reason);
         }
     }
 

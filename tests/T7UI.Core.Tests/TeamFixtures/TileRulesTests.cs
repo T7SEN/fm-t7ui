@@ -50,6 +50,24 @@ public sealed class TileRulesTests
         Assert.False(TileRules.IsFull(read));
     }
 
+    [Theory]
+    [Trait("req", "REQ-FIX-03")]
+    [InlineData("[%date#1-short]")]
+    [InlineData("Sat [%date#1-short]")]
+    public void ATextTheGameDidNotFillIsNotShown(string date)
+    {
+        // The game's own placeholder left in a text means the value never came in.
+        Assert.False(TileRules.IsFull(UnderTwentyOnes with { Date = date }));
+        Assert.False(TileRules.IsFull(UnderTwentyOnes with { Opponent = date }));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-FIX-03")]
+    public void ABracketAloneIsAText()
+    {
+        Assert.True(TileRules.IsFull(UnderTwentyOnes with { Opponent = "[A] U21s" }));
+    }
+
     [Fact]
     [Trait("req", "REQ-FIX-03")]
     public void NoReadsShowNothing()

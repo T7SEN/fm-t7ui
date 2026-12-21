@@ -7,7 +7,13 @@ namespace T7UI.Core.TeamFixtures;
 /// </summary>
 public static class TileRules
 {
-    /// <summary>True when the read has all five texts, none of them empty or only white space.</summary>
+    private const string Placeholder = "[%";
+
+    /// <summary>
+    /// True when the read has all five texts, none of them empty, only white space, or still
+    /// holding one of the game's own <c>[%...]</c> placeholders (the date box's format text is
+    /// <c>[%date#1-short]</c>), which means the value never came in.
+    /// </summary>
     public static bool IsFull(TileRead? read)
     {
         return read is not null
@@ -64,6 +70,6 @@ public static class TileRules
 
     private static bool HasText(string? text)
     {
-        return !string.IsNullOrWhiteSpace(text);
+        return !string.IsNullOrWhiteSpace(text) && !text.Contains(Placeholder, StringComparison.Ordinal);
     }
 }
