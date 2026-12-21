@@ -4,12 +4,12 @@ using System.Collections.ObjectModel;
 namespace T7UI.Core.Health;
 
 /// <summary>
-/// Every v1 feature with a switch in the Features section of the settings, in this order:
+/// Every feature with a switch in the Features section of the settings, in this order:
 /// squad-condition SquadCondition, jadedness Jadedness, merged-technicals MergedTechnicals,
-/// match-tiles MatchTiles, badge HealthBadge. Every switch defaults to true. A feature joins the
-/// feature table only in the phase that builds it; its switch is in the settings from P2
-/// (decision D-020). staff-numbers and staff-search were removed in 1.0.0-beta.2, because FM27
-/// 27.2.0 shows staff numbers itself (decision D-076).
+/// match-tiles MatchTiles, team-fixtures TeamFixtures, badge HealthBadge. Every switch defaults to
+/// true. A feature joins the feature table only in the phase that builds it; its switch is in the
+/// settings as soon as its entry is here (decision D-020). staff-numbers and staff-search were
+/// removed in 1.0.0-beta.2, because FM27 27.2.0 shows staff numbers itself (decision D-076).
 /// </summary>
 public static class FeatureCatalogue
 {
@@ -40,13 +40,18 @@ public static class FeatureCatalogue
             "MatchTiles",
             "The squad bar of the live match screen: coloured Condition % in place of the condition icon, in the expanded and the collapsed bar."),
         new CatalogueEntry(
+            "team-fixtures",
+            "Team fixtures",
+            "TeamFixtures",
+            "The next match of the club's reserve and youth teams as small tiles next to the badge in the game's top bar."),
+        new CatalogueEntry(
             Badge,
             "Health badge",
             "HealthBadge",
             "The T7UI badge on the main menu and in the game's top bar. Click it to see which features work."),
     });
 
-    /// <summary>The five entries in the order above.</summary>
+    /// <summary>The six entries in the order above.</summary>
     public static IReadOnlyList<CatalogueEntry> Switchable => Entries;
 
     /// <summary>The entry with this id, or null.</summary>

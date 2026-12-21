@@ -147,6 +147,7 @@ public sealed class ScreenSwitchesTests
         Assert.False(everyOff.AllOffFor("badge"));
         Assert.False(everyOff.AllOffFor("no-such-feature"));
         Assert.False(everyOff.AllOffFor("staff-numbers"));
+        Assert.False(everyOff.AllOffFor("team-fixtures"));
         Assert.True(everyOff.AllOffFor("match-tiles"));
     }
 

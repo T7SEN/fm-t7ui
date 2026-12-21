@@ -9,16 +9,17 @@ public sealed class FeatureCatalogueTests
 {
     [Fact]
     [Trait("req", "REQ-SET-03")]
-    public void FiveSwitchesInTableOrder()
+    public void SixSwitchesInTableOrder()
     {
         IReadOnlyList<CatalogueEntry> entries = FeatureCatalogue.Switchable;
 
-        Assert.Equal(5, entries.Count);
+        Assert.Equal(6, entries.Count);
         Assert.Equal(new CatalogueEntry("squad-condition", "Squad condition", "SquadCondition", "Condition and Match Sharpness as coloured %, the game's injury icon for injured players, the game's Morale word without its icon, and full column headers in the Squad and Tactics tables."), entries[0]);
         Assert.Equal(new CatalogueEntry("jadedness", "Jadedness", "Jadedness", "Jadedness as a number in the game's own Fatigue column of the Squad and Tactics tables (in the game's Reports, Injuries and Risk Assessment views, or added through the game's column menu)."), entries[1]);
         Assert.Equal(new CatalogueEntry("merged-technicals", "Merged technicals", "MergedTechnicals", "Technical and Set Pieces as one alphabetical list for outfield players where the game shows both in one column, such as the player profile and the player hover tooltip (Tactics included)."), entries[2]);
         Assert.Equal(new CatalogueEntry("match-tiles", "Match tiles", "MatchTiles", "The squad bar of the live match screen: coloured Condition % in place of the condition icon, in the expanded and the collapsed bar."), entries[3]);
-        Assert.Equal(new CatalogueEntry("badge", "Health badge", "HealthBadge", "The T7UI badge on the main menu and in the game's top bar. Click it to see which features work."), entries[4]);
+        Assert.Equal(new CatalogueEntry("team-fixtures", "Team fixtures", "TeamFixtures", "The next match of the club's reserve and youth teams as small tiles next to the badge in the game's top bar."), entries[4]);
+        Assert.Equal(new CatalogueEntry("badge", "Health badge", "HealthBadge", "The T7UI badge on the main menu and in the game's top bar. Click it to see which features work."), entries[5]);
     }
 
     [Fact]
@@ -35,6 +36,16 @@ public sealed class FeatureCatalogueTests
         IReadOnlyList<CatalogueEntry> entries = FeatureCatalogue.Switchable;
 
         Assert.False(entries is CatalogueEntry[]);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-FIX-05")]
+    public void TeamFixturesIdFindsItsSwitch()
+    {
+        CatalogueEntry? entry = FeatureCatalogue.Find("team-fixtures");
+
+        Assert.NotNull(entry);
+        Assert.Equal("TeamFixtures", entry.SwitchKey);
     }
 
     [Fact]
