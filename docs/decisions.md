@@ -562,3 +562,24 @@ Every departure from the project brief, and every choice later work depends on, 
 - **Decision:** `global.json` pins SDK 10.0.405, still with no roll forward. T7SEN chose this over installing 10.0.404 again ("Move it", 2026-12-21).
 - **Why:** 10.0.405 replaced 10.0.404 on the development machine, so nothing built against the old pin. 10.0.405 ships with the 10.0.16 runtime, a security release from 2026-12-08, and is the newest SDK in the official 10.0 release feed on 2026-12-21.
 - **Effect:** the plugin and Core still target net6.0 and the tests net10.0; only the SDK used to build changes. CI reads the pin from `global.json`. The building page names 10.0.405, and older results files keep the SDK they ran on.
+
+## D-080 Team fixtures: the next match of the club's other teams in the top bar (2026-12-21)
+
+- **Decision:** a fifth user feature, `team-fixtures` (switch `Features.TeamFixtures`, on by default), shows the next match of the club's reserve team and its two youth teams as small tiles just before T7UI's badge in the game's top bar: the team, the date in the game's short format, the opponent, home or away, and the days to go. The first team is left out, as the game's date box already shows its next match. A team shows only once: for a club with no reserve team the game gives the under 21s in the reserve slot too, and that club gets one under 21s tile. B teams are left out, as in FM a B team is its own club, linked to the parent club. T7SEN asked for the feature and approved its design.
+- **Why:** T7SEN wants the next match of the club's other teams on screen all the time, without opening each team's fixtures.
+- **How it works:**
+  - Every value comes from the game's data. T7UI adds its own texts and binds them itself to the game's paths (`human.Club.ReservesTeam`, `HighestLevelYouthTeam` and `SecondHighestLevelYouthTeam`, then the team's label, the next fixture's opponent, venue and date, and the days text), because the game never binds a text T7UI adds under elements it has already bound.
+  - The date goes through T7UI's own copy of the date box's date function, with only the path swapped, so it reads as the game writes dates. T7UI changes none of the game's elements.
+  - A tile shows only when all its texts hold a value and that value held on the step before. A text still holding one of the game's format placeholders does not count.
+  - The tiles take only room the bar has free, and drop from the last. The bar shares its free space between the menu and its right part; the room counts all of it, from the layout's own flex-grow values, less a margin, so it stays the same as tiles show. A tile that does not show is hidden but stays in the layout, so it is still measured.
+  - The tile texts use the badge's text class, so they follow the bar's text colour.
+  - The feature runs one step a second inside its own fail-safe: its errors and the forced-error test count against team fixtures, and the third switches it off and takes the tiles out.
+  - The date function comes from the date box. While the date box's place in the bar is missing, the feature waits and stays not checked yet, with one log line after about a minute. If the place shows up without the date box on 60 steps in all, about a minute, or the date box has another shape, the feature switches off with the reason "date not formatted".
+- **Effect:** the badge counts five features, and the patch-day dry run takes `team-fixtures`. The settings page, the health badge page and the README change in the release that carries the feature. Checked in game on 27.2.1+2536568 ([results](results/2026-12-21-team-fixtures-ingame.md)).
+
+## D-081 Other screen sizes and text scaling are no longer tested (2026-12-21)
+
+- **Decision:** in-game checks run at 1920×1080 only. Other resolutions, sizes through NVIDIA DSR, window sizes and FM27's Text Scaling are not tested, for team fixtures or any later change. Decided by T7SEN ("I don't care about other resolutions and scaling", 2026-12-21).
+- **Brief said:** correct at 1080p, 1440p and 4K at every FM27 text size, with 1440p and 4K tested through DSR.
+- **Why:** decided by T7SEN.
+- **Effect:** the P7 display check for 1.0.0-beta.1 (2026-11-29) stays the last run at 1440p, 4K and both text sizes. When the top bar is too short for every team fixtures tile, the last ones are left out. The Core unit tests cover only the arithmetic behind that; reading the bar's layout and leaving a tile out are not checked in game at any other size.

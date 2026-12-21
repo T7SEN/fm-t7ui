@@ -110,7 +110,7 @@ Evidence for A: FM2FC (BepInEx 6 IL2CPP) adds columns to player search, squad, s
 ## 9. Budgets
 
 - Frame time at most 10% above the game without T7UI while scrolling big tables, with no visible stutter.
-- Correct at 1080p, 1440p and 4K at every FM27 text size.
+- Correct at 1920×1080. Other resolutions and FM27's text scaling are not tested (D-081).
 
 ## 10. Milestones
 
@@ -128,7 +128,7 @@ Evidence for A: FM2FC (BepInEx 6 IL2CPP) adds columns to player search, squad, s
 
 - Three in-game checks are required before the beta: the forced-error fail-safe test, a spot-check of values against FMLibreEditor on other clubs' staff, and a save and load with the mod on.
 - The Core unit tests run in every build check and in CI.
-- In-game checks run at 1920×1080 on the test save; P7 adds 1440p and 4K through NVIDIA DSR.
+- In-game checks run at 1920×1080 on the test save; P7 checked 1440p and 4K through NVIDIA DSR once (D-081).
 - Coexistence with ManagerLife and Ewige Tabelle (their screens, F10, save and load) is checked in P1, P4 and P7.
 
 ## 12. Left to the build
