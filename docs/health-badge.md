@@ -27,16 +27,18 @@ T7UI also writes a self-check report to `<game folder>\BepInEx\T7UI\selfcheck-<b
 
 ## Team fixtures in the panel
 
-Team fixtures stays at **not checked yet** until its box shows a first row. If your club has no reserve or youth teams, or none of them has a next match, there is no row to show. A game update that changes where the game keeps the fixtures looks the same to T7UI, so if your teams do have matches coming up and no box shows, please report it.
+Team fixtures stays at **not checked yet** until its box shows a first row. If your club has no reserve or youth teams, or none of them has a next match, there is no row to show. The box also needs free room in the top bar: when there isn't enough, it leaves out the last rows, or all of them. And it waits while the part of the bar that holds the game's own date box is missing.
 
-The dates come from the game, and team fixtures switches itself off when it can't get them. The panel then gives one of these reasons:
+A game update that changes where the game keeps the fixtures looks the same to T7UI. If your teams have matches coming up and the bar has room, but no box shows, please report it.
 
-- **date not formatted:** the game's own date box has changed, or it isn't in its usual place in the top bar.
+The dates come from the game. If T7UI can't get one before the first row shows, team fixtures switches itself off, and the panel gives one of these reasons:
+
+- **date not formatted:** the game's own date box has changed, or it's gone from its place in the top bar.
 - **the date format ... gave no date:** the other texts in a row came in, but no date did for about a minute.
 
 ## After a game patch
 
-T7UI finds what it changes by name and checks it at start. If a game patch removed or renamed what a feature needs, that feature switches itself off and the health panel gives the reason. The other features keep working, and the badge shows the change at once, for example `T7UI ⚠ 4/5`.
+T7UI finds what it changes by name and checks it at start. If a game patch removed or renamed what a feature needs, that feature switches itself off and the health panel gives the reason. There is one exception: if the patch moved the fixtures themselves, team fixtures stays at **not checked yet**, as described above. The other features keep working, and the badge shows the change at once, for example `T7UI ⚠ 4/5`.
 
 A feature that fails three times in one session also switches itself off for the rest of that session. The game keeps running.
 

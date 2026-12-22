@@ -61,7 +61,7 @@ T7UI 1.0.0-beta.3 loaded on 27.2.1+2536568 (GamePass 0.9.2701.0)
   </tr>
 </table>
 
-**Team fixtures** puts a small box next to the badge in the game's top bar, with the next match of your reserve and youth teams. There's one row per team, with the opponent, home or away, the date and the days to go. The first team isn't in it, because the game's own date box already shows its next match.
+**Team fixtures** puts a small box next to the badge in the game's top bar, with the next match of your reserve team and your top two youth teams. There's one row per team, with the opponent, home or away, the date and the days to go. If the bar is short of room, the last rows are left out. The first team isn't in it, because the game's own date box already shows its next match. B teams aren't in it either, because in the game they are clubs of their own.
 
 Every feature has its own switch, and so does every screen. Colours follow the game's own bands unless you set your own. See [Settings](docs/settings.md).
 
