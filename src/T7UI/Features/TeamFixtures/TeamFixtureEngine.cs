@@ -135,7 +135,7 @@ internal static class TeamFixtureEngine
     /// inside a game method, so the box can go at once. The count of rows shown starts again at
     /// 0 without a line: the box is gone, and the next box's first rows log their count. The
     /// lines for a slot that was never read stay logged: once per slot in a game session. The
-    /// count of steps without a date starts again too.
+    /// date watch starts again too.
     /// </summary>
     internal static void Remove()
     {

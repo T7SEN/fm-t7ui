@@ -191,7 +191,8 @@ public sealed class TileRulesTests
     [MemberData(nameof(OtherPartMissing))]
     public void ADateMissingWithAnotherTextIsNotTheOnlyTextMissing(TileRead read)
     {
-        // A team with no next match leaves its opponent, venue and date empty together.
+        // A team with no next match should leave its opponent, venue and date empty together;
+        // that has not been seen in game.
         Assert.False(TileRules.DateOnlyMissing(read with { Date = null }));
     }
 

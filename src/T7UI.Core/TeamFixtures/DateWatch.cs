@@ -4,8 +4,9 @@ namespace T7UI.Core.TeamFixtures;
 /// <summary>
 /// Tells the step when the game never formats T7UI's date (REQ-FIX-05). Every row's date goes
 /// through the same function and format, so one row that shows a date proves the route, and the
-/// watch then ends until <see cref="Reset"/>. Until then it counts the steps in a row in which a
-/// row's date is the only text missing, and the 60th tells the step to switch the feature off.
+/// watch then ends until <see cref="Reset"/>. Until then it counts each step in which some row's
+/// date is the only text missing; a step without one starts the count again, and the 60th tells
+/// the step to switch the feature off.
 /// After the watch ends, a row whose date stays empty just does not show.
 /// </summary>
 public sealed class DateWatch

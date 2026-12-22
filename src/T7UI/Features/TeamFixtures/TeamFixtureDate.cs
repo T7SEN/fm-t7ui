@@ -21,11 +21,11 @@ using TranslationID = SI.Translation.TranslationID;
 namespace T7UI.Features.TeamFixtures;
 
 /// <summary>
-/// The rows' date with the weekday and no year, in a format of the game's own (REQ-FIX-02). The
+/// The rows' date with the weekday and no year, in one of the game's own formats (REQ-FIX-02). The
 /// game's date box in the top bar formats today's date with a visual function whose one
-/// argument item binds the game date. T7UI reads that item once and builds, for each team, a
-/// function of its own: the game's text-format function, named by its asset GUID, with the
-/// format <see cref="TeamFixturePaths.DateFormat"/> and a copy of the item bound to the team's
+/// argument item binds the game date. T7UI reads that item once and builds, for each team, its
+/// own call to the game's text-format function, named by its asset GUID, with the format
+/// <see cref="TeamFixturePaths.DateFormat"/> and a copy of the item bound to the team's
 /// next fixture date. T7UI only reads the date box, its binding, its function and their
 /// arguments. Every write goes into an object T7UI made, and T7UI keeps every such object and
 /// source box for the session (the rule MatchTileIconPath follows). Main thread only.
@@ -204,8 +204,8 @@ internal static class TeamFixtureDate
         return Bindings.TryGetValue(path, out BindingMethod<SIText>? binding) ? binding : null;
     }
 
-    // Reads the date box's function and builds T7UI's own function per slot. Null when every slot
-    // has its binding, else what differed. Reads go through TryCast and checked lengths rather
+    // Reads the date box's function and builds the date binding of every slot. Null when every
+    // slot has its binding, else what differed. Reads go through TryCast and checked lengths rather
     // than fixed indexes, so a changed template fails here instead of building a half-right
     // function.
     private static string? Build(SIText month)
@@ -292,7 +292,7 @@ internal static class TeamFixtureDate
         return null;
     }
 
-    // One function of T7UI's own: the game's text-format function with the weekday format, and a
+    // T7UI's own call to the game's text-format function for one path: the weekday format, and a
     // fresh copy of the date box's item with the binding set to the path and no format of its
     // own, as the game's texts that call this function have it. Every write goes into an object
     // made here.

@@ -16,6 +16,6 @@ public enum TilePart
     /// <summary>The game's own days text, such as "In 4 days".</summary>
     Days,
 
-    /// <summary>The match date in the game's short format.</summary>
+    /// <summary>The match date with its weekday and no year, such as "Wed Aug 12th".</summary>
     Date,
 }

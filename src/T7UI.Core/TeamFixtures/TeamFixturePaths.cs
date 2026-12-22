@@ -19,8 +19,9 @@ public static class TeamFixturePaths
     public const string DateFunctionGuid = "aeb3536b8c3b6e64b8690d740a14587c";
 
     /// <summary>
-    /// The game's date format with the weekday and no year, in the player's language. The game
-    /// showed "Wed Aug 12th" on 27.2.1; the template's own preview reads "Wed 6th Aug".
+    /// The game's date format with the weekday and no year. The game sets the words and their
+    /// order: it showed "Wed Aug 12th" on 27.2.1, while the template's own preview reads "Wed 6th
+    /// Aug".
     /// </summary>
     public const string DateFormat = "[%date#1-short_day_month]";
 

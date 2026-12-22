@@ -41,7 +41,7 @@ public static class TeamFixtureLines
     }
 
     /// <summary>
-    /// Why the feature switches off when a row's date never fills while its other texts do. The
+    /// Why the feature switches off when the rows' other texts fill and no date ever does. The
     /// feature table logs it once, after "T7UI team-fixtures disabled: ", and the panel shows it.
     /// </summary>
     public static string DateNotFilled(string format)
