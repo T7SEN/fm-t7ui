@@ -91,7 +91,7 @@ The BepInEx documentation names the log `LogOutput.txt`; build be.793 writes `Lo
 4. Open `<game folder>\BepInEx\LogOutput.log` and look for the T7UI line. It reads `T7UI <version> loaded on <game build> (<store>)`, for example:
 
    ```
-   T7UI 1.0.0-beta.2 loaded on 27.2.0+2531741 (GamePass 0.9.2667.0)
+   T7UI 1.0.0-beta.3 loaded on 27.2.1+2536568 (GamePass 0.9.2701.0)
    ```
 
    On Steam and Epic the store part reads `(Steam/Epic)`.

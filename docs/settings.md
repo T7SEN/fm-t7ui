@@ -21,11 +21,12 @@ Every key defaults to `true`. `false` switches the feature off and takes its cha
 | Jadedness | Jadedness in the Fatigue column |
 | MergedTechnicals | Technical and Set Pieces in one list |
 | MatchTiles | Condition % in the match squad bar |
+| TeamFixtures | The next match of the club's reserve and youth teams, in a small box next to the badge in the game's top bar |
 | HealthBadge | The badge on the main menu and top bar |
 
 ## Screens
 
-Every key defaults to `true`. A screen switch works only while its feature is on. A feature whose screens are all off counts as off. Places marked * are mapped from the game's screens but not checked in game yet.
+Every key defaults to `true`. A screen switch works only while its feature is on. A feature whose screens are all off counts as off. Team fixtures has no screen switch, only its own switch above. Places marked * are mapped from the game's screens but not checked in game yet.
 
 | Key | Where |
 | --- | --- |
@@ -69,4 +70,4 @@ The game's own player and staff attribute numbers are not coloured by T7UI. They
 
 For diagnostics only; leave these at their defaults unless an issue report asks you to change one. Keys: `DumpKey` and `SimulateMissingAnchors` (empty), `ThrowInHook`, `FrameTimer` and `SimulateAllDisabled` (`false`).
 
-`SimulateMissingAnchors` is a patch-day dry run: it takes feature ids separated by commas, from `squad-condition`, `jadedness`, `merged-technicals` and `match-tiles`, and each listed feature switches itself off as after a game patch. It is read at start, so a change applies at the next start, not on save. A self-check report written while `SimulateMissingAnchors` or `SimulateAllDisabled` is in use carries a `Dev:` line, and the next start writes the report again.
+`SimulateMissingAnchors` is a patch-day dry run: it takes feature ids separated by commas, from `squad-condition`, `jadedness`, `merged-technicals`, `match-tiles` and `team-fixtures`, and each listed feature switches itself off as after a game patch. It is read at start, so a change applies at the next start, not on save. A self-check report written while `SimulateMissingAnchors` or `SimulateAllDisabled` is in use, or after `ThrowInHook` has thrown its test error, carries a `Dev:` line, and the next start writes the report again.

@@ -57,7 +57,7 @@ Settings export and import.
 - Install is copying one folder into `BepInEx\plugins`. No installer, scripts, network access, auto-updater or telemetry.
 - Clear logs and a debug switch, so users can report problems. A README, a BepInEx guide and a GitHub issue form.
 
-### Team fixtures, after 1.0.0-beta.2
+### Team fixtures, in 1.0.0-beta.3
 
 | # | Feature | Where | Done when |
 | --- | --- | --- | --- |

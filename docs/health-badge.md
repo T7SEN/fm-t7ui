@@ -8,9 +8,9 @@ The badge shows how many of the features you switched on are working. A feature 
 
 | Badge | Meaning |
 | --- | --- |
-| T7UI ✓ 4/4 | No feature has switched itself off |
-| T7UI ⚠ 3/4 | Some features have switched themselves off |
-| T7UI ✗ 0/4 | Every feature has switched itself off |
+| T7UI ✓ 5/5 | No feature has switched itself off |
+| T7UI ⚠ 4/5 | Some features have switched themselves off |
+| T7UI ✗ 0/5 | Every feature has switched itself off |
 
 The icon and the numbers carry the state, so you can read it without colour. In the game the ✗ shows as ×, because the game's font has no ✗. The badge pulses once when it turns to ✗; nothing else moves.
 
@@ -25,9 +25,18 @@ The panel footer shows the T7UI version, store, game build and BepInEx build. **
 
 T7UI also writes a self-check report to `<game folder>\BepInEx\T7UI\selfcheck-<build>.txt`. It is written again on the first start after a new version of T7UI, the game or BepInEx, and it lists each feature's state and the settings in use.
 
+## Team fixtures in the panel
+
+Team fixtures stays at **not checked yet** until its box shows a first row. If your club has no reserve or youth teams, or none of them has a next match, there is no row to show. A game update that changes where the game keeps the fixtures looks the same to T7UI, so if your teams do have matches coming up and no box shows, please report it.
+
+The dates come from the game, and team fixtures switches itself off when it can't get them. The panel then gives one of these reasons:
+
+- **date not formatted:** the game's own date box has changed, or it isn't in its usual place in the top bar.
+- **the date format ... gave no date:** the other texts in a row came in, but no date did for about a minute.
+
 ## After a game patch
 
-T7UI finds what it changes by name and checks it at start. If a game patch removed or renamed what a feature needs, that feature switches itself off and the health panel gives the reason. The other features keep working, and the badge shows the change at once, for example `T7UI ⚠ 3/4`.
+T7UI finds what it changes by name and checks it at start. If a game patch removed or renamed what a feature needs, that feature switches itself off and the health panel gives the reason. The other features keep working, and the badge shows the change at once, for example `T7UI ⚠ 4/5`.
 
 A feature that fails three times in one session also switches itself off for the rest of that session. The game keeps running.
 
