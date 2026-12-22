@@ -6,7 +6,7 @@ One section per release, newest first.
 
 ## 1.0.0-beta.3 (FM27 27.2.1)
 
-Released: [FILL]
+Released: 2026-12-22
 
 This version is for FM27 27.2.1 and adds one feature: the next match of your reserve and youth teams in the top bar. Everything from 1.0.0-beta.2 is still there.
 

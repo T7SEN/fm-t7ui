@@ -90,3 +90,11 @@ On the work tree, b822f10 plus the four lines and this record:
 - Trace scan, every file: 332 text files, 1 hit, the same placeholder. Voice scan: 328 files, 0 hits. Git log scan: 105 messages, 0 hits. `git ls-files` check: 339 paths (338 tracked, 1 untracked, this file), 0 hits. Private pattern scan: 0 hits.
 
 Result: passed, with the one placeholder. The fix changed no code and no file in the plugin zip, so the trial zip was not made again. The gate built both DLLs again, and they are byte for byte the ones in it. No page was rendered again either: only words changed in four plain lines. Nothing was run in game. The check runs once more on the commit before the release.
+
+## Rerun on the commit
+
+I ran the check again on 89265d8, the second of the two commits. Gate: build 0 warnings, 0 errors; format exit 0; 1277 of 1277 tests passed; boundary passed on PowerShell 7 and 5.1. Placeholders in shipped content: 1, the beta notes' release date. Trace scan, every file: 332 text files, 1 hit, the same one. Voice scan: 328 files, 0 hits. Git log scan: 107 messages, 0 hits. `git ls-files` check: 339 paths, 0 hits. Private pattern scan: 0 hits. Release build: `T7UI.dll` 212992 bytes and `T7UI.Core.dll` 116224 bytes, product version `1.0.0-beta.3+89265d8...`. The trial zip (156251 bytes) has the four planned entries, each byte for byte its source.
+
+I also unpacked the source archive of the commit (339 files) in an empty folder. It restores with the lock files, builds with 0 warnings and passes all 1277 tests. The README and the guide, rendered at 1280 and 375 px, have no overflow and no missing picture.
+
+Result: passed. The release files come from the commit that fills in the date, so they carry that commit's hash.
