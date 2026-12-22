@@ -57,6 +57,12 @@ Settings export and import.
 - Install is copying one folder into `BepInEx\plugins`. No installer, scripts, network access, auto-updater or telemetry.
 - Clear logs and a debug switch, so users can report problems. A README, a BepInEx guide and a GitHub issue form.
 
+### Team fixtures, after 1.0.0-beta.2
+
+| # | Feature | Where | Done when |
+| --- | --- | --- | --- |
+| 15 | The next match of the club's reserve and youth teams | One dark box just before the badge in the game's top bar, wherever the game shows the bar | A row per team with its short name, the opponent with home or away, the date with its weekday and no year, and the days to go, all read from the game. The first team and B teams are left out, a team shows once, and a row that cannot be read in full does not show. Its own switch and health row (D-080, D-082) |
+
 ## 3. Non-goals
 
 - No changes to game data or saves before v3. T7UI only reads and displays.
