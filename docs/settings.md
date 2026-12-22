@@ -31,7 +31,7 @@ Every key defaults to `true`. A screen switch works only while its feature is on
 | Key | Where |
 | --- | --- |
 | SquadTable | The Squad table |
-| TacticsTable | The Tactics table and pre-match team selection* |
+| TacticsTable | The Tactics table and pre-match team selection (jadedness there*) |
 | PlayerProfile | Player profile, individual training*, match player report* |
 | PlayerTooltip | Player attributes hover tooltip on the Squad and Tactics screens, and on other screens* |
 | MatchScreen | Squad bar of the live match screen |

@@ -29,7 +29,7 @@ Nothing. Every feature is on by default, and on the tested build the badge reads
 - BepInEx 6.0.0-be.793.
 - Next to ManagerLife, Ewige Tabelle, FM Manager Photo and Heffem Academy Manager.
 - Checked on 27.2.1: team fixtures (each row against that team's fixtures screen; the box also came back with the right rows after a one-day Continue, after loading a save and after a match), the badge and its panel, and the fail-safe (a forced error switches the feature off and the game keeps running).
-- Seen working on 27.2.1 with this version: Condition, Sharpness and Morale in the Squad table, the Fatigue numbers in the Risk Assessment view, the merged list in a player's profile and in the tooltip on the Squad screen, and the Condition % in the expanded match squad bar. I've also played on 27.2.1 since the update came out, and everything has worked.
+- Seen working on 27.2.1 with this version: Condition, Sharpness and Morale in the Squad table and the pre-match team selection, the Fatigue numbers in the Risk Assessment view, the merged list in a player's profile and in the tooltip on the Squad screen, and the Condition % in the expanded match squad bar. I've also played on 27.2.1 since the update came out, and everything has worked.
 - Last checked on 27.2.0: saving with T7UI on, your own colours and the per-screen switches.
 - Display: 1920×1080 only. Leaving rows out on a shorter bar is not checked in game.
 - Steam and Epic: not tested yet.
@@ -39,7 +39,7 @@ Nothing. Every feature is on by default, and on the tested build the badge reads
 
 - Early in a match, before the game shows the players' body-language faces, the rating in an expanded squad bar tile covers the % of the Condition number. It reads properly once the faces show.
 - The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
-- Mapped from the game's screens but not checked in game yet: the pre-match team selection (squad condition and jadedness), the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
+- Mapped from the game's screens but not checked in game yet: jadedness in the pre-match team selection, the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
 - Not checked in game yet for team fixtures: a row moving on once that team has played its match, a club with a separate reserve team (three rows in the box), a team with no next match, and a club with a light top bar. If a match that has already been played stays in the box, please report it.
 
 ## 1.0.0-beta.2 (FM27 27.2.0)
