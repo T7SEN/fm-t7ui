@@ -37,7 +37,7 @@ FM27 27.2.0 can show staff attributes as numbers itself. Tick **Use numbers to d
 
 ![Match tiles: the match squad bar with the game's condition icons, then with the coloured Condition %](images/06-match-tiles.png)
 
-**Team fixtures.** A small box next to the T7UI badge in the game's top bar shows the next match of your reserve team and your top two youth teams. Each team has a row with the opponent, home or away, the date and the days to go. If the bar is short of room, the last rows are left out, or the whole box. The first team isn't in it, because the game's own date box already shows its next match. B teams aren't in it either.
+**Team fixtures.** A small box next to the T7UI badge in the game's top bar shows the next match of your reserve team and your top two youth teams. Each team has a row with the opponent, home or away, the date and the days to go. There's room for two rows at most, taken in that order, and fewer or none when the bar is short of room. The first team isn't in it, because the game's own date box already shows its next match. B teams aren't in it either.
 
 ![Team fixtures: the right part of the game's top bar, then the same bar with a box next to the T7UI badge that shows the next match of the under 21s and the under 18s](images/08-team-fixtures.png)
 
@@ -79,8 +79,9 @@ After a game patch, a feature that no longer finds what it needs switches itself
 
 - Early in a match, before the game shows the players' body-language faces, the rating in an expanded squad bar tile covers the % of the Condition number. It reads properly once the faces show.
 - The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
-- Mapped from the game's screens but not checked in game yet: jadedness in the pre-match team selection, the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
-- Not checked in game yet for team fixtures: a row moving on once that team has played its match, a club with a separate reserve team (three rows in the box), a team with no next match, and a club with a light top bar. If a match that has already been played stays in the box, please report it.
+- Mapped from the game's screens but not checked in game yet: the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
+- Going by its measured size, the team fixtures box only has room for two rows. A club with a separate reserve team should get the reserves and the top youth team, without the second youth team. That isn't checked in game yet.
+- Not checked in game yet for team fixtures: a team with no next match, and a club with a light top bar. If the box looks wrong for your club, please report it.
 
 ## Reporting a problem
 

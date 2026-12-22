@@ -21,7 +21,7 @@ Click the badge to open the health panel. It has one line per feature with its s
 - **off:** you switched it off.
 - **disabled:** it switched itself off, with the reason.
 
-The panel footer shows the T7UI version, store, game build and BepInEx build. **Copy** puts all of it on the clipboard for an issue report. Close the panel with a second click on the badge, its **Close** button or Escape.
+Under the list is a block for issue reports with the T7UI version, the game build and store, the BepInEx build and each feature's state. **Copy** puts that block on the clipboard. Close the panel with a second click on the badge, its **Close** button or Escape.
 
 T7UI also writes a self-check report to `<game folder>\BepInEx\T7UI\selfcheck-<build>.txt`. It is written again on the first start after a new version of T7UI, the game or BepInEx, and it lists each feature's state and the settings in use.
 

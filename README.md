@@ -62,7 +62,7 @@ T7UI 1.0.0-beta.3 loaded on 27.2.1+2536568 (GamePass 0.9.2701.0)
   <tr>
     <td colspan="2" valign="top">
       <b>Team fixtures</b><br>
-      A small box next to the badge in the game's top bar, with the next match of your reserve team and your top two youth teams. There's one row per team, with the opponent, home or away, the date and the days to go. If the bar is short of room, the last rows are left out, or the whole box. The first team isn't in it, because the game's own date box already shows its next match. B teams aren't in it either.<br><br>
+      A small box next to the badge in the game's top bar, with the next match of your reserve team and your top two youth teams. There's one row per team, with the opponent, home or away, the date and the days to go. There's room for two rows at most, taken in that order, and fewer or none when the bar is short of room. The first team isn't in it, because the game's own date box already shows its next match. B teams aren't in it either.<br><br>
       <img src="docs/release/images/readme/grid-team-fixtures.svg" width="800" alt="The right part of the game's top bar, then the same bar with a box next to the T7UI badge: the under 21s and under 18s, each with its next opponent, the date and the days to go">
     </td>
   </tr>
@@ -88,8 +88,9 @@ BepInEx brings its own .NET runtime, so you don't need to install .NET.
 
 - Early in a match, before the game shows the players' body-language faces, the rating in an expanded squad bar tile covers the % of the Condition number. It reads properly once the faces show.
 - The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
-- Mapped from the game's screens but not checked in game yet: jadedness in the pre-match team selection, the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
-- Not checked in game yet for team fixtures: a row moving on once that team has played its match, a club with a separate reserve team (three rows in the box), a team with no next match, and a club with a light top bar. If a match that has already been played stays in the box, please report it.
+- Mapped from the game's screens but not checked in game yet: the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
+- Going by its measured size, the team fixtures box only has room for two rows. A club with a separate reserve team should get the reserves and the top youth team, without the second youth team. That isn't checked in game yet.
+- Not checked in game yet for team fixtures: a team with no next match, and a club with a light top bar. If the box looks wrong for your club, please report it.
 
 ## Settings
 

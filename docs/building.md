@@ -47,5 +47,5 @@ Steps:
 | `src/T7UI` | The BepInEx plugin: hooks, UI and settings |
 | `tests/T7UI.Core.Tests` | Unit tests for T7UI.Core |
 | `tools` | Dev deploy, the Core boundary check, read-only recon |
-| `docs` | Guide, decisions, test log, results, and the release texts and screenshots |
+| `docs` | Guide, settings, health badge, building and design pages, decisions, test log, results, and the release texts and pictures |
 | `.github` | Core tests workflow and the issue form |

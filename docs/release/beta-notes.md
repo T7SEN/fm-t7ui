@@ -14,7 +14,7 @@ To update, close FM27 and replace the `T7UI` folder in `BepInEx\plugins` with th
 
 ### What is new
 
-- **Team fixtures.** A small box next to the badge in the game's top bar shows the next match of your reserve team and your top two youth teams. Each team has a row with the opponent, home or away, the date and the days to go. If the bar is short of room, the last rows are left out, or the whole box. It's on by default, and `TeamFixtures = false` under `[Features]` in the settings file takes it out.
+- **Team fixtures.** A small box next to the badge in the game's top bar shows the next match of your reserve team and your top two youth teams. Each team has a row with the opponent, home or away, the date and the days to go. There's room for two rows at most, taken in that order, and fewer or none when the bar is short of room. It's on by default, and `TeamFixtures = false` under `[Features]` in the settings file takes it out.
 - **Badge.** It now counts five features: `T7UI ✓ 5/5`.
 - **Self-check report.** If I ever ask you to set `Dev.ThrowInHook` for an issue report, the self-check report from that session now says so, and the next start writes a new one. Before this, the test's errors could stay in the report.
 
@@ -28,9 +28,11 @@ Nothing. Every feature is on by default, and on the tested build the badge reads
 - FM27 27.2.1+2536568 (Game Pass 0.9.2701.0).
 - BepInEx 6.0.0-be.793.
 - Next to ManagerLife, Ewige Tabelle, FM Manager Photo and Heffem Academy Manager.
-- Checked on 27.2.1: team fixtures (each row against that team's fixtures screen; the box also came back with the right rows after a one-day Continue, after loading a save and after a match), the badge and its panel, and the fail-safe (a forced error switches the feature off and the game keeps running).
-- Seen working on 27.2.1 with this version: Condition, Sharpness and Morale in the Squad table and the pre-match team selection, the Fatigue numbers in the Risk Assessment view, the merged list in a player's profile and in the tooltip on the Squad screen, and the Condition % in the expanded match squad bar. I've also played on 27.2.1 since the update came out, and everything has worked.
-- Last checked on 27.2.0: saving with T7UI on, your own colours and the per-screen switches.
+- Checked on 27.2.1 with the zip you download: Condition, Sharpness, Morale and the Fatigue numbers in the Squad table and the pre-match team selection, the merged list in a player's profile and in the tooltip on the Squad screen, the Condition % in the match squad bar (expanded and collapsed), the badge and its panel, your own Condition colours, the `SquadTable` screen switch, and saving a game and loading it again.
+- Team fixtures on 27.2.1: each row matches that team's fixtures screen. The box came back with the right rows after loading a save and after a match, and the day after the under 21s had played, their row showed the next match.
+- The fail-safe on 27.2.1, tried with team fixtures on a build from before this release: a forced error switches the feature off and the game keeps running.
+- Last checked on 27.2.0: the table on the Tactics screen.
+- I've also played on 27.2.1 since the update came out, and everything has worked.
 - Display: 1920×1080 only. Leaving rows out on a shorter bar is not checked in game.
 - Steam and Epic: not tested yet.
 - Game language: English only.
@@ -39,8 +41,9 @@ Nothing. Every feature is on by default, and on the tested build the badge reads
 
 - Early in a match, before the game shows the players' body-language faces, the rating in an expanded squad bar tile covers the % of the Condition number. It reads properly once the faces show.
 - The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
-- Mapped from the game's screens but not checked in game yet: jadedness in the pre-match team selection, the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
-- Not checked in game yet for team fixtures: a row moving on once that team has played its match, a club with a separate reserve team (three rows in the box), a team with no next match, and a club with a light top bar. If a match that has already been played stays in the box, please report it.
+- Mapped from the game's screens but not checked in game yet: the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
+- Going by its measured size, the team fixtures box only has room for two rows. A club with a separate reserve team should get the reserves and the top youth team, without the second youth team. That isn't checked in game yet.
+- Not checked in game yet for team fixtures: a team with no next match, and a club with a light top bar. If the box looks wrong for your club, please report it.
 
 ## 1.0.0-beta.2 (FM27 27.2.0)
 

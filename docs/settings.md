@@ -21,7 +21,7 @@ Every key defaults to `true`. `false` switches the feature off and takes its cha
 | Jadedness | Jadedness in the Fatigue column |
 | MergedTechnicals | Technical and Set Pieces in one list |
 | MatchTiles | Condition % in the match squad bar |
-| TeamFixtures | The next match of the club's reserve and youth teams, in a small box next to the badge in the game's top bar |
+| TeamFixtures | The next match of the club's reserve team and top two youth teams, two rows at most, in a small box next to the badge in the game's top bar |
 | HealthBadge | The badge on the main menu and top bar |
 
 ## Screens
@@ -31,7 +31,7 @@ Every key defaults to `true`. A screen switch works only while its feature is on
 | Key | Where |
 | --- | --- |
 | SquadTable | The Squad table |
-| TacticsTable | The Tactics table and pre-match team selection (jadedness there*) |
+| TacticsTable | The Tactics table and pre-match team selection |
 | PlayerProfile | Player profile, individual training*, match player report* |
 | PlayerTooltip | Player attributes hover tooltip on the Squad and Tactics screens, and on other screens* |
 | MatchScreen | Squad bar of the live match screen |
