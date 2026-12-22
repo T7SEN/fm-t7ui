@@ -2,10 +2,10 @@
 
 The text for the sortitoutsi download page. Everything below the line is pasted as it is. Copy it from a rendered view of this file, so the headings, bold text, lists and links carry over; a plain text box keeps the words and line breaks.
 
-- Version (for a version box on the site): 1.0.0-beta.2
+- Version (for a version box on the site): 1.0.0-beta.3
 - sortitoutsi page: <https://sortitoutsi.net/content/80020/t7ui-numeric-staff-attributes-condition-jadedness-for-fm27>
 - File: the plugin zip from the release (`T7UI\T7UI.dll`, `T7UI\T7UI.Core.dll`, `LICENSE` and a short readme)
-- Pictures: `docs/release/images/03` to `07`, in the order they appear below; upload them to the site's image box where a pasted copy does not carry them
+- Pictures: `docs/release/images/03` to `06`, then `08` and `07`, in the order they appear below; upload them to the site's image box where a pasted copy does not carry them
 
 ---
 
@@ -13,7 +13,7 @@ The text for the sortitoutsi download page. Everything below the line is pasted 
 
 Numbers where FM27 shows words, built so a patch never crashes your game.
 
-**Beta, tested on FM27 27.2.0+2531741 (Game Pass) with BepInEx 6.0.0-be.793.** Version 1.0.0-beta.2.
+**Beta, tested on FM27 27.2.1+2536568 (Game Pass) with BepInEx 6.0.0-be.793.** Version 1.0.0-beta.3.
 
 T7UI is a plugin for Football Manager 27 on Windows. It runs on BepInEx 6 and only changes what the game shows on screen. It never writes to your saves, the game's data or the game's files.
 
@@ -37,6 +37,10 @@ FM27 27.2.0 can show staff attributes as numbers itself. Tick **Use numbers to d
 
 ![Match tiles: the match squad bar with the game's condition icons, then with the coloured Condition %](images/06-match-tiles.png)
 
+**Team fixtures.** A small box next to the T7UI badge in the game's top bar shows the next match of your reserve team and your top two youth teams. Each team has a row with the opponent, home or away, the date and the days to go. If the bar is short of room, the last rows are left out, or the whole box. The first team isn't in it, because the game's own date box already shows its next match. B teams aren't in it either.
+
+![Team fixtures: the right part of the game's top bar, then the same bar with a box next to the T7UI badge that shows the next match of the under 21s and the under 18s](images/08-team-fixtures.png)
+
 **Health badge and panel.** The badge shows how many features work. Click it to see each feature's state.
 
 ![Health badge and panel: the badge in the game's top bar, and the panel it opens with each feature's state and the block to copy for an issue report](images/07-health-badge.png)
@@ -44,7 +48,7 @@ FM27 27.2.0 can show staff attributes as numbers itself. Tick **Use numbers to d
 ## Requirements
 
 - Windows, 64-bit.
-- Football Manager 27 from Steam, Epic or Game Pass. Only Game Pass 27.2.0 is tested with this version.
+- Football Manager 27 from Steam, Epic or Game Pass. Only Game Pass 27.2.1 is tested with this version.
 - BepInEx 6 IL2CPP, build be.793. BepInEx brings its own .NET runtime, so you do not need to install .NET.
 - Game language: T7UI reads the numbers from the game's data, not from the words on screen, so it does not depend on the game's language. Tested in English only.
 
@@ -60,23 +64,23 @@ FM27 27.2.0 can show staff attributes as numbers itself. Tick **Use numbers to d
 
 The first start writes `BepInEx\config\t7sen.fm27.ui.cfg`. Edit it while the game runs; a change applies when you save the file, with no restart.
 
-- A switch for every feature, and for every screen.
+- A switch for every feature and for every screen. Team fixtures has just the one.
 - The game's own colours by default, or your own colour bands for Condition, Sharpness and Jadedness.
 
-The README explains every setting: <https://github.com/T7SEN/fm-t7ui#settings>
+Every setting is explained here: <https://github.com/T7SEN/fm-t7ui/blob/main/docs/settings.md>
 
 ## The health badge
 
-The badge on the main menu and in the top bar shows how many features work: `T7UI ✓ 4/4`, `T7UI ⚠ 3/4` or `T7UI ✗ 0/4`. Click it to see each feature's state (OK, not checked yet, off, or disabled with the reason).
+The badge on the main menu and in the top bar shows how many features work: `T7UI ✓ 5/5`, `T7UI ⚠ 4/5` or `T7UI ✗ 0/5`. Click it to see each feature's state (OK, not checked yet, off, or disabled with the reason).
 
-After a game patch, a feature that no longer finds what it needs switches itself off, and so does a feature that fails three times in one session. The rest keep working, and the game keeps running.
+After a game patch, a feature that no longer finds what it needs switches itself off, and so does a feature that fails three times in one session. The rest keep working, and the game keeps running. There's one exception: if a patch moves the fixtures data, team fixtures stays at "not checked yet" and shows no box.
 
 ## Known issues
 
 - Early in a match, before the game shows the players' body-language faces, the rating in an expanded squad bar tile covers the % of the Condition number. It reads properly once the faces show.
 - The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
 - Mapped from the game's screens but not checked in game yet: the pre-match team selection (squad condition and jadedness), the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
-- Not checked in game yet for team fixtures: a club with a separate reserve team (three rows in the box), a team with no next match, and a club with a light top bar. If a match that has already been played stays in the box, please report it.
+- Not checked in game yet for team fixtures: a row moving on once that team has played its match, a club with a separate reserve team (three rows in the box), a team with no next match, and a club with a light top bar. If a match that has already been played stays in the box, please report it.
 
 ## Reporting a problem
 
