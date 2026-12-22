@@ -29,7 +29,7 @@ Nothing. Every feature is on by default, and on the tested build the badge reads
 - BepInEx 6.0.0-be.793.
 - Next to ManagerLife, Ewige Tabelle, FM Manager Photo and Heffem Academy Manager.
 - Checked on 27.2.1: team fixtures (each row against that team's fixtures screen; the box also came back with the right rows after a one-day Continue, after loading a save and after a match), the badge and its panel, and the fail-safe (a forced error switches the feature off and the game keeps running).
-- Seen working on 27.2.1 with this version: Condition, Sharpness and Morale in the Squad table, the Fatigue numbers in the Risk Assessment view, the merged list in a player's profile and in the tooltip on the Squad screen, and the Condition % in the match squad bar. I've also played on 27.2.1 since the update came out, and everything has worked.
+- Seen working on 27.2.1 with this version: Condition, Sharpness and Morale in the Squad table, the Fatigue numbers in the Risk Assessment view, the merged list in a player's profile and in the tooltip on the Squad screen, and the Condition % in the expanded match squad bar. I've also played on 27.2.1 since the update came out, and everything has worked.
 - Last checked on 27.2.0: saving with T7UI on, your own colours and the per-screen switches.
 - Display: 1920×1080 only. Leaving rows out on a shorter bar is not checked in game.
 - Steam and Epic: not tested yet.

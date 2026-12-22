@@ -17,7 +17,7 @@ Numbers where FM27 shows words, built so a patch never crashes your game.
 
 T7UI is a plugin for Football Manager 27 on Windows. It runs on BepInEx 6 and only changes what the game shows on screen. It never writes to your saves, the game's data or the game's files.
 
-FM27 27.2.0 can show staff attributes as numbers itself. Tick **Use numbers to display non-player attributes** in Preferences → Detailed → Display. T7UI 1.0.0-beta.1 had its own staff numbers, and 1.0.0-beta.2 drops them.
+FM27 27.2.0 can show staff attributes as numbers itself. Tick **Use numbers to display non-player attributes** in Preferences → Detailed → Display. T7UI 1.0.0-beta.1 had its own staff numbers, and 1.0.0-beta.2 took them out.
 
 ## Before and after
 

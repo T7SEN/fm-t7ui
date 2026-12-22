@@ -507,7 +507,7 @@ Every departure from the project brief, and every choice later work depends on, 
 - **Brief said:** before and after screenshots per feature, from an unedited save, and a 1280×640 before and after share image used as GitHub's preview and the listing cover.
 - **Why:** with only one feature switched off, the "before" picture would still show the T7UI badge, so it would not show the game as it is; the master switch removes every change and the badge. A session started with T7UI off installs nothing, and switching it on then needed the screen rebuilt (docs/results/2026-11-27-p3-ingame.md, step 3), so the round starts with T7UI on. Twelve full screenshots would add about 14 MB to the repository for good, and at the README's width the changed numbers are too small to read; the cut pictures add about 2 MB. The health panel prints the T7UI version, which is set at the release. The share image is shown small in link previews, so it carries few rows and no full screens; Microsoft's font FAQ allows images of text made with Windows fonts.
 - **Effect:** six pictures, the README's Before and after section and the share image (REQ-DOC-06), evidence in docs/results/2026-11-29-screenshots.md. One club's staff in the test data have edited values, so none of them appears; the other values shown are the game's own. The share image is 138 KB, under GitHub's 1 MB limit for a social preview; it is set in the repository settings once the repository is public. The listing's picture places stay open until the upload, and the badge picture is still to come (the six picture places name their pictures since D-072; the badge picture stays open).
-- **Added for 1.0.0-beta.3 (2026-12-22):** picture 08, team fixtures, is a pair from two sessions on the same day, one with T7UI switched off through `General.Enabled` and one with it on. This departs from the rule above, and the two sessions ran two dev builds. Both show the same screen on the same day in the save, and the cut parts are the same pixels everywhere T7UI draws nothing ([pictures](results/2026-12-22-beta3-pictures.md)).
+- **Added for 1.0.0-beta.3 (2026-12-22):** picture 08, team fixtures, is a pair from two sessions on the same day, one with T7UI switched off through `General.Enabled` and one with it on. This departs from the rule above, and the two sessions ran two dev builds. Both show the same screen on the same day in the save, and the cut parts are the same pixels everywhere T7UI draws nothing ([pictures](results/2026-12-22-beta3-pictures.md)). Picture 07 for this version is shot before the release (D-084).
 
 ## D-072 The BepInEx guide follows the tested setup; four release day facts stay open until the release (2026-11-29)
 
@@ -523,6 +523,7 @@ Every departure from the project brief, and every choice later work depends on, 
 - **Brief said:** nothing on the order. D-072 said the release fills all four release day facts and finds none before the tag.
 - **Why:** both DLLs carry the commit they were built from in their product version, so the tag and the DLLs name the same commit only if nothing is committed between the build and the tag. The badge picture is taken from the release zip in its live checks, after the build, and the site pages exist only after the uploads, which come after the repository is public and the GitHub release exists.
 - **Effect:** the tagged commit and the source zip hold no placeholder, and the release's DLLs name the tagged commit. The listing on `main` gains the picture and the links in the commit after the release.
+- **For 1.0.0-beta.3 (2026-12-22):** the badge picture is already in the listing before the release (D-084). The tag rule holds.
 
 ## D-074 FM Scout's page title leaves out " for FM27"; FM Scout gets smaller copies of two pictures (2026-11-29)
 
@@ -607,6 +608,7 @@ Every departure from the project brief, and every choice later work depends on, 
 - **What rests on T7SEN's report alone:** jadedness and merged technicals on their screens, and a save written with T7UI on. The self-check report of 2026-12-22 has both features as not checked yet, and the test save was never saved during the rounds. T7SEN's report names no T7UI version and no screens. The live check from the release zip is there to cover all three before the release goes out.
 - **Not checked on 27.2.1:** colour overrides and the per-screen switches. The rounds left both at their defaults, and T7SEN's report doesn't name them. They are in the full live check.
 - **Effect:** the README, the guide and the issue form name 27.2.1. The listing and the beta notes follow before the release. The lines about the game's own staff numbers keep 27.2.0, the build that brought them (D-076). Whether 1.0.0-beta.3 loads on 27.2.0 is not checked.
+- **Seen since (2026-12-22):** jadedness and merged technicals, both on their screens on 27.2.1 (D-084).
 
 ## D-084 The health badge picture for 1.0.0-beta.3 comes from the build before the release (2026-12-22)
 
