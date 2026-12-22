@@ -11,6 +11,25 @@ namespace T7UI.Core.TeamFixtures;
 /// </summary>
 public static class TeamFixturePaths
 {
+    /// <summary>
+    /// The game's text-format function, by its asset GUID. The Portal's message tiles use it with
+    /// <see cref="DateFormat"/>. Nothing that is always on screen does, so T7UI names it rather
+    /// than copying it from an element.
+    /// </summary>
+    public const string DateFunctionGuid = "aeb3536b8c3b6e64b8690d740a14587c";
+
+    /// <summary>
+    /// The game's date format with the weekday and no year, in the player's language. The game
+    /// showed "Wed Aug 12th" on 27.2.1; the template's own preview reads "Wed 6th Aug".
+    /// </summary>
+    public const string DateFormat = "[%date#1-short_day_month]";
+
+    /// <summary>
+    /// The index the "#1" in <see cref="DateFormat"/> names. The date box's own item carries it on
+    /// 27.2.1, and T7UI's copy keeps it, so the route checks it before it builds.
+    /// </summary>
+    public const string DateIndex = "1";
+
     private const int PartCount = 5;
 
     private static readonly string[] TeamPaths =

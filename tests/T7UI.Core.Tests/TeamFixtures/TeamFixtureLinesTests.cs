@@ -68,6 +68,14 @@ public sealed class TeamFixtureLinesTests
 
     [Fact]
     [Trait("req", "REQ-FIX-02")]
+    public void DateNotFilledNamesTheFormat()
+    {
+        // The feature table writes it as "T7UI team-fixtures disabled: " and this reason.
+        Assert.Equal("the date format [%date#1-short_day_month] gave no date", TeamFixtureLines.DateNotFilled("[%date#1-short_day_month]"));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-FIX-02")]
     public void DateBoxWaitingSaysTheRowsWait()
     {
         Assert.Equal("T7UI team-fixtures date box not found yet, rows wait for it", TeamFixtureLines.DateBoxWaiting());

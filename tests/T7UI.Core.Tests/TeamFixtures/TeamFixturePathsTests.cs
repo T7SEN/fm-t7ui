@@ -29,6 +29,22 @@ public sealed class TeamFixturePathsTests
 
     [Fact]
     [Trait("req", "REQ-FIX-02")]
+    public void TheDateUsesTheGamesTextFormatFunctionWithTheWeekdayFormat()
+    {
+        Assert.Equal("aeb3536b8c3b6e64b8690d740a14587c", TeamFixturePaths.DateFunctionGuid);
+        Assert.Equal("[%date#1-short_day_month]", TeamFixturePaths.DateFormat);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-FIX-02")]
+    public void TheDateItemIndexIsTheOneTheFormatNames()
+    {
+        Assert.Equal("1", TeamFixturePaths.DateIndex);
+        Assert.Contains("#" + TeamFixturePaths.DateIndex + "-", TeamFixturePaths.DateFormat, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("req", "REQ-FIX-02")]
     public void EverySlotAndPartHasItsOwnPath()
     {
         HashSet<string> paths = new(StringComparer.Ordinal);

@@ -3,8 +3,8 @@ namespace T7UI.Core.TeamFixtures;
 
 /// <summary>
 /// The team fixtures' log lines (REQ-FIX-05): one when the first row shows, one each time the
-/// number of rows the box shows changes, one if the date cannot be formatted, one if the date
-/// box stays out of sight, and one for each team whose texts never all bind. None of them comes
+/// number of rows the box shows changes, one if the date cannot be set up or never fills, one if
+/// the date box stays out of sight, and one for each team whose texts never all bind. None of them comes
 /// per row or per step. A box that goes takes its count with it without a line, and the next
 /// box's rows log theirs.
 /// </summary>
@@ -38,6 +38,15 @@ public static class TeamFixtureLines
     {
         string part = LogText.OneLine(reason);
         return Prefix + " date not formatted: " + (part.Length == 0 ? "unknown" : part);
+    }
+
+    /// <summary>
+    /// Why the feature switches off when a row's date never fills while its other texts do. The
+    /// feature table logs it once, after "T7UI team-fixtures disabled: ", and the panel shows it.
+    /// </summary>
+    public static string DateNotFilled(string format)
+    {
+        return "the date format " + format + " gave no date";
     }
 
     /// <summary>

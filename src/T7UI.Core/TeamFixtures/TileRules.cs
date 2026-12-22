@@ -11,8 +11,8 @@ public static class TileRules
 
     /// <summary>
     /// True when the read has all five texts, none of them empty, only white space, or still
-    /// holding one of the game's own <c>[%...]</c> placeholders (the date box's format text is
-    /// <c>[%date#1-short]</c>), which means the value never came in.
+    /// holding one of the game's own <c>[%...]</c> placeholders (a date format such as
+    /// <c>[%date#1-short_day_month]</c>), which means the value never came in.
     /// </summary>
     public static bool IsFull(TileRead? read)
     {
@@ -22,6 +22,22 @@ public static class TileRules
             && HasText(read.Venue)
             && HasText(read.Days)
             && HasText(read.Date);
+    }
+
+    /// <summary>
+    /// True when the team name, opponent, venue and days text came in but the date did not, by
+    /// the same test <see cref="IsFull"/> uses. The opponent, venue and date all come from the
+    /// team's next match, so a date missing on its own most likely means the game did not format
+    /// it. What a team with no next match gives has not been seen in game.
+    /// </summary>
+    public static bool DateOnlyMissing(TileRead? read)
+    {
+        return read is not null
+            && HasText(read.Label)
+            && HasText(read.Opponent)
+            && HasText(read.Venue)
+            && HasText(read.Days)
+            && !HasText(read.Date);
     }
 
     /// <summary>

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Reflection;
-using System.Runtime.InteropServices;
 
 using HarmonyLib;
 
@@ -22,13 +21,14 @@ using TranslationID = SI.Translation.TranslationID;
 namespace T7UI.Features.TeamFixtures;
 
 /// <summary>
-/// The rows' date in the game's own short format (REQ-FIX-02). The game's date box in the top
-/// bar formats today's date with a visual function: a translation with one argument, whose
-/// binding is the game date. T7UI reads that function once and builds its own copy for each
-/// team, with only the argument's binding changed to the team's next fixture date. T7UI only
-/// reads the date box, its binding, its function and their arguments. Every write goes into an
-/// object T7UI made, and T7UI keeps every such object and source box for the session (the rule
-/// MatchTileIconPath follows). Main thread only.
+/// The rows' date with the weekday and no year, in a format of the game's own (REQ-FIX-02). The
+/// game's date box in the top bar formats today's date with a visual function whose one
+/// argument item binds the game date. T7UI reads that item once and builds, for each team, a
+/// function of its own: the game's text-format function, named by its asset GUID, with the
+/// format <see cref="TeamFixturePaths.DateFormat"/> and a copy of the item bound to the team's
+/// next fixture date. T7UI only reads the date box, its binding, its function and their
+/// arguments. Every write goes into an object T7UI made, and T7UI keeps every such object and
+/// source box for the session (the rule MatchTileIconPath follows). Main thread only.
 /// </summary>
 internal static class TeamFixtureDate
 {
@@ -42,14 +42,16 @@ internal static class TeamFixtureDate
     private const string SourcePath = "game.CurrentGameDate";
     private const int SearchDepth = 24;
     private const int ArgumentCount = 2;
+
+    // The game's own texts that call the text-format function pass the format first and the date
+    // list second.
+    private const int FormatIndex = 0;
+    private const int ListIndex = 1;
     private const int DateBoxQuickSearches = 30;
     private const int DateBoxSearchStep = 30;
 
     private static readonly List<Il2CppObjectBase> Kept = new();
     private static readonly Dictionary<string, BindingMethod<SIText>> Bindings = new(StringComparer.Ordinal);
-
-    // Where VisualArg<TranslationID> keeps its value inside the object; -1 until resolved.
-    private static int s_translationOffset = -1;
 
     // The date box CurrentDateBox found last, the anchor it was found under (by pointer, so no
     // element is kept for it), and the searches that missed since it was lost.
@@ -72,6 +74,7 @@ internal static class TeamFixtureDate
                 ?? NeedClass<BindingMethod<SIText>>("SI.Bindable.BindingMethod<SIText>")
                 ?? NeedClass<BindingPath>("SI.Bindable.BindingPath")
                 ?? NeedClass<TranslationArg>("SI.Bindable.TranslationArg")
+                ?? NeedClass<TranslationFormat>("SI.Bindable.TranslationFormat")
                 ?? NeedClass<TranslationID>("SI.Translation.TranslationID")
                 ?? NeedClass<AssetGUID>("SI.Core.AssetGUID")
                 ?? NeedClass<DateFunction>("SI.VisualScripting.DataDrivenVisualRunnerConfig<SIText>")
@@ -79,8 +82,12 @@ internal static class TeamFixtureDate
                 ?? NeedClass<VariableVisualArgs>("SI.VisualScripting.VariableVisualArgs")
                 ?? NeedClass<IVisualArg>("SI.VisualScripting.IVisualArg")
                 ?? NeedClass<GenericVisualArg<TranslationID>>("SI.VisualScripting.GenericVisualArg<TranslationID>")
-                ?? NeedClass<VisualArg<TranslationID>>("SI.VisualScripting.VisualArg<TranslationID>")
                 ?? NeedClass<StructListVisualArg<TranslationArg>>("SI.VisualScripting.StructListVisualArg<TranslationArg>")
+                ?? NeedClass<StringVisualArg>("SI.VisualScripting.StringVisualArg")
+                ?? NeedClass<VisualArg<string>>("SI.VisualScripting.VisualArg<string>")
+                ?? NeedField<VisualArg<string>>("m_value", "SI.VisualScripting.VisualArg<string>.m_value")
+                ?? Need(AccessTools.Property(typeof(VisualArg<string>), nameof(VisualArg<string>.m_value)), "VisualArg<string>.m_value")
+                ?? Need(AccessTools.Constructor(typeof(AssetGUID), new[] { typeof(string) }), "AssetGUID(string)")
                 ?? Need(AccessTools.Property(typeof(SIText), nameof(SIText.m_textBinding)), "SIText.m_textBinding")
                 ?? Need(AccessTools.Property(typeof(BindingMethod<SIText>), nameof(BindingMethod<SIText>.m_kind)), "BindingMethod<SIText>.m_kind")
                 ?? Need(AccessTools.Property(typeof(BindingMethod<SIText>), nameof(BindingMethod<SIText>.m_visualFunction)), "BindingMethod<SIText>.m_visualFunction")
@@ -92,9 +99,11 @@ internal static class TeamFixtureDate
                 ?? Need(AccessTools.Property(typeof(VariableVisualArgs), nameof(VariableVisualArgs.m_arguments)), "VariableVisualArgs.m_arguments")
                 ?? Need(AccessTools.Property(typeof(StructListVisualArg<TranslationArg>), nameof(StructListVisualArg<TranslationArg>.m_items)), "StructListVisualArg<TranslationArg>.m_items")
                 ?? Need(AccessTools.Property(typeof(TranslationArg), nameof(TranslationArg.Binding)), "TranslationArg.Binding")
+                ?? Need(AccessTools.Property(typeof(TranslationArg), nameof(TranslationArg.m_format)), "TranslationArg.m_format")
+                ?? Need(AccessTools.Property(typeof(TranslationArg), nameof(TranslationArg.Index)), "TranslationArg.Index")
+                ?? Need(AccessTools.Constructor(typeof(StringVisualArg), Type.EmptyTypes), "StringVisualArg()")
                 ?? Need(AccessTools.Property(typeof(BindingPath), nameof(BindingPath.m_path)), "BindingPath.m_path")
-                ?? Need(AccessTools.Method(typeof(BindingPath), nameof(BindingPath.Create), new[] { typeof(string) }), "BindingPath.Create")
-                ?? ResolveTranslationOffset();
+                ?? Need(AccessTools.Method(typeof(BindingPath), nameof(BindingPath.Create), new[] { typeof(string) }), "BindingPath.Create");
         }
         catch (Exception ex)
         {
@@ -195,9 +204,10 @@ internal static class TeamFixtureDate
         return Bindings.TryGetValue(path, out BindingMethod<SIText>? binding) ? binding : null;
     }
 
-    // Reads the date box's function and builds one copy per slot. Null when every slot has its
-    // binding, else what differed. Reads go through TryCast and checked lengths rather than fixed
-    // indexes, so a changed template fails here instead of building a half-right function.
+    // Reads the date box's function and builds T7UI's own function per slot. Null when every slot
+    // has its binding, else what differed. Reads go through TryCast and checked lengths rather
+    // than fixed indexes, so a changed template fails here instead of building a half-right
+    // function.
     private static string? Build(SIText month)
     {
         BindingMethod<SIText> method = month.m_textBinding;
@@ -220,7 +230,6 @@ internal static class TeamFixtureDate
 
         GenericVisualArg<TranslationID>? translation = null;
         StructListVisualArg<TranslationArg>? list = null;
-        int translationIndex = -1;
         for (int i = 0; i < ArgumentCount; i++)
         {
             IVisualArg? argument = arguments[i];
@@ -229,7 +238,6 @@ internal static class TeamFixtureDate
             if (asTranslation is not null && translation is null)
             {
                 translation = asTranslation;
-                translationIndex = i;
             }
             else if (asList is not null && list is null)
             {
@@ -259,15 +267,15 @@ internal static class TeamFixtureDate
             return "the date box item does not bind the game date";
         }
 
-        if (s_translationOffset < 0)
+        // The format names its date by index, so a copy with another index would give no date.
+        if (!string.Equals(item.Index, TeamFixturePaths.DateIndex, StringComparison.Ordinal))
         {
-            return "the date box translation could not be read";
+            return "the date box item's index is not " + TeamFixturePaths.DateIndex + ", the one the date format names";
         }
 
-        TranslationID text = ReadTranslation(translation);
-
-        // The getter boxes the struct once, so this is T7UI's copy too.
-        AssetGUID target = function.m_target;
+        // A new box of T7UI's own. The m_target setter copies its bytes as they are, the string
+        // pointer included, so T7UI keeps the box for the session.
+        AssetGUID target = new(TeamFixturePaths.DateFunctionGuid);
         Kept.Add(item);
         Kept.Add(target);
 
@@ -277,24 +285,28 @@ internal static class TeamFixtureDate
             string path = TeamFixturePaths.For(slots[i], TilePart.Date);
             if (!Bindings.ContainsKey(path))
             {
-                Bindings.Add(path, BuildFor(path, target, text, item, translationIndex));
+                Bindings.Add(path, BuildFor(path, target, item));
             }
         }
 
         return null;
     }
 
-    // One function of T7UI's own: the date box's target and translation, and a fresh copy of
-    // its item with the binding set to the path. Every write goes into an object made here.
-    private static BindingMethod<SIText> BuildFor(string path, AssetGUID target, TranslationID text, TranslationArg source, int translationIndex)
+    // One function of T7UI's own: the game's text-format function with the weekday format, and a
+    // fresh copy of the date box's item with the binding set to the path and no format of its
+    // own, as the game's texts that call this function have it. Every write goes into an object
+    // made here.
+    private static BindingMethod<SIText> BuildFor(string path, AssetGUID target, TranslationArg source)
     {
         DateFunction function = new();
         function.m_target = target;
 
-        GenericVisualArg<TranslationID> translation = new();
-        translation.m_value = text;
+        StringVisualArg format = new();
+        format.m_value = TeamFixturePaths.DateFormat;
 
         TranslationArg item = CopyOf(source);
+        TranslationFormat noFormat = new();
+        item.m_format = noFormat;
         BindingPath binding = BindingPath.Create(path);
         item.Binding = binding;
         Il2CppReferenceArray<TranslationArg> items = new(1);
@@ -305,12 +317,14 @@ internal static class TeamFixtureDate
         VariableVisualArgs variable = function.m_inputs?.m_variable
             ?? throw new InvalidOperationException("a new date function has no inputs");
         Il2CppReferenceArray<IVisualArg> arguments = new(ArgumentCount);
-        arguments[translationIndex] = translation.Cast<IVisualArg>();
-        arguments[1 - translationIndex] = list.Cast<IVisualArg>();
+        arguments[FormatIndex] = format.Cast<IVisualArg>();
+        arguments[ListIndex] = list.Cast<IVisualArg>();
         variable.m_arguments = arguments;
 
         // The game's own constructor reads IsValid before it sets the kind, so a function the game
-        // would not run fails the route here instead of showing an empty date.
+        // turns down fails the route here. IsValid does not show that the game has an asset under
+        // the GUID, and what the game does without one is not known. If the dates never fill, the
+        // date watch switches the feature off.
         BindingMethod<SIText> method = new(function);
         if (!function.IsValid || method.m_kind != BindingMethodKind.VisualFunction)
         {
@@ -318,7 +332,8 @@ internal static class TeamFixtureDate
         }
 
         Kept.Add(function);
-        Kept.Add(translation);
+        Kept.Add(format);
+        Kept.Add(noFormat);
         Kept.Add(item);
         Kept.Add(binding);
         Kept.Add(items);
@@ -338,43 +353,16 @@ internal static class TeamFixtureDate
             : new TranslationArg(boxed);
     }
 
-    // The generated getter of VisualArg<T>.m_value boxes a value type twice in the bundled
-    // Il2CppInterop (D-038). In the interop TranslationID is a plain struct that holds only the
-    // game id (the game looks the text up from it), so T7UI reads it straight from the field's
-    // offset. The setter writes such a struct as it is.
-    private static TranslationID ReadTranslation(GenericVisualArg<TranslationID> argument)
-    {
-        return Marshal.PtrToStructure<TranslationID>(argument.Pointer + s_translationOffset);
-    }
-
-    private static string? ResolveTranslationOffset()
-    {
-        if (s_translationOffset >= 0)
-        {
-            return null;
-        }
-
-        IntPtr field = IL2CPP.GetIl2CppField(Il2CppClassPointerStore<VisualArg<TranslationID>>.NativeClassPtr, "m_value");
-        if (field == IntPtr.Zero)
-        {
-            return "SI.VisualScripting.VisualArg<TranslationID>.m_value field not found";
-        }
-
-        // T7UI reads and writes the struct as the interop lays it out, so its size must match the game's.
-        uint align = 0;
-        int size = IL2CPP.il2cpp_class_value_size(Il2CppClassPointerStore<TranslationID>.NativeClassPtr, ref align);
-        if (size != Marshal.SizeOf<TranslationID>())
-        {
-            return "SI.Translation.TranslationID is " + size + " bytes in the game, not " + Marshal.SizeOf<TranslationID>();
-        }
-
-        s_translationOffset = checked((int)IL2CPP.il2cpp_field_get_offset(field));
-        return null;
-    }
-
     private static string? NeedClass<T>(string name)
     {
         return Il2CppClassPointerStore<T>.NativeClassPtr == IntPtr.Zero ? name + " not found" : null;
+    }
+
+    // The interop setter finds the field by name in the game's class, so a renamed field must
+    // fail the install, not the first write.
+    private static string? NeedField<T>(string field, string name)
+    {
+        return IL2CPP.GetIl2CppField(Il2CppClassPointerStore<T>.NativeClassPtr, field) == IntPtr.Zero ? name + " field not found" : null;
     }
 
     private static string? Need(MemberInfo? member, string name)

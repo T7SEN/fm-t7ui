@@ -28,6 +28,14 @@ public sealed class TileRulesTests
         UnderTwentyOnes with { Date = "\t" },
     };
 
+    public static TheoryData<TileRead> OtherPartMissing { get; } = new()
+    {
+        UnderTwentyOnes with { Label = null },
+        UnderTwentyOnes with { Opponent = string.Empty },
+        UnderTwentyOnes with { Venue = "   " },
+        UnderTwentyOnes with { Days = "[%days]" },
+    };
+
     [Fact]
     [Trait("req", "REQ-FIX-03")]
     public void FullReadIsShown()
@@ -164,6 +172,51 @@ public sealed class TileRulesTests
     {
         _ = Assert.Throws<ArgumentNullException>(() => TileRules.Visible(null!, Array.Empty<bool>()));
         _ = Assert.Throws<ArgumentNullException>(() => TileRules.Visible(Array.Empty<TileRead?>(), null!));
+    }
+
+    [Theory]
+    [Trait("req", "REQ-FIX-02")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("[%date#1-short_day_month]")]
+    [InlineData("Wed [%date#1-short_day_month]")]
+    public void ADateThatNeverFilledIsTheOnlyTextMissing(string? date)
+    {
+        Assert.True(TileRules.DateOnlyMissing(UnderTwentyOnes with { Date = date }));
+    }
+
+    [Theory]
+    [Trait("req", "REQ-FIX-02")]
+    [MemberData(nameof(OtherPartMissing))]
+    public void ADateMissingWithAnotherTextIsNotTheOnlyTextMissing(TileRead read)
+    {
+        // A team with no next match leaves its opponent, venue and date empty together.
+        Assert.False(TileRules.DateOnlyMissing(read with { Date = null }));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-FIX-02")]
+    public void AFullReadOrNoReadHasNoDateMissing()
+    {
+        Assert.False(TileRules.DateOnlyMissing(UnderTwentyOnes));
+        Assert.False(TileRules.DateOnlyMissing(null));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-PERF-01")]
+    public void DateOnlyMissingAllocatesNothing()
+    {
+        TileRead read = UnderTwentyOnes with { Date = "[%date#1-short_day_month]" };
+        _ = TileRules.DateOnlyMissing(read);
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for (int i = 0; i < 100; i++)
+        {
+            _ = TileRules.DateOnlyMissing(read);
+        }
+
+        Assert.Equal(before, GC.GetAllocatedBytesForCurrentThread());
     }
 
     [Fact]

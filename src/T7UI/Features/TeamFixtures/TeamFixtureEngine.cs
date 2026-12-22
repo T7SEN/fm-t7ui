@@ -39,6 +39,10 @@ internal static class TeamFixtureEngine
     private const string DateFailedReason = "date not formatted";
     private const string DateReadyFact = "date route ready";
 
+    // Marks a slot whose date the debug log has not shown yet. A real date text is never a lone
+    // null character, so a date that is empty from the start still gets its line.
+    private const string DateNotLogged = "\0";
+
     // The calendar button's child that paints its surface; the box takes its colour first.
     private const string BackgroundBorderName = "BackgroundBorder";
 
@@ -62,6 +66,8 @@ internal static class TeamFixtureEngine
     private static readonly bool[] ShownNow = new bool[SlotCount];
     private static readonly bool[] Showing = new bool[SlotCount];
     private static readonly bool[] NothingReadLogged = new bool[SlotCount];
+    private static readonly string?[] LoggedDates = NewLoggedDates();
+    private static readonly DateWatch DateWatcher = new();
     private static readonly List<double> Widths = new(SlotCount * BlockFit.Columns);
     private static readonly List<double> Heights = new(SlotCount * BlockFit.Columns);
     private static readonly RgbaColour?[] LookColours = new RgbaColour?[2];
@@ -128,7 +134,8 @@ internal static class TeamFixtureEngine
     /// built and more than once; never throws. The step runs from T7UI's frame step, never from
     /// inside a game method, so the box can go at once. The count of rows shown starts again at
     /// 0 without a line: the box is gone, and the next box's first rows log their count. The
-    /// lines for a slot that was never read stay logged: once per slot in a game session.
+    /// lines for a slot that was never read stay logged: once per slot in a game session. The
+    /// count of steps without a date starts again too.
     /// </summary>
     internal static void Remove()
     {
@@ -137,6 +144,8 @@ internal static class TeamFixtureEngine
         s_group = null;
         s_root = null;
         s_shown = 0;
+        DateWatcher.Reset();
+        Array.Fill(LoggedDates, DateNotLogged);
         s_lookIndex = NoDateBox;
         s_lookRead = null;
         s_look = null;
@@ -193,6 +202,7 @@ internal static class TeamFixtureEngine
         NoteNothingRead(block);
 
         int full = 0;
+        bool dateMissing = false;
         for (int i = 0; i < SlotCount; i++)
         {
             TileRead read = block.Read(i);
@@ -203,11 +213,22 @@ internal static class TeamFixtureEngine
                 full++;
             }
 
+            dateMissing |= TileRules.DateOnlyMissing(read);
+            NoteDate(i, read.Date);
+
             // A row starts to show only once its texts held for a whole step, so its width comes
             // from a layout of those texts; a row already shown stays while its texts change. A
             // row still settling takes no part, so it never takes the place of a shown row with
             // the same team.
             Reads[i] = settled || block.IsShown(i) ? read : null;
+        }
+
+        if (DateWatcher.Step(dateMissing, full > 0))
+        {
+            // The feature switches off with the date format in its reason, and the remover takes
+            // the box out, so the step stops here.
+            FeatureTable.ResolveFailed(FeatureTable.TeamFixtures, TeamFixtureLines.DateNotFilled(TeamFixturePaths.DateFormat));
+            return;
         }
 
         TileRules.Visible(Reads, Kept);
@@ -291,6 +312,26 @@ internal static class TeamFixtureEngine
             s_shown = shown;
             Plugin.L.LogInfo(TeamFixtureLines.Shown(shown));
         }
+    }
+
+    private static string?[] NewLoggedDates()
+    {
+        string?[] dates = new string?[SlotCount];
+        Array.Fill(dates, DateNotLogged);
+        return dates;
+    }
+
+    // General.DebugLog: one line each time a slot's date text changes, so the log shows what the
+    // game's function gave (nothing, its format left as it is, or a date).
+    private static void NoteDate(int slot, string? date)
+    {
+        if (!T7UISettings.DebugLogOn || string.Equals(date, LoggedDates[slot], StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        LoggedDates[slot] = date;
+        Plugin.L.LogInfo(DebugLines.Fact(FeatureTable.TeamFixtures, TeamFixturePaths.Name(TeamFixturePaths.Slots[slot]) + " date: " + (date ?? "none")));
     }
 
     // A slot whose texts the game still will not bind once the first bind tries are done gets
