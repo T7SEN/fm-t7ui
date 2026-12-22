@@ -16,16 +16,16 @@ Pitch: "Numbers where FM27 shows words, built so a patch never crashes your game
 
 | # | Feature | Where | Done when |
 | --- | --- | --- | --- |
-| 1 | Staff attributes as numbers (1–20) instead of words | Staff profile; Training, Coach Assignments; staff recruitment tables (GK, Att, Def, Fit, Pos, Tec, TCo, Set, Yng and the rest); also Scouting Assignments, Tactics set pieces, Responsibilities and the new-career manager screens (D-035) | Every staff attribute word in those views shows its 1–20 number, coloured as feature 6 says. A value that is not a whole 1 to 20 keeps the game's word (D-032) |
+| 1 | Staff attributes as numbers (1–20) instead of words | Staff profile; Training, Coach Assignments; staff recruitment tables (GK, Att, Def, Fit, Pos, Tec, TCo, Set, Yng and the rest); also Scouting Assignments, Tactics set pieces, Responsibilities and the new-career manager screens (D-035) | Removed in 1.0.0-beta.2, because FM27 27.2.0 shows these numbers itself (D-076). Before that: every staff attribute word in those views shows its 1–20 number, coloured as feature 6 says. A value that is not a whole 1 to 20 keeps the game's word (D-032) |
 | 2 | Technical and Set Pieces merged into one alphabetical list for outfield players | Wherever the game shows both lists in one column: the player profile and the player hover tooltip on every screen, Tactics included (FM27's Tactics screen has no player side panel; D-052) | One heading, sorted at runtime by the displayed (localised) names in the culture of the game's own language, so it is correct in any game language (D-053). Goalkeepers and the recruitment carousel keep the game's view |
 | 3 | Condition and Match Sharpness as coloured 0–100 % in place of their icons; the game's injury icon instead of "-1%"; Morale as the game's own word with its icon hidden (D-051); full column headers (Condition, Match Sharpness, Morale) | Squad and Tactics tables | As described, in both tables. The in-match Tactics table keeps the game's look (D-046) |
 | 4 | Match screen squad tiles: the coloured Condition % in place of the condition icon, in the expanded and the collapsed squad bar | Match screen | In the expanded tile the line reads Condition %, rating, face, and nothing else moves (D-056); injured players keep the game's injury icon |
-| 5 | Numbers in staff search | Staff search filters and cells | Staff search cells show numbers. The filter levels show their number ranges from the game's own bands (1-3 up to 20) and are chosen in the game's own dropdown; FM27 has no number field for staff levels (D-037) |
-| 6 | Colours | T7UI's own numbers above | The game's own colours by default. Presets: Game and K-roll93-style (16+ orange, 11+ green, 6+ white, below 6 grey; D-063). Thresholds and RGBA values in the settings file. Player attributes keep the colours chosen in the game's Preferences (D-057) |
+| 5 | Numbers in staff search | Staff search filters and cells | Removed in 1.0.0-beta.2 with feature 1 (D-076). Before that: staff search cells show numbers. The filter levels show their number ranges from the game's own bands (1-3 up to 20) and are chosen in the game's own dropdown; FM27 has no number field for staff levels (D-037) |
+| 6 | Colours | T7UI's own numbers above | The game's own colours by default. The presets, Game and K-roll93-style (D-063), were removed in 1.0.0-beta.2 (D-076). Thresholds and RGBA values in the settings file. Player attributes keep the colours chosen in the game's Preferences (D-057) |
 | 9 | Jadedness as a number | The game's own Fatigue column in the Squad and Tactics tables; T7UI adds no column (D-045) | Wherever the Fatigue column shows, each player's jadedness value shows in place of the fatigue icon, coloured by the game's fatigue bands. The value runs from about -500 to 1000, higher is more jaded (M0) |
 | 12 | Switches per feature and per screen | Settings file | Each feature and each screen has its own switch. Saving the file applies the change live |
 | 13 | Fail-safe | Whole mod | A feature that cannot find what it needs switches itself off with one log line; a feature that throws logs its first error and switches itself off at the third in a session, with one more line (D-018). The game never crashes or freezes because of T7UI |
-| 14 | Self-check and health badge | Whole mod; main menu and in-game top bar | On the first start, and again after a new version of T7UI, the game or BepInEx, a report lists each feature as OK, disabled (with its reason) or unverified, with one summary line in the log. A badge ("T7UI ✓ 6/6", "T7UI ⚠ 5/6", "T7UI ✗ 0/6") shows the state, and clicking it opens a panel listing each feature with its reason |
+| 14 | Self-check and health badge | Whole mod; main menu and in-game top bar | On the first start, and again after a new version of T7UI, the game or BepInEx, a report lists each feature as OK, disabled (with its reason) or unverified, with one summary line in the log. A badge ("T7UI ✓ 5/5", "T7UI ⚠ 4/5", "T7UI ✗ 0/5") shows the state, and clicking it opens a panel listing each feature with its reason |
 
 Version 1 also has a debug log switch.
 
@@ -80,7 +80,7 @@ Settings export and import.
 
 ## 5. Constraints
 
-- Developed and tested on FM27 Game Pass 0.9.2562.0 (27.1.1+2511875), Unity 6000.3.18f1, IL2CPP, 1920×1080, English UI. The code must not depend on any of these.
+- Developed and tested on FM27 from Game Pass, one build per release: 27.1.1+2511875 for 1.0.0-beta.1, 27.2.0+2531741 for 1.0.0-beta.2 (D-075) and 27.2.1+2536568 for 1.0.0-beta.3 (D-083). Unity 6000.3.18f1, IL2CPP, 1920×1080, English UI. The code must not depend on any of these.
 - BepInEx 6.0.0-be.793 IL2CPP (D-068; be.755 until 2026-11-29), which runs plugins on its bundled .NET 6.0.7 runtime. The plugin and Core target net6.0; the Core unit tests target net10.0 (D-001).
 - The plugin builds against `<install>\BepInEx\core` and `<install>\BepInEx\interop` and ships none of those files.
 - GPL-3.0 `LICENSE` from the first commit.
@@ -103,7 +103,7 @@ Evidence for A: FM2FC (BepInEx 6 IL2CPP) adds columns to player search, squad, s
 - One plugin: T7UI, GUID `t7sen.fm27.ui`, shipped as `T7UI.dll` and `T7UI.Core.dll`.
 - `T7UI.Core` holds the game-free logic and its unit tests; it references no BepInEx, Unity, interop or game assembly. `T7UI` is a thin adapter to the game.
 - Each feature is a module with three parts. **Resolve** finds the game types, members, templates and elements it needs, by name. **Apply** makes its change, and a matching Remove undoes it. **Guard** runs every hook body inside the fail-safe, never rethrows into game code, and switches the feature off after repeated errors in one session.
-- Settings: `BepInEx\config\t7sen.fm27.ui.cfg`, with sections General (Enabled, Preset, DebugLog), Features, Screens, Colours, Badge and Dev (off by default).
+- Settings: `BepInEx\config\t7sen.fm27.ui.cfg`, with sections General (Enabled, DebugLog), Features, Screens, Colours, Badge and Dev (off by default).
 - Self-check report: `BepInEx\T7UI\selfcheck-<game build>.txt`. The game build comes from the product version of `game_plugin.dll` and, on Game Pass, `appxmanifest.xml`. A summary line goes to `BepInEx\LogOutput.log`.
 - Values are read through the game's FM.UI references and bindings, the layer ManagerLife and Ewige Tabelle use, and never from displayed words.
 
@@ -132,7 +132,7 @@ Evidence for A: FM2FC (BepInEx 6 IL2CPP) adds columns to player search, squad, s
 
 ## 11. Testing
 
-- Three in-game checks are required before the beta: the forced-error fail-safe test, a spot-check of values against FMLibreEditor on other clubs' staff, and a save and load with the mod on.
+- Three in-game checks are required before the beta: the forced-error fail-safe test, a spot-check of values against FMLibreEditor on other clubs' staff, and a save and load with the mod on. The spot-check went with the staff numbers in 1.0.0-beta.2, so two are left (D-076).
 - The Core unit tests run in every build check and in CI.
 - In-game checks run at 1920×1080 on the test save; P7 checked 1440p and 4K through NVIDIA DSR once (D-081).
 - Coexistence with ManagerLife and Ewige Tabelle (their screens, F10, save and load) is checked in P1, P4 and P7.
