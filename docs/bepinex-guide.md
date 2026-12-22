@@ -2,7 +2,7 @@
 
 This guide is for players who have never used BepInEx. BepInEx is the mod loader T7UI runs on. You install it once, then T7UI goes into its plugins folder.
 
-T7UI is tested with BepInEx 6 IL2CPP build **be.793**, the newest bleeding-edge build. This guide uses be.793.
+T7UI is tested with bleeding-edge build **be.793** of BepInEx 6 IL2CPP, and this guide uses that build.
 
 In this guide, `<game folder>` means the folder that holds `fm.exe`. Step 3 shows how to find it.
 
@@ -25,7 +25,7 @@ In this guide, `<game folder>` means the folder that holds `fm.exe`. Step 3 show
 ## 2. Download BepInEx be.793
 
 1. Open the BepInEx bleeding-edge builds page: https://builds.bepinex.dev/projects/bepinex_be
-2. Find build **#793**.
+2. Find build **#793**. Newer builds are listed above it.
 3. Download the **IL2CPP win-x64** file. Its exact name is:
 
    ```
@@ -36,7 +36,7 @@ In this guide, `<game folder>` means the folder that holds `fm.exe`. Step 3 show
 
 Pick that file and no other. FM27 is a 64-bit IL2CPP game, and the IL2CPP win-x64 file is the one made for such games.
 
-BepInEx 6 has no stable release. T7UI is tested on bleeding-edge build be.793 from the builds page above. Older builds and the BepInEx 6.0.0 pre-releases are not tested with this version of T7UI.
+BepInEx 6 has no stable release. T7UI is tested on bleeding-edge build be.793 from the builds page above. This version of T7UI is not tested on any other build, or on the BepInEx 6.0.0 pre-releases.
 
 ## 3. Find your game folder
 

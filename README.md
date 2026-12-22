@@ -79,7 +79,7 @@ If a feature keeps failing, it switches itself off and the game carries on. The 
 | Windows | 64-bit only. No Mac |
 | FM27 on Game Pass | 27.2.1, tested |
 | FM27 on Steam or Epic | Should work, not tested yet |
-| BepInEx | 6 IL2CPP be.793. Older builds aren't tested with this version |
+| BepInEx | 6 IL2CPP be.793. This version isn't tested on any other build |
 | Game language | Any, since T7UI reads the game's data and not the words on screen. Tested in English |
 
 BepInEx brings its own .NET runtime, so you don't need to install .NET.
