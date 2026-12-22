@@ -28,7 +28,7 @@ public sealed class Plugin : BasePlugin
     internal const string Name = "T7UI";
 
     // The build fails if this differs from Version in Directory.Build.props (T7UI.csproj).
-    internal const string Version = "1.0.0-beta.2";
+    internal const string Version = "1.0.0-beta.3";
 
     /// <summary>The plugin's log source; set first thing in Load.</summary>
     internal static ManualLogSource L { get; private set; } = null!;
