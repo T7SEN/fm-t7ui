@@ -25,9 +25,9 @@ public sealed class TeamFixtureLinesTests
 
     [Theory]
     [Trait("req", "REQ-FIX-03")]
-    [InlineData(TeamSlot.Reserves, "T7UI team-fixtures reserves not read: the club has no such team, or a game update changed its data")]
-    [InlineData(TeamSlot.TopYouth, "T7UI team-fixtures top-youth not read: the club has no such team, or a game update changed its data")]
-    [InlineData(TeamSlot.NextYouth, "T7UI team-fixtures next-youth not read: the club has no such team, or a game update changed its data")]
+    [InlineData(TeamSlot.Reserves, "T7UI team-fixtures reserves not read: no club, no such team, or a game update changed its data")]
+    [InlineData(TeamSlot.TopYouth, "T7UI team-fixtures top-youth not read: no club, no such team, or a game update changed its data")]
+    [InlineData(TeamSlot.NextYouth, "T7UI team-fixtures next-youth not read: no club, no such team, or a game update changed its data")]
     public void NothingReadNamesTheSlot(TeamSlot slot, string line)
     {
         Assert.Equal(line, TeamFixtureLines.NothingRead(slot));

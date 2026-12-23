@@ -68,11 +68,12 @@ public static class TeamFixtureLines
     /// </summary>
     public static string NothingRead(TeamSlot slot)
     {
-        return Prefix + " " + TeamFixturePaths.Name(slot) + " not read: the club has no such team, or a game update changed its data";
+        return Prefix + " " + TeamFixturePaths.Name(slot) + " not read: no club, no such team, or a game update changed its data";
     }
 
     /// <summary>
-    /// The line written when empty texts are bound again, once per text, team and box.
+    /// The line written when empty texts are bound again and one of them is new to the team's row
+    /// in this box. It names every text that is empty then.
     /// </summary>
     public static string BoundAgain(TeamSlot slot, IReadOnlyList<TilePart> parts)
     {

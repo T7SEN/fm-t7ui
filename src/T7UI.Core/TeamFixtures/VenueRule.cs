@@ -16,8 +16,9 @@ public static class VenueRule
     /// True when the values agree. A home match needs the team itself listed first, an away match
     /// needs another team listed first, and a neutral one needs the opponent on neutral too. For
     /// home and away the opponent may give either side, because it can have another match before
-    /// this one. A missing or unknown value never agrees. One mix cannot be told apart: a number
-    /// still on an earlier neutral match, for an opponent whose own next match is neutral.
+    /// this one. A missing or unknown value never agrees. Two mixes cannot be told apart, both
+    /// while the number is still on an earlier match: a neutral one, for an opponent whose own next
+    /// match is neutral, and a home or away one that fits the listed home team of a neutral match.
     /// </summary>
     public static bool Holds(string? location, string? team, string? homeTeam, string? opponentLocation)
     {
