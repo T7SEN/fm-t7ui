@@ -57,11 +57,11 @@ Settings export and import.
 - Install is copying one folder into `BepInEx\plugins`. No installer, scripts, network access, auto-updater or telemetry.
 - Clear logs and a debug switch, so users can report problems. A README, a BepInEx guide and a GitHub issue form.
 
-### Team fixtures, in 1.0.0-beta.3
+### Team fixtures, since 1.0.0-beta.3
 
 | # | Feature | Where | Done when |
 | --- | --- | --- | --- |
-| 15 | The next match of the club's reserve and youth teams | One dark box just before the badge in the game's top bar, wherever the game shows the bar | A row per team with its short name, the opponent with home or away, the date with its weekday and no year, and the days to go, all read from the game. The first team and B teams are left out, a team shows once, and a row that cannot be read in full does not show. At 1920×1080 the bar has room for two rows. Its own switch and health row (D-080, D-082) |
+| 15 | The next match of the club's reserve and youth teams | One dark box just before the badge in the game's top bar, wherever the game shows the bar | A row per team with its short name, the opponent with home, away or neutral, the date with its weekday and no year, and the days to go, all read from the game. The first team and B teams are left out, and a team shows once. The box stays while the bar is on screen: a text that is missing or can't be trusted is a dash, and a team with no match left says so in the game's words. A tight bar loses the date first, then the days, then rows. At 1920×1080 the bar has room for three rows, seen on a test build. Its own switch and health row (D-080, D-082, D-085) |
 
 ## 3. Non-goals
 
@@ -80,7 +80,7 @@ Settings export and import.
 
 ## 5. Constraints
 
-- Developed and tested on FM27 from Game Pass, one build per release: 27.1.1+2511875 for 1.0.0-beta.1, 27.2.0+2531741 for 1.0.0-beta.2 (D-075) and 27.2.1+2536568 for 1.0.0-beta.3 (D-083). Unity 6000.3.18f1, IL2CPP, 1920×1080, English UI. The code must not depend on any of these.
+- Developed and tested on FM27 from Game Pass, one build per release: 27.1.1+2511875 for 1.0.0-beta.1, 27.2.0+2531741 for 1.0.0-beta.2 (D-075), and 27.2.1+2536568 for 1.0.0-beta.3 (D-083) and 1.0.0-beta.4. Unity 6000.3.18f1, IL2CPP, 1920×1080, English UI. The code must not depend on any of these.
 - BepInEx 6.0.0-be.793 IL2CPP (D-068; be.755 until 2026-11-29), which runs plugins on its bundled .NET 6.0.7 runtime. The plugin and Core target net6.0; the Core unit tests target net10.0 (D-001).
 - The plugin builds against `<install>\BepInEx\core` and `<install>\BepInEx\interop` and ships none of those files.
 - GPL-3.0 `LICENSE` from the first commit.

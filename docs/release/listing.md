@@ -2,7 +2,7 @@
 
 The text for the sortitoutsi download page. Everything below the line is pasted as it is. Copy it from a rendered view of this file, so the headings, bold text, lists and links carry over; a plain text box keeps the words and line breaks.
 
-- Version (for a version box on the site): 1.0.0-beta.3
+- Version (for a version box on the site): 1.0.0-beta.4
 - sortitoutsi page: <https://sortitoutsi.net/content/80020/t7ui-numeric-staff-attributes-condition-jadedness-for-fm27>
 - File: the plugin zip from the release (`T7UI\T7UI.dll`, `T7UI\T7UI.Core.dll`, `LICENSE` and a short readme)
 - Pictures: `docs/release/images/03` to `06`, then `08` and `07`, in the order they appear below; upload them to the site's image box where a pasted copy does not carry them
@@ -13,7 +13,7 @@ The text for the sortitoutsi download page. Everything below the line is pasted 
 
 Numbers where FM27 shows words, built so a patch never crashes your game.
 
-**Beta, tested on FM27 27.2.1+2536568 (Game Pass) with BepInEx 6.0.0-be.793.** Version 1.0.0-beta.3.
+**Beta, tested on FM27 27.2.1+2536568 (Game Pass) with BepInEx 6.0.0-be.793.** Version 1.0.0-beta.4.
 
 T7UI is a plugin for Football Manager 27 on Windows. It runs on BepInEx 6 and only changes what the game shows on screen. It never writes to your saves, the game's data or the game's files.
 
@@ -37,7 +37,7 @@ FM27 27.2.0 can show staff attributes as numbers itself. Tick **Use numbers to d
 
 ![Match tiles: the match squad bar with the game's condition icons, then with the coloured Condition %](images/06-match-tiles.png)
 
-**Team fixtures.** A small box next to the T7UI badge in the game's top bar shows the next match of your reserve team and your top two youth teams. Each team has a row with the opponent, home or away, the date and the days to go. There's room for two rows at most, taken in that order, and fewer or none when the bar is short of room. The first team isn't in it, because the game's own date box already shows its next match. B teams aren't in it either.
+**Team fixtures.** A small box next to the T7UI badge in the game's top bar shows the next match of your reserve team and your top two youth teams. Each team has a row with the opponent, home, away or neutral, the date and the days to go. A team with nothing left to play says "No upcoming fixtures", and you get a dash where the game hasn't given a text yet. When the bar is short of room, the date goes first, then the days, then the last rows. The first team isn't in it, because the game's own date box already shows its next match. B teams aren't in it either.
 
 ![Team fixtures: the right part of the game's top bar, then the same bar with a box next to the T7UI badge that shows the next match of the under 21s and the under 18s](images/08-team-fixtures.png)
 
@@ -50,7 +50,7 @@ FM27 27.2.0 can show staff attributes as numbers itself. Tick **Use numbers to d
 - Windows, 64-bit.
 - Football Manager 27 from Steam, Epic or Game Pass. Only Game Pass 27.2.1 is tested with this version.
 - BepInEx 6 IL2CPP, build be.793. BepInEx brings its own .NET runtime, so you do not need to install .NET.
-- Game language: T7UI reads the numbers from the game's data, not from the words on screen, so it does not depend on the game's language. Tested in English only.
+- Game language: T7UI reads the numbers from the game's data, not from the words on screen, so it does not depend on the game's language. Tested in English, with a short check of the squad tables and the team fixtures box in Arabic.
 
 ## Install
 
@@ -73,15 +73,18 @@ Every setting is explained here: <https://github.com/T7SEN/fm-t7ui/blob/main/doc
 
 The badge on the main menu and in the top bar shows how many features work: `T7UI ✓ 5/5`, `T7UI ⚠ 4/5` or `T7UI ✗ 0/5`. Click it to see each feature's state (OK, not checked yet, off, or disabled with the reason).
 
-After a game patch, a feature that no longer finds what it needs switches itself off, and so does a feature that fails three times in one session. The rest keep working, and the game keeps running. There's one exception: if a patch moves the fixtures data, team fixtures stays at "not checked yet" and shows no box.
+After a game patch, a feature that no longer finds what it needs switches itself off, and so does a feature that fails three times in one session. The rest keep working, and the game keeps running. There's one exception: if a patch moves the fixtures data, the box can fill with dashes, or say "No upcoming fixtures" for a team that does have matches.
 
 ## Known issues
 
 - Early in a match, before the game shows the players' body-language faces, the rating in an expanded squad bar tile covers the % of the Condition number. It reads properly once the faces show.
 - The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
 - Mapped from the game's screens but not checked in game yet: the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
-- Going by its measured size, the team fixtures box only has room for two rows. A club with a separate reserve team should get the reserves and the top youth team, without the second youth team. That isn't checked in game yet.
-- Not checked in game yet for team fixtures: a team with no next match, and a club with a light top bar. If the box looks wrong for your club, please report it.
+- In the team fixtures box, home or away can be a dash for a moment after you press Continue, and for longer on holiday. The game is late with that value, and T7UI waits until it fits the match. On neutral ground the dash also stays while the opponent has another match to play first.
+- After a team's last match of the season, its row shows a wrong number of days for about a second, then a dash. When another match follows, the days can change about a second before the opponent does.
+- In Arabic the top bar has less room. When I tried it, the box showed only the teams and their opponents, without the date and the days.
+- In 1.0.0-beta.3 a row could lose its opponent after a match, and the box went with it. T7UI now asks the game for the name again, but it never went missing while I was testing, so I haven't seen that fix at work. If an opponent stays a dash for you, please report it.
+- Not checked in game yet for team fixtures: a club with a separate reserve team, which should get three rows (I've only seen three on a test build), a youth team's match on neutral ground, and moving to another club. If the box looks wrong for your club, please report it.
 
 ## Reporting a problem
 

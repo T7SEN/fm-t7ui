@@ -4,6 +4,57 @@ Numbers where FM27 shows words, built so a patch never crashes your game.
 
 One section per release, newest first.
 
+## 1.0.0-beta.4 (FM27 27.2.1)
+
+Released: [FILL]
+
+This version fixes the team fixtures box from 1.0.0-beta.3, plus two bugs in the squad tables. If you use team fixtures, please update: 1.0.0-beta.3 shows home matches as away.
+
+To update, close FM27 and replace the `T7UI` folder in `BepInEx\plugins` with the one from the new zip. Your settings file stays as it is, and there are no new settings. I haven't checked this version on 27.2.0.
+
+### What is new
+
+- **Home and away.** In 1.0.0-beta.3 a home match showed (A). The row now has the game's own word, (Home), (Away) or (Neutral), and a dash while the game's values don't fit the match yet.
+- **The box stays.** It used to disappear when one text was missing. Now that text is a dash and the row stays. The box only goes when the top bar is off screen, when you switch it off, when three errors switch it off, or when the bar has no room for a single row. If you have no club, or your club has no reserve or youth team, you get one row of dashes where 1.0.0-beta.3 showed nothing.
+- **No match left.** After the season 1.0.0-beta.3 kept a team's last match on screen. The row now says "No upcoming fixtures", which is the game's own text.
+- **Room for three rows.** A club with a separate reserve team should now get all three. When the bar is short of room, the date goes first, then the days, then the last rows.
+- **Light top bars.** Opponent names were white, so you couldn't read them on a light club colour. They now have the same colour as the team name.
+- **Arabic.** The box turns round with the game's top bar.
+- **Dates.** If T7UI can't get the dates, you see dashes there. Before, that switched the whole feature off.
+- **Health panel.** Team fixtures goes back to "not checked yet" after about ten seconds without a full row, and the log says what is missing.
+- **Bench slots in Tactics.** If you put a player into an empty bench slot more than ten seconds after opening the table, the game's icons stayed. That player now gets numbers too.
+- **Column headers.** Condition, Match Sharpness and Morale change with the game's language. They used to stay in the old one.
+- **Safer start.** An error while one feature starts no longer stops the others from starting.
+
+### What is switched off
+
+Nothing. Every feature is on by default, and on the tested build the badge reads `T7UI ✓ 5/5`.
+
+### What it was tested on
+
+- Windows 11.
+- FM27 27.2.1+2536568 (Game Pass 0.9.2701.0).
+- BepInEx 6.0.0-be.793.
+- Next to ManagerLife, Ewige Tabelle, FM Manager Photo and Heffem Academy Manager.
+- Team fixtures, on builds from before this release: home and away matches against the teams' own fixtures screens, a dark and a light top bar, pressing Continue past a match, a holiday to the end of the season, a match, no club after resigning, and the switches while the game runs.
+- Three rows, a bar that's short of room and a match on neutral ground were tried on a test build made for that.
+- Squad and Tactics tables, also before this release: bench slots filled late, and the headers after changing the language.
+- The fail-safe, before this release: a forced error switches features off and the game keeps running.
+- Display: 1920×1080 only.
+- Steam and Epic: not tested yet.
+- Game language: English, with a short check in Arabic (one start in Arabic and one change back to English).
+
+### Known issues
+
+- Early in a match, before the game shows the players' body-language faces, the rating in an expanded squad bar tile covers the % of the Condition number. It reads properly once the faces show.
+- The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
+- Mapped from the game's screens but not checked in game yet: the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
+- In the team fixtures box, home or away can be a dash for a moment after you press Continue, and for longer on holiday. The game is late with that value, and T7UI waits until it fits the match. On neutral ground the dash also stays while the opponent has another match to play first.
+- After a team's last match of the season, its row shows a wrong number of days for about a second, then a dash. When another match follows, the days can change about a second before the opponent does.
+- In Arabic the top bar has less room. When I tried it, the box showed only the teams and their opponents, without the date and the days.
+- In 1.0.0-beta.3 a row could lose its opponent after a match, and the box went with it. T7UI now asks the game for the name again, but it never went missing while I was testing, so I haven't seen that fix at work. If an opponent stays a dash for you, please report it.
+- Not checked in game yet for team fixtures: a club with a separate reserve team, which should get three rows (I've only seen three on a test build), a youth team's match on neutral ground, and moving to another club. If the box looks wrong for your club, please report it.
+
 ## 1.0.0-beta.3 (FM27 27.2.1)
 
 Released: 2026-12-22

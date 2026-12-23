@@ -21,7 +21,7 @@ Every key defaults to `true`. `false` switches the feature off and takes its cha
 | Jadedness | Jadedness in the Fatigue column |
 | MergedTechnicals | Technical and Set Pieces in one list |
 | MatchTiles | Condition % in the match squad bar |
-| TeamFixtures | The next match of the club's reserve team and top two youth teams, two rows at most, in a small box next to the badge in the game's top bar |
+| TeamFixtures | The next match of the club's reserve team and top two youth teams, in a small box next to the badge in the game's top bar |
 | HealthBadge | The badge on the main menu and top bar |
 
 ## Screens
