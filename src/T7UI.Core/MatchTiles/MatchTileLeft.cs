@@ -4,7 +4,7 @@ namespace T7UI.Core.MatchTiles;
 /// <summary>Why a tile kept the game's look; each reason is logged with its count at each report (MatchTileLeftCounts, REQ-HEALTH-05).</summary>
 public enum MatchTileLeft
 {
-    /// <summary>The tile's content did not appear within PendingFrames of the list binding it.</summary>
+    /// <summary>The tile's content did not appear within PendingWait.Seconds of the list binding it.</summary>
     NoContent,
 
     /// <summary>The condition switch's surroundings match neither the expanded nor the collapsed tile.</summary>

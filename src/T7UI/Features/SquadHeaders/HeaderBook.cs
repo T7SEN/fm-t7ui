@@ -35,7 +35,7 @@ internal static class HeaderBook
     private static readonly Dictionary<IntPtr, HeaderTable> Tables = new();
     private static readonly HashSet<IntPtr> Others = new();
     private static readonly Dictionary<IntPtr, HeaderEntry> Headers = new();
-    private static readonly Dictionary<int, string?> Names = new();
+    private static readonly HeaderNameCache Names = new();
     private static readonly HashSet<(SquadTableKind Kind, string ColumnId)> Logged = new();
     private static readonly HashSet<int> NamesMissingLogged = new();
     private static readonly HashSet<(SquadTableKind Kind, string ColumnId)> NotReadyLogged = new();
@@ -109,6 +109,9 @@ internal static class HeaderBook
             return;
         }
 
+        // The game also writes its texts again after a language change, so the full name is looked
+        // up again in the game's current language.
+        entry.Name = NameOf(entry.NameId, entry.Table.Kind, entry.ColumnId) ?? entry.Name;
         entry.GameText = text;
         Show(entry);
     }
@@ -633,10 +636,12 @@ internal static class HeaderBook
         Scratch.Clear();
     }
 
-    // The game's translated full name, read once per id; an id without text keeps the game's header.
+    // The game's translated full name, read once per id and language; an id without text keeps the
+    // game's header.
     private static string? NameOf(int nameId, SquadTableKind kind, string columnId)
     {
-        if (Names.TryGetValue(nameId, out string? cached))
+        string? language = GameLanguage.Read();
+        if (Names.TryGet(language, nameId, out string? cached))
         {
             return cached;
         }
@@ -644,7 +649,7 @@ internal static class HeaderBook
         TranslationID id = new() { GameID = nameId };
         string? text = id.GetTranslatedString();
         string? name = string.IsNullOrWhiteSpace(text) ? null : text;
-        Names[nameId] = name;
+        Names.Set(language, nameId, name);
         if (name is null && NamesMissingLogged.Count < MaxLogged && NamesMissingLogged.Add(nameId))
         {
             Plugin.L.LogWarning(SquadHeaderLines.NameMissing(kind, columnId, nameId));

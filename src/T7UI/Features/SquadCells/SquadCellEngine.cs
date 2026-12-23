@@ -222,7 +222,7 @@ internal static class SquadCellEngine
         {
             s_missingLogged = true;
             // An empty row (a Tactics substitute slot with no player) has no Morale content, so this is a fact, not a fault.
-            Plugin.L.LogInfo(DebugLines.Fact(DebugFeature, $"{LogText.Count(SquadTables.Missing, "cell")} kept the game's look: the game's element did not appear within ten seconds, for example in empty rows (first in column {SquadTables.MissingWhere})"));
+            Plugin.L.LogInfo(DebugLines.Fact(DebugFeature, $"{LogText.Count(SquadTables.Missing, "cell")} still empty after ten seconds, for example in empty rows; T7UI looks at such cells once a second (first in column {SquadTables.MissingWhere})"));
         }
 
         if (T7UISettings.DebugLogOn && s_countsVersion != T7UISettings.Version)

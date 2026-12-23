@@ -33,7 +33,6 @@ internal static class SquadTables
 
     // Cells made before their content: looked at again at each frame step for about ten seconds.
     private const int MaxPendingCells = 4096;
-    private const int PendingFrames = 600;
     private const int MaxLoggedTables = 16;
 
     // Distinct list paths of ignored tables written to the debug log a session.
@@ -61,9 +60,13 @@ internal static class SquadTables
     private static readonly List<IntPtr> Queued = new();
     private static readonly List<SquadCellLink> BindQueue = new();
     private static readonly List<PendingCell> PendingCells = new();
+
+    // Moves only while a cell waits (InsertPending).
+    private static float s_pendingClock;
     private static readonly List<IntPtr> Scratch = new();
     private static readonly List<int> ColumnIndexes = new();
     private static readonly List<SquadCellKind> ColumnKinds = new();
+    private static readonly List<string> ColumnIds = new();
 
     private static bool s_tablesFullLogged;
     private static bool s_cellsFullLogged;
@@ -228,20 +231,7 @@ internal static class SquadTables
             // The game fills a new cell from its template when the template has loaded, which can
             // be after the cell is made (P4 round 1: a view switch made 78 empty cells). The cell is
             // looked at again at the frame step until its content is there.
-            if (PendingCells.Count < MaxPendingCells)
-            {
-                PendingCells.Add(new PendingCell(call.State, call.ColumnId, call.Cell, call.Kind, UnityEngine.Time.frameCount));
-            }
-            else
-            {
-                NoteMissing(call.State, call.ColumnId);
-                if (!s_pendingFullLogged)
-                {
-                    s_pendingFullLogged = true;
-                    Plugin.L.LogWarning($"T7UI squad-cells could not wait for more than {MaxPendingCells} new cells at once; the rest keep the game's look until their table is rebuilt");
-                }
-            }
-
+            AddPending(call.State, call.ColumnId, call.Cell, call.Kind);
             return;
         }
 
@@ -253,6 +243,36 @@ internal static class SquadTables
         {
             QueueBind(link);
         }
+    }
+
+    private static void AddPending(SquadTableState state, string columnId, StreamedTable.Cell cell, SquadCellKind kind)
+    {
+        if (PendingCells.Count < MaxPendingCells)
+        {
+            PendingCells.Add(new PendingCell(state, columnId, cell, kind, s_pendingClock));
+            return;
+        }
+
+        NoteMissing(state, columnId);
+        if (!s_pendingFullLogged)
+        {
+            s_pendingFullLogged = true;
+            Plugin.L.LogWarning($"T7UI squad-cells could not wait for more than {MaxPendingCells} new cells at once; the rest keep the game's look until their table is rebuilt");
+        }
+    }
+
+    private static bool IsPending(StreamedTable.Cell cell)
+    {
+        IntPtr pointer = cell.Pointer;
+        for (int i = 0; i < PendingCells.Count; i++)
+        {
+            if (PendingCells[i].Cell.Pointer == pointer)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -440,16 +460,21 @@ internal static class SquadTables
 
     /// <summary>
     /// Frame step: cells made before their content get their text once the content is there, and
-    /// are bound at once when their row is bound. A cell still empty after about ten seconds is
-    /// left as the game shows it and counted for the session's one debug fact line.
+    /// are bound at once when their row is bound. A cell still empty after about ten seconds, such
+    /// as one in an empty substitute row, is counted for the session's one debug fact line and
+    /// then looked at once a second for as long as its table is open.
     /// </summary>
     internal static void InsertPending()
     {
-        int now = UnityEngine.Time.frameCount;
+        s_pendingClock = PendingWait.Advance(s_pendingClock, UnityEngine.Time.unscaledDeltaTime);
         int added = 0;
         for (int i = PendingCells.Count - 1; i >= 0; i--)
         {
             PendingCell pending = PendingCells[i];
+            if (!PendingWait.IsDue(pending.Born, pending.Looked, s_pendingClock))
+            {
+                continue;
+            }
 
             // Each cell leaves the list once: the catch removes it only if nothing above did, so
             // an error after the removal is counted, not hidden behind an index error.
@@ -466,11 +491,25 @@ internal static class SquadTables
                 VisualElement? element = SquadTexts.FindGameElement(pending.Cell, pending.Kind, out SIImage? image, out SIStyleSetter? setter);
                 if (element is null)
                 {
-                    if (now - pending.Born > PendingFrames)
+                    if (!PendingWait.IsOver(pending.Born, s_pendingClock))
+                    {
+                        continue;
+                    }
+
+                    if (!pending.IsCounted)
+                    {
+                        NoteMissing(pending.State, pending.ColumnId);
+                    }
+
+                    // A cell the table threw away is in no panel; it never gets content.
+                    if (pending.Cell.panel is null)
                     {
                         PendingCells.RemoveAt(i);
                         removed = true;
-                        NoteMissing(pending.State, pending.ColumnId);
+                    }
+                    else
+                    {
+                        PendingCells[i] = pending.LookedAt(s_pendingClock);
                     }
 
                     continue;
@@ -478,6 +517,12 @@ internal static class SquadTables
 
                 PendingCells.RemoveAt(i);
                 removed = true;
+                if (SquadTexts.FindText(element) is not null)
+                {
+                    // A table walk got there first.
+                    continue;
+                }
+
                 SquadCellLink? link = Insert(pending.State, element, image, setter, pending.Kind);
                 if (link is not null)
                 {
@@ -506,7 +551,8 @@ internal static class SquadTables
 
     private static void NoteMissing(SquadTableState state, string columnId)
     {
-        // Left as the game shows it; one debug fact line a session gives the count.
+        // Shows the game's look until its content comes; one debug fact line a session gives the
+        // count.
         if (Missing++ == 0)
         {
             s_firstMissingColumn = columnId;
@@ -685,7 +731,7 @@ internal static class SquadTables
                 StreamedTable.Cell? cell = cells![i];
                 if (cell is not null)
                 {
-                    TryVisit(state, cell, ColumnKinds[k], mode);
+                    TryVisit(state, ColumnIds[k], cell, ColumnKinds[k], mode);
                 }
             }
         }
@@ -702,17 +748,17 @@ internal static class SquadTables
                 StreamedTable.Cell? cell = FindRowCell(content, ColumnIndexes[k]) ?? FindRowCell(root, ColumnIndexes[k]);
                 if (cell is not null)
                 {
-                    TryVisit(state, cell, ColumnKinds[k], mode);
+                    TryVisit(state, ColumnIds[k], cell, ColumnKinds[k], mode);
                 }
             }
         }
     }
 
-    private static void TryVisit(SquadTableState state, VisualElement cell, SquadCellKind kind, WalkMode mode)
+    private static void TryVisit(SquadTableState state, string columnId, StreamedTable.Cell cell, SquadCellKind kind, WalkMode mode)
     {
         try
         {
-            Visit(state, cell, kind, mode);
+            Visit(state, columnId, cell, kind, mode);
         }
         catch (Exception)
         {
@@ -721,17 +767,24 @@ internal static class SquadTables
     }
 
     // One cell to the state its feature's switch asks for.
-    private static void Visit(SquadTableState state, VisualElement cell, SquadCellKind kind, WalkMode mode)
+    private static void Visit(SquadTableState state, string columnId, StreamedTable.Cell cell, SquadCellKind kind, WalkMode mode)
     {
         VisualElement? element = SquadTexts.FindGameElement(cell, kind, out SIImage? image, out SIStyleSetter? setter);
+        bool applied = state.ScreenOn && IsApplied(SquadColumns.FeatureOf(kind));
         if (element is null)
         {
+            // An empty row's cell, or one whose template has not loaded: a switch-off or a table
+            // that left the screen took it off the waiting list, so it goes back on.
+            if (applied && mode != WalkMode.Register && !IsPending(cell))
+            {
+                AddPending(state, columnId, cell, kind);
+            }
+
             return;
         }
 
         Visits++;
         SIText? text = SquadTexts.FindText(element);
-        bool applied = state.ScreenOn && IsApplied(SquadColumns.FeatureOf(kind));
         if (mode == WalkMode.Register)
         {
             if (text is not null && applied && !SquadLinks.Contains(text.Pointer))
@@ -873,11 +926,12 @@ internal static class SquadTables
         }
     }
 
-    // Fills ColumnIndexes and ColumnKinds with the table's columns T7UI changes (of one feature, or all).
+    // Fills ColumnIndexes, ColumnKinds and ColumnIds with the table's columns T7UI changes (of one feature, or all).
     private static void CollectColumns(SquadTableState state, SquadFeature? only)
     {
         ColumnIndexes.Clear();
         ColumnKinds.Clear();
+        ColumnIds.Clear();
         Il2CppSystem.Collections.Generic.List<StreamedTable.Column>? columns = state.Table.m_columns;
         int count = columns?.Count ?? 0;
         for (int i = 0; i < count; i++)
@@ -896,6 +950,7 @@ internal static class SquadTables
 
             ColumnIndexes.Add(i);
             ColumnKinds.Add(kind);
+            ColumnIds.Add(id!);
         }
     }
 
@@ -976,13 +1031,22 @@ internal static class SquadTables
 
     private readonly struct PendingCell
     {
-        internal PendingCell(SquadTableState state, string columnId, StreamedTable.Cell cell, SquadCellKind kind, int born)
+        internal PendingCell(SquadTableState state, string columnId, StreamedTable.Cell cell, SquadCellKind kind, float born)
         {
             State = state;
             ColumnId = columnId;
             Cell = cell;
             Kind = kind;
             Born = born;
+            Looked = born;
+            IsCounted = false;
+        }
+
+        private PendingCell(PendingCell cell, float looked)
+        {
+            this = cell;
+            Looked = looked;
+            IsCounted = true;
         }
 
         internal SquadTableState State { get; }
@@ -993,6 +1057,16 @@ internal static class SquadTables
 
         internal SquadCellKind Kind { get; }
 
-        internal int Born { get; }
+        internal float Born { get; }
+
+        internal float Looked { get; }
+
+        // True once the cell is in the count of cells that waited too long.
+        internal bool IsCounted { get; }
+
+        internal PendingCell LookedAt(float now)
+        {
+            return new PendingCell(this, now);
+        }
     }
 }

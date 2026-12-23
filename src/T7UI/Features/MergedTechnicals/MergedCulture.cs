@@ -121,42 +121,24 @@ internal static class MergedCulture
         return true;
     }
 
-    // A game patch that renames the language fields fails when Read is compiled, at this call,
-    // so the names fall back to the invariant culture instead of stopping the feature.
+    // A game patch that renames the culture field fails when ReadDefaultCulture is compiled, at
+    // this call, so the names fall back to another culture instead of stopping the feature.
     private static void ReadSafely(out string? language, out string? defaultCulture)
     {
+        language = GameLanguage.Read();
         try
         {
-            Read(out language, out defaultCulture);
+            defaultCulture = ReadDefaultCulture();
         }
         catch (Exception)
         {
-            language = null;
             defaultCulture = null;
         }
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static void Read(out string? language, out string? defaultCulture)
+    private static string? ReadDefaultCulture()
     {
-        language = null;
-        defaultCulture = null;
-        try
-        {
-            language = TranslationManager._CurrentLanguage_k__BackingField;
-        }
-        catch (Exception)
-        {
-            // Not set: the default culture or the invariant fallback decides.
-        }
-
-        try
-        {
-            defaultCulture = TranslationManager.s_defaultCulture?.Name;
-        }
-        catch (Exception)
-        {
-            // Not set.
-        }
+        return TranslationManager.s_defaultCulture?.Name;
     }
 }

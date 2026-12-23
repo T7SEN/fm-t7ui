@@ -40,6 +40,9 @@ internal static class MatchTileLists
     private static readonly Dictionary<IntPtr, MatchTileLink> Links = new();
     private static readonly Dictionary<IntPtr, IntPtr> Rows = new();
     private static readonly List<PendingRow> PendingRows = new();
+
+    // Moves only while a tile waits (InsertPending).
+    private static float s_pendingClock;
     private static readonly List<MatchTileLink> BindQueue = new();
     private static readonly List<MatchTileLink> SoonQueue = new(MatchTileRules.SoonLimit);
     private static readonly List<IntPtr> LeftLists = new();
@@ -92,9 +95,6 @@ internal static class MatchTileLists
     internal static bool HasWalkQueue => WalkQueue.Count > 0;
 
     internal static bool HasSoon => SoonQueue.Count > 0;
-
-    /// <summary>The engine's frame count, set at each frame step; tiles waiting for content are timed with it.</summary>
-    internal static int Frame { get; set; }
 
     /// <summary>Resets the walk counts before a walk.</summary>
     internal static void ResetCounts()
@@ -364,6 +364,7 @@ internal static class MatchTileLists
     /// <summary>Frame step: tiles whose content was not there get their text once it is; after about ten seconds they are left as the game shows them.</summary>
     internal static void InsertPending()
     {
+        s_pendingClock = PendingWait.Advance(s_pendingClock, UnityEngine.Time.unscaledDeltaTime);
         for (int i = PendingRows.Count - 1; i >= 0; i--)
         {
             PendingRow pending = PendingRows[i];
@@ -386,7 +387,7 @@ internal static class MatchTileLists
                     PendingRows.RemoveAt(i);
                     removed = true;
                 }
-                else if (MatchTileRules.IsPendingExpired(pending.Born, Frame))
+                else if (PendingWait.IsOver(pending.Born, s_pendingClock))
                 {
                     PendingRows.RemoveAt(i);
                     removed = true;
@@ -890,7 +891,7 @@ internal static class MatchTileLists
             return;
         }
 
-        PendingRows.Add(new PendingRow(list, row, Frame));
+        PendingRows.Add(new PendingRow(list, row, s_pendingClock));
     }
 
     // Takes a list's texts out and lets go of the list, its rows and its waiting binds.
@@ -1016,7 +1017,7 @@ internal static class MatchTileLists
 
     private readonly struct PendingRow
     {
-        internal PendingRow(IntPtr list, VisualElement row, int born)
+        internal PendingRow(IntPtr list, VisualElement row, float born)
         {
             List = list;
             Row = row;
@@ -1027,6 +1028,6 @@ internal static class MatchTileLists
 
         internal VisualElement Row { get; }
 
-        internal int Born { get; }
+        internal float Born { get; }
     }
 }

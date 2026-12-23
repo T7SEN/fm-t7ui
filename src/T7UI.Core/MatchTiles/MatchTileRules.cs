@@ -8,12 +8,6 @@ namespace T7UI.Core.MatchTiles;
 /// </summary>
 public static class MatchTileRules
 {
-    /// <summary>
-    /// How many frames a tile whose content is not there yet is looked at again (about ten
-    /// seconds at 60 frames a second, as D-050), before it is left as the game shows it.
-    /// </summary>
-    public const int PendingFrames = 600;
-
     /// <summary>How often, in frames (about half a second), the tiles with a value check again whether the game now shows its injury icon.</summary>
     public const int RecheckFrames = 30;
 
@@ -91,12 +85,6 @@ public static class MatchTileRules
     public static bool IsConditionPath(string? path)
     {
         return string.Equals(Leaf(path), MatchTileNames.ConditionLeaf, StringComparison.Ordinal);
-    }
-
-    /// <summary>True when a tile first seen at frame born has waited longer than PendingFrames at frame now.</summary>
-    public static bool IsPendingExpired(int born, int now)
-    {
-        return now - born > PendingFrames;
     }
 
     /// <summary>True on the frames where a periodic step with this period runs (every period-th frame).</summary>

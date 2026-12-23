@@ -35,12 +35,6 @@ public static class MatchTileNames
     /// <summary>The rating's coloured background, which holds the rating text: SIStyleSetter#Background.</summary>
     public const string RatingBackground = "Background";
 
-    /// <summary>The body-language face of the expanded tile: SIVisible#BodyLanguageMorphIcon.</summary>
-    public const string Face = "BodyLanguageMorphIcon";
-
-    /// <summary>The body-language word shown briefly over the line on a change: SIVisible#BodyLanguageMorphLabel. T7UI never touches it.</summary>
-    public const string FaceLabel = "BodyLanguageMorphLabel";
-
     /// <summary>The last part of the condition icon's binding path (playerinfo.Condition in the templates).</summary>
     public const string ConditionLeaf = "Condition";
 

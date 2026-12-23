@@ -91,17 +91,6 @@ public sealed class MatchTileRulesTests
     }
 
     [Theory]
-    [Trait("req", "REQ-MATCH-01")]
-    [InlineData(100, 100, false)]
-    [InlineData(100, 700, false)]
-    [InlineData(100, 701, true)]
-    [InlineData(0, 601, true)]
-    public void APendingTileWaitsAboutTenSeconds(int born, int now, bool expired)
-    {
-        Assert.Equal(expired, MatchTileRules.IsPendingExpired(born, now));
-    }
-
-    [Theory]
     [Trait("req", "REQ-PERF-01")]
     [InlineData(0, 15, true)]
     [InlineData(15, 15, true)]
@@ -128,7 +117,6 @@ public sealed class MatchTileRulesTests
         Assert.InRange(MatchTileRules.TextsPerList, 20, 128);
         Assert.InRange(MatchTileRules.RecheckFrames, 1, 60);
         Assert.InRange(MatchTileRules.ValidityFrames, 1, 600);
-        Assert.Equal(600, MatchTileRules.PendingFrames);
         Assert.True(MatchTileRules.MaxTileDepth >= 8);
         Assert.True(MatchTileRules.MaxListDepth >= 8);
     }

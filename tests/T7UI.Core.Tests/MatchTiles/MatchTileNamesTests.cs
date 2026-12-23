@@ -61,7 +61,7 @@ public sealed class MatchTileNamesTests
         string[] gameNames =
         {
             MatchTileNames.RowRoot, MatchTileNames.ConditionSwitch, MatchTileNames.ConditionIcon,
-            MatchTileNames.RatingBackground, MatchTileNames.Face, MatchTileNames.FaceLabel,
+            MatchTileNames.RatingBackground,
         };
         Assert.DoesNotContain(MatchTileNames.TextName, gameNames);
         Assert.StartsWith("T7UI", MatchTileNames.TextName, StringComparison.Ordinal);

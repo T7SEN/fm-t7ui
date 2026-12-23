@@ -144,7 +144,6 @@ internal static class MatchTileEngine
         }
 
         s_frame++;
-        MatchTileLists.Frame = s_frame;
         if (MatchTileTools.HasPending)
         {
             MatchTileTools.ReportPending();
