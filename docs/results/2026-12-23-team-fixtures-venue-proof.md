@@ -28,7 +28,7 @@ T7SEN ran the steps in the Man City save. The Arsenal save was only loaded, with
 - On a normal Continue to 11 May the under 18s' next match became Norwich, and `NextMatchLocation` went from 2 to 1 about 5 seconds after the opponent and the date. That change was seen once.
 - On a holiday from 5 May to 5 June it kept its value of 5 May for every team, whatever the next match was, and changed when the holiday ended. Binding it again didn't help. At the end of an earlier holiday, on 15 May, it changed 0.8 seconds before the first team's opponent did, so it can also run ahead.
 - `HomeTeam.Name` followed each new match in under a second, on the holiday too. So did the first team's `MatchVenueShort`. The youth teams' `MatchVenueShort` read A for every match, home or away.
-- The opponent's own `NextMatchLocationString` followed just as fast on both holidays. Turned round (their Home is our Away), it fitted all nine matches whose venue was on a screenshot: the six above, Leeds and Ipswich away, and Newcastle on neutral ground. It is about the opponent's next match, though. If they play someone else first it could be wrong, and that never came up.
+- The opponent's own `NextMatchLocationString` followed just as fast on both holidays. Turned round (their Home is our Away), it fitted all ten matches whose venue was on a screenshot: the six above, Tottenham U21s at home, Leeds and Ipswich away, and Newcastle on neutral ground. It is about the opponent's next match, though. If they play someone else first it could be wrong, and that never came up.
 
 ## No match left
 
