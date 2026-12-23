@@ -36,6 +36,7 @@ Nothing. Every feature is on by default, and on the tested build the badge reads
 - FM27 27.2.1+2536568 (Game Pass 0.9.2701.0).
 - BepInEx 6.0.0-be.793.
 - Next to ManagerLife, Ewige Tabelle, FM Manager Photo and Heffem Academy Manager.
+- The release zip, on a test save: a first start with a new settings file, both teams' rows through away and home matches, Continue past a match, a twelve-day holiday, the Squad and Tactics tables, a bench slot filled late, a player's profile and hover tooltip, a match, and a save and load.
 - Team fixtures, on builds from before this release: home and away matches against the teams' own fixtures screens, a dark and a light top bar, pressing Continue past a match, a holiday to the end of the season, a match, no club after resigning, and the switches while the game runs.
 - Three rows, a bar that's short of room and a match on neutral ground were tried on a test build made for that.
 - Squad and Tactics tables, also before this release: bench slots filled late, and the headers after changing the language.
