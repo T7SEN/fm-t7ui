@@ -6,7 +6,7 @@ One section per release, newest first.
 
 ## 1.0.0-beta.4 (FM27 27.2.1)
 
-Released: [FILL]
+Released: 2026-12-23
 
 This version fixes the team fixtures box from 1.0.0-beta.3, plus two bugs in the squad tables. If you use team fixtures, please update: 1.0.0-beta.3 shows home matches as away.
 
@@ -90,6 +90,7 @@ Nothing. Every feature is on by default, and on the tested build the badge reads
 
 ### Known issues
 
+- The team fixtures box shows home matches as away. This is fixed in 1.0.0-beta.4.
 - Early in a match, before the game shows the players' body-language faces, the rating in an expanded squad bar tile covers the % of the Condition number. It reads properly once the faces show.
 - The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
 - Mapped from the game's screens but not checked in game yet: the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.

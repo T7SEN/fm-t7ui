@@ -56,3 +56,15 @@ Both DLLs have product version 1.0.0-beta.4+efffc57. The release zip comes from 
 ## Not run
 
 The live check from the release zip, with a save and load, belongs to the release itself. Steam, Epic and other BepInEx builds have no tester.
+
+## Rerun on the commit
+
+An audit of the texts came after this check, so I ran it again on bef10a9, the audit's commit. Build 0 warnings, 0 errors; format exit 0; 1334 of 1334 tests passed; the Core boundary passed on PowerShell 7 and 5.1.
+
+The beta notes' release date was still the only placeholder. The trace scan read every file, 354 text files, and that date was its one hit. The other scans had none: voice over 350 files, git log over 124 messages, `git ls-files` over 361 paths, and the private patterns. All 313 relative links in 68 pages work.
+
+`T7UI.dll` came out at 223232 bytes and `T7UI.Core.dll` at 130560, both with product version `1.0.0-beta.4+bef10a9...`. The trial zip (164632 bytes) has the four planned entries, each byte for byte its source.
+
+I also unpacked the source archive of that commit, 361 files, in an empty folder. It restores with the lock files, builds with 0 warnings and passes all 1334 tests.
+
+Result: passed. The release files come from the commit that fills in the date, so they carry that commit's hash.
