@@ -261,7 +261,7 @@ internal static class TeamFixtureEngine
         TileRead read = block.Read(slot);
         string? sign = block.MatchSign(slot);
         bool? hadMatch = Matches[slot].HasMatch;
-        bool bindSign = Matches[slot].Step(sign);
+        bool bindSign = Matches[slot].Step(sign, read.Days);
         bool? hasMatch = Matches[slot].HasMatch;
         bool hasTeam = !string.IsNullOrWhiteSpace(read.Label) || !string.IsNullOrWhiteSpace(read.Team);
         if (bindSign && hasTeam)
@@ -319,7 +319,7 @@ internal static class TeamFixtureEngine
             }
         }
 
-        RowPlan plan = TileRules.Plan(read, TileRules.SameMatch(read, LastReads[slot]), hasMatch);
+        RowPlan plan = TileRules.Plan(read, TileRules.SameMatch(read, LastReads[slot]), hasMatch, !string.IsNullOrWhiteSpace(sign));
         Settled[slot] = read.Equals(LastReads[slot]);
         LastReads[slot] = read;
         Reads[slot] = read;

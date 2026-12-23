@@ -4,8 +4,8 @@ namespace T7UI.Core.TeamFixtures;
 /// <summary>
 /// Tells whether a team still has a next match (REQ-FIX-03). After its last match the game keeps
 /// that match's texts on screen, and only a fresh bind of <see cref="TilePart.MatchSign"/> comes back
-/// empty. So the text is bound again every third step, and two empty binds in a row mean there is
-/// no match.
+/// empty. So the text is bound again every third step and when the days text changes. Two empty
+/// third steps in a row mean there is no match.
 /// </summary>
 public sealed class MatchWatch
 {
@@ -14,14 +14,18 @@ public sealed class MatchWatch
 
     private int _steps;
     private int _emptyBinds;
+    private string? _days;
 
     /// <summary>True with a next match, false with none, null until the first answer.</summary>
     public bool? HasMatch { get; private set; }
 
     /// <summary>
-    /// Takes the text of one step. True when the caller should bind it again now.
+    /// Takes the text of one step. True when the caller should bind it again now: every third step,
+    /// and at once when <paramref name="days"/>, the team's days text, has changed, because the
+    /// match may have been played. That extra bind leaves the count of three alone, as on a
+    /// holiday the days can change at every step.
     /// </summary>
-    public bool Step(string? text)
+    public bool Step(string? text, string? days)
     {
         bool empty = string.IsNullOrWhiteSpace(text);
         if (!empty)
@@ -30,9 +34,16 @@ public sealed class MatchWatch
             _emptyBinds = 0;
         }
 
+        bool newDays = false;
+        if (!string.IsNullOrWhiteSpace(days))
+        {
+            newDays = _days is not null && !string.Equals(days, _days, StringComparison.Ordinal);
+            _days = days;
+        }
+
         if (++_steps < StepsPerBind)
         {
-            return false;
+            return newDays;
         }
 
         _steps = 0;

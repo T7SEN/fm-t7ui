@@ -16,9 +16,11 @@ public static class TileRules
     /// change in the same step. <paramref name="hasMatch"/> comes from <see cref="MatchWatch"/>. When it
     /// is false the other texts are the last match's, so none of them shows: the row says there
     /// is no match, or shows dashes while the game still gives a location. Without a full name
-    /// there is then no row.
+    /// there is then no row. <paramref name="hasSign"/> is true while <see cref="TilePart.MatchSign"/>
+    /// has a text. The days wait for it: once a match is over and none follows, the game's days
+    /// text counts from 1 January.
     /// </summary>
-    public static RowPlan Plan(TileRead? read, bool steady, bool? hasMatch)
+    public static RowPlan Plan(TileRead? read, bool steady, bool? hasMatch, bool hasSign)
     {
         if (read is null || (!HasText(read.Label) && !HasText(read.Team)))
         {
@@ -43,7 +45,7 @@ public static class TileRules
         bool venue = steady
             && HasText(read.Venue)
             && VenueRule.Holds(read.Location, read.Team, read.HomeTeam, read.OpponentLocation);
-        return new RowPlan(RowKind.Match, label, HasText(read.Opponent), venue, HasText(read.Date), HasText(read.Days), false);
+        return new RowPlan(RowKind.Match, label, HasText(read.Opponent), venue, HasText(read.Date), hasSign && HasText(read.Days), false);
     }
 
     /// <summary>

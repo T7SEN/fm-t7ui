@@ -37,7 +37,7 @@ public sealed class TileRulesTests
     [Trait("req", "REQ-FIX-02")]
     public void ATeamWithANextMatchShowsEveryText()
     {
-        RowPlan plan = TileRules.Plan(UnderTwentyOnes, steady: true, hasMatch: true);
+        RowPlan plan = TileRules.Plan(UnderTwentyOnes, steady: true, hasMatch: true, hasSign: true);
 
         Assert.Equal(Full, plan);
         Assert.True(plan.IsComplete);
@@ -47,40 +47,52 @@ public sealed class TileRulesTests
     [Trait("req", "REQ-FIX-02")]
     public void AMatchNotYetConfirmedShowsWhatWasRead()
     {
-        Assert.Equal(Full, TileRules.Plan(UnderTwentyOnes, steady: true, hasMatch: null));
+        Assert.Equal(Full, TileRules.Plan(UnderTwentyOnes, steady: true, hasMatch: null, hasSign: true));
     }
 
     [Fact]
     [Trait("req", "REQ-FIX-03")]
     public void AMissingTextIsADashAndTheRowStays()
     {
-        Assert.Equal(Full with { Opponent = false }, TileRules.Plan(UnderTwentyOnes with { Opponent = string.Empty }, true, true));
-        Assert.Equal(Full with { Date = false }, TileRules.Plan(UnderTwentyOnes with { Date = null }, true, true));
-        Assert.Equal(Full with { Days = false }, TileRules.Plan(UnderTwentyOnes with { Days = "  " }, true, true));
-        Assert.Equal(Full with { Venue = false }, TileRules.Plan(UnderTwentyOnes with { Venue = null }, true, true));
-        Assert.Equal(Full with { Label = false }, TileRules.Plan(UnderTwentyOnes with { Label = null }, true, true));
-        Assert.False(TileRules.Plan(UnderTwentyOnes with { Opponent = string.Empty }, true, true).IsComplete);
+        Assert.Equal(Full with { Opponent = false }, TileRules.Plan(UnderTwentyOnes with { Opponent = string.Empty }, true, true, hasSign: true));
+        Assert.Equal(Full with { Date = false }, TileRules.Plan(UnderTwentyOnes with { Date = null }, true, true, hasSign: true));
+        Assert.Equal(Full with { Days = false }, TileRules.Plan(UnderTwentyOnes with { Days = "  " }, true, true, hasSign: true));
+        Assert.Equal(Full with { Venue = false }, TileRules.Plan(UnderTwentyOnes with { Venue = null }, true, true, hasSign: true));
+        Assert.Equal(Full with { Label = false }, TileRules.Plan(UnderTwentyOnes with { Label = null }, true, true, hasSign: true));
+        Assert.False(TileRules.Plan(UnderTwentyOnes with { Opponent = string.Empty }, true, true, hasSign: true).IsComplete);
     }
 
     [Fact]
     [Trait("req", "REQ-FIX-02")]
     public void ADateTheGameDidNotFormatIsADash()
     {
-        Assert.Equal(Full with { Date = false }, TileRules.Plan(UnderTwentyOnes with { Date = "[%date#1-short_day_month]" }, true, true));
+        Assert.Equal(Full with { Date = false }, TileRules.Plan(UnderTwentyOnes with { Date = "[%date#1-short_day_month]" }, true, true, hasSign: true));
     }
 
     [Fact]
     [Trait("req", "REQ-FIX-02")]
     public void AVenueThatDoesNotFitTheMatchIsADash()
     {
-        Assert.Equal(Full with { Venue = false }, TileRules.Plan(UnderTwentyOnes with { Location = "2", Venue = "Away" }, true, true));
+        Assert.Equal(Full with { Venue = false }, TileRules.Plan(UnderTwentyOnes with { Location = "2", Venue = "Away" }, true, true, hasSign: true));
     }
 
     [Fact]
     [Trait("req", "REQ-FIX-02")]
     public void AVenueWaitsUntilTheMatchHoldsForAStep()
     {
-        Assert.Equal(Full with { Venue = false }, TileRules.Plan(UnderTwentyOnes, steady: false, hasMatch: true));
+        Assert.Equal(Full with { Venue = false }, TileRules.Plan(UnderTwentyOnes, steady: false, hasMatch: true, hasSign: true));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(null)]
+    [Trait("req", "REQ-FIX-02")]
+    public void TheDaysWaitWhileTheMatchHasNoSign(bool? hasMatch)
+    {
+        // After a last match the days text counts from 1 January. The sign empties at its next bind.
+        TileRead over = UnderEighteens with { Days = "In 138 days" };
+
+        Assert.Equal(Full with { Days = false }, TileRules.Plan(over, true, hasMatch, hasSign: false));
     }
 
     [Fact]
@@ -90,7 +102,7 @@ public sealed class TileRulesTests
         // The game keeps the last match's texts and the days keep counting (5 June 2036).
         TileRead old = UnderEighteens with { Days = "In 156 days", Location = string.Empty };
 
-        RowPlan plan = TileRules.Plan(old, true, hasMatch: false);
+        RowPlan plan = TileRules.Plan(old, true, hasMatch: false, hasSign: false);
 
         Assert.Equal(NoMatchRow, plan);
         Assert.True(plan.IsComplete);
@@ -100,7 +112,7 @@ public sealed class TileRulesTests
     [Trait("req", "REQ-FIX-03")]
     public void ATeamWithNoMatchAndNoTextForItShowsADash()
     {
-        RowPlan plan = TileRules.Plan(UnderEighteens with { Location = null, NoMatch = null }, true, hasMatch: false);
+        RowPlan plan = TileRules.Plan(UnderEighteens with { Location = null, NoMatch = null }, true, hasMatch: false, hasSign: false);
 
         Assert.Equal(NoMatchRow with { NoMatch = false }, plan);
         Assert.False(plan.IsComplete);
@@ -115,7 +127,7 @@ public sealed class TileRulesTests
         // The manager resigned: the short name and the last match stay on screen (13 August 2026).
         TileRead old = UnderEighteens with { Team = team, Location = string.Empty };
 
-        Assert.Equal(RowKind.None, TileRules.Plan(old, true, hasMatch: false).Kind);
+        Assert.Equal(RowKind.None, TileRules.Plan(old, true, hasMatch: false, hasSign: false).Kind);
     }
 
     [Fact]
@@ -123,7 +135,7 @@ public sealed class TileRulesTests
     public void AGoneMatchWithAnOldLocationShowsDashes()
     {
         // On a holiday the location stays while the match is gone, so nothing in the row is sure.
-        RowPlan plan = TileRules.Plan(UnderEighteens, true, hasMatch: false);
+        RowPlan plan = TileRules.Plan(UnderEighteens, true, hasMatch: false, hasSign: false);
 
         Assert.Equal(new RowPlan(RowKind.Match, true, false, false, false, false, false), plan);
     }
@@ -132,9 +144,9 @@ public sealed class TileRulesTests
     [Trait("req", "REQ-FIX-01")]
     public void NoTeamGivesNoRow()
     {
-        Assert.Equal(RowKind.None, TileRules.Plan(null, true, null).Kind);
-        Assert.Equal(RowKind.None, TileRules.Plan(new TileRead(null, null, null, null, null) { NoMatch = "No upcoming fixtures" }, true, false).Kind);
-        Assert.False(TileRules.Plan(null, true, null).IsComplete);
+        Assert.Equal(RowKind.None, TileRules.Plan(null, true, null, hasSign: false).Kind);
+        Assert.Equal(RowKind.None, TileRules.Plan(new TileRead(null, null, null, null, null) { NoMatch = "No upcoming fixtures" }, true, false, hasSign: false).Kind);
+        Assert.False(TileRules.Plan(null, true, null, hasSign: false).IsComplete);
     }
 
     [Fact]

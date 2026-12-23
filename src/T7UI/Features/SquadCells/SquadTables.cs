@@ -31,7 +31,8 @@ internal static class SquadTables
     private const int MaxCandidateIds = 512;
     private const int MaxBindQueue = 1024;
 
-    // Cells made before their content: looked at again at each frame step for about ten seconds.
+    // Cells made before their content: checked at each frame step for about ten seconds, then
+    // once a second.
     private const int MaxPendingCells = 4096;
     private const int MaxLoggedTables = 16;
 
