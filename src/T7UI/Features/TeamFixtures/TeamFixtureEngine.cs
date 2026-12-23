@@ -20,28 +20,28 @@ namespace T7UI.Features.TeamFixtures;
 /// teams as rows of one box just before the health badge in the game's top bar. The frame step
 /// checks the switch every frame and does its work at most once a second, inside the feature's
 /// fail-safe: it finds the bar, builds and places the box, binds the texts, reads them back,
-/// keeps the full and different reads, and shows from the first as many rows as fit. A row shows
-/// only once all five texts read in full and held for a step; T7UI never writes to the game's
-/// own objects. Main thread only.
+/// plans each team's row and shows as much as fits. A text that is missing or cannot be trusted
+/// is a dash and the row stays, so the box is there for as long as the bar is and has room for
+/// it. T7UI never writes to the game's own objects. Main thread only.
 /// </summary>
 internal static class TeamFixtureEngine
 {
     private const double StepSeconds = 1.0;
 
     // The date box sits in a switch the game binds to the manager's transfer deadline day option,
-    // so at times neither it nor its place in the bar is built. While its place is missing,
-    // each step looks for it for about the first minute, then one step in thirty, and the feature
-    // waits. Steps that find the place without the box inside it count up over the session; the
-    // 60th, about a minute in all, counts as a changed bar.
+    // so at times it is not built. Each step looks for it for about the first minute, then one
+    // step in thirty, and the dates are dashes until it is there.
     private const int MaxDateSearches = 60;
     private const int SlowDateSearch = 30;
-    private const string DateBoxMissing = "date box or its month text not found in its place in the top bar";
-    private const string DateFailedReason = "date not formatted";
     private const string DateReadyFact = "date route ready";
 
-    // Marks a slot whose date the debug log has not shown yet. A real date text is never a lone
-    // null character, so a date that is empty from the start still gets its line.
-    private const string DateNotLogged = "\0";
+    // Steps without any team before the box shows its row of dashes. A new box has a few steps
+    // for the game to fill it first.
+    private const int EmptyStepsForDashes = 3;
+
+    // A slot with no names binds them again once in this many binds of its match sign, about
+    // every thirty steps.
+    private const int SignBindsPerName = 10;
 
     // The calendar button's child that paints its surface; the box takes its colour first.
     private const string BackgroundBorderName = "BackgroundBorder";
@@ -54,7 +54,7 @@ internal static class TeamFixtureEngine
 
     // The look index in the debug line when the date box is not there (the box keeps its colour).
     private const int NoDateBox = -2;
-    private const int DebugCount = 15;
+    private const int DebugCount = 17;
 
     private static readonly Action Step = StepBody;
     private static readonly Action RemoveAll = Remove;
@@ -62,13 +62,25 @@ internal static class TeamFixtureEngine
     private static readonly int SlotCount = TeamFixturePaths.Slots.Count;
     private static readonly TileRead?[] Reads = new TileRead?[SlotCount];
     private static readonly TileRead?[] LastReads = new TileRead?[SlotCount];
+    private static readonly RowPlan[] Plans = new RowPlan[SlotCount];
+    private static readonly RowPlan[] KeptPlans = new RowPlan[SlotCount];
     private static readonly bool[] Kept = new bool[SlotCount];
     private static readonly bool[] ShownNow = new bool[SlotCount];
     private static readonly bool[] Showing = new bool[SlotCount];
+    private static readonly bool[] Settled = new bool[SlotCount];
+    private static readonly bool[] NoMatchNow = new bool[SlotCount];
+    private static readonly bool[] NoMatchMeasured = new bool[SlotCount];
     private static readonly bool[] NothingReadLogged = new bool[SlotCount];
-    private static readonly string?[] LoggedDates = NewLoggedDates();
-    private static readonly DateWatch DateWatcher = new();
-    private static readonly List<double> Widths = new(SlotCount * BlockFit.Columns);
+    private static readonly int[] NoTeamBinds = new int[SlotCount];
+    private static readonly RowWatch[] Missing = New<RowWatch>();
+    private static readonly string?[] LoggedTexts = new string?[SlotCount];
+    private static readonly string?[] LoggedSizes = new string?[SlotCount];
+    private static readonly double[] SizeWidths = new double[BlockFit.Columns];
+    private static readonly MatchWatch[] Matches = New<MatchWatch>();
+    private static readonly RetryWatch[] Retries = New<RetryWatch>();
+    private static readonly RowWatch Rows = new();
+    private static readonly List<TilePart> EmptyParts = new();
+    private static readonly List<BlockRow> Widths = new(SlotCount);
     private static readonly List<double> Heights = new(SlotCount * BlockFit.Columns);
     private static readonly RgbaColour?[] LookColours = new RgbaColour?[2];
     private static readonly int[] DebugValues = new int[DebugCount];
@@ -77,12 +89,14 @@ internal static class TeamFixtureEngine
     private static VisualElement? s_group;
     private static TeamFixtureBlock? s_block;
     private static int s_dateSearches;
-    private static int s_placeSearches;
-    private static bool s_placeSeen;
     private static bool s_dateFailed;
     private static bool s_dateWaitLogged;
     private static bool s_firstShown;
     private static int s_shown;
+    private static int s_emptySteps;
+    private static BlockPlan s_fit;
+    private static bool s_noRoomLogged;
+    private static bool s_noMatchLogged;
     private static int s_lookIndex = NoDateBox;
     private static BoxLookRead? s_lookRead;
     private static BoxLookRead? s_look;
@@ -96,7 +110,16 @@ internal static class TeamFixtureEngine
     /// </summary>
     internal static string? Install()
     {
-        string? reason = MatchTileIconPath.ResolveTextBinding() ?? TeamFixtureDate.Resolve() ?? TeamFixtureBlock.Resolve();
+        string? reason;
+        try
+        {
+            reason = MatchTileIconPath.ResolveTextBinding() ?? TeamFixtureDate.Resolve() ?? TeamFixtureBlock.Resolve();
+        }
+        catch (Exception ex)
+        {
+            reason = ex.GetType().Name + ": " + ex.Message;
+        }
+
         if (reason is null)
         {
             FeatureTable.SetRemover(FeatureTable.TeamFixtures, RemoveAll);
@@ -134,8 +157,7 @@ internal static class TeamFixtureEngine
     /// built and more than once; never throws. The step runs from T7UI's frame step, never from
     /// inside a game method, so the box can go at once. The count of rows shown starts again at
     /// 0 without a line: the box is gone, and the next box's first rows log their count. The
-    /// lines for a slot that was never read stay logged: once per slot in a game session. The
-    /// date watch starts again too.
+    /// lines for a slot that was never read stay logged: once per slot in a game session.
     /// </summary>
     internal static void Remove()
     {
@@ -143,16 +165,12 @@ internal static class TeamFixtureEngine
         s_block = null;
         s_group = null;
         s_root = null;
-        s_shown = 0;
-        DateWatcher.Reset();
-        Array.Fill(LoggedDates, DateNotLogged);
+        ForgetBox();
         s_lookIndex = NoDateBox;
         s_lookRead = null;
         s_look = null;
         TeamFixtureDate.ForgetDateBox();
         s_debugLogged = false;
-        Array.Clear(Reads, 0, Reads.Length);
-        Array.Clear(LastReads, 0, LastReads.Length);
         Gate.Reset();
         try
         {
@@ -181,17 +199,9 @@ internal static class TeamFixtureEngine
             return;
         }
 
-        if (!TeamFixtureDate.IsReady && !PrepareDate())
-        {
-            return;
-        }
-
-        TeamFixtureBlock? block = Block(group);
-        if (block is null)
-        {
-            return;
-        }
-
+        PrepareDate();
+        TeamFixtureBlock block = Block(group);
+        block.SetDates();
         int bound = block.BindUnbound();
         if (block.BindError is not null && !s_bindErrorLogged && T7UISettings.DebugLogOn)
         {
@@ -199,69 +209,29 @@ internal static class TeamFixtureEngine
             Plugin.L.LogInfo(DebugLines.Fact(FeatureTable.TeamFixtures, "bind failed: " + block.BindError));
         }
 
-        NoteNothingRead(block);
-
-        int full = 0;
-        bool dateMissing = false;
         for (int i = 0; i < SlotCount; i++)
         {
-            TileRead read = block.Read(i);
-            bool settled = read.Equals(LastReads[i]);
-            LastReads[i] = read;
-            if (TileRules.IsFull(read))
-            {
-                full++;
-            }
-
-            dateMissing |= TileRules.DateOnlyMissing(read);
-            NoteDate(i, read.Date);
-
-            // A row starts to show only once its texts held for a whole step, so its width comes
-            // from a layout of those texts; a row already shown stays while its texts change. A
-            // row still settling takes no part, so it never takes the place of a shown row with
-            // the same team.
-            Reads[i] = settled || block.IsShown(i) ? read : null;
+            PlanSlot(block, i);
         }
 
-        if (DateWatcher.Step(dateMissing, full > 0))
-        {
-            // The feature switches off with the date format in its reason, and the remover takes
-            // the box out, so the step stops here.
-            FeatureTable.ResolveFailed(FeatureTable.TeamFixtures, TeamFixtureLines.DateNotFilled(TeamFixturePaths.DateFormat));
-            return;
-        }
-
-        TileRules.Visible(Reads, Kept);
-
-        // The widths of the kept rows, and the text heights of every row, shown or not: the
-        // tallest text is the height of every row, so the columns line up.
-        Widths.Clear();
-        Heights.Clear();
-        bool measured = true;
+        // Each team's row, once; without any team, a row of dashes keeps the box in place.
+        TileRules.Distinct(Reads, Plans, Kept);
+        KeepARow();
+        bool ready = true;
         for (int i = 0; i < SlotCount; i++)
         {
-            for (int column = 0; column < BlockFit.Columns; column++)
+            KeptPlans[i] = Kept[i] ? Plans[i] : default;
+            NoMatchNow[i] = KeptPlans[i].Kind == RowKind.NoMatch;
+            if (Kept[i])
             {
-                Heights.Add(block.TextHeight(i, column));
-                if (Kept[i])
-                {
-                    double width = block.CellWidth(i, column);
-                    measured &= IsReal(width);
-                    Widths.Add(width);
-                }
+                // A place that changes between a text and a dash has its width after the next
+                // layout, and a row shows first once its texts held for a step.
+                bool changed = block.SetPlan(i, Plans[i]);
+                ready &= !changed && (Settled[i] || block.IsShown(i));
             }
         }
 
-        double rowHeight = BlockFit.RowHeight(Heights);
-        block.SetRowHeight(rowHeight);
-        double room = Room(group, block, out double roomHeight, out double barStart, out double containerStart, out double share);
-        measured &= !double.IsNaN(room) && IsReal(roomHeight) && IsReal(rowHeight);
-        double columnGap = block.ColumnGap;
-        double padX = block.PadX;
-        double padY = block.PadY;
-        int fit = BlockFit.Count(room, roomHeight, Widths, rowHeight, columnGap, padX, padY);
-        Look(block, group);
-        LogCounts(bound, full, fit, measured, room, roomHeight, rowHeight, padX, padY, columnGap, barStart, containerStart, share);
+        BlockPlan fit = Measure(block, group, bound, ready, out bool measured);
 
         // Before the first layout, or when the step cannot measure the bar, no new row shows,
         // and a shown row stays only while it is still kept (TileFit.Show).
@@ -270,34 +240,189 @@ internal static class TeamFixtureEngine
             ShownNow[i] = block.IsShown(i);
         }
 
-        TileFit.Show(measured, fit, Kept, ShownNow, Showing);
-        Apply(block);
+        TileFit.Show(measured, fit.Rows, Kept, ShownNow, Showing);
+        if (TileFit.Waits(ready, Kept, ShownNow, Showing))
+        {
+            return;
+        }
+
+        if (measured)
+        {
+            s_fit = fit;
+            Array.Copy(NoMatchNow, NoMatchMeasured, SlotCount);
+        }
+
+        Apply(block, measured);
     }
 
-    // Each row shown or measured but hidden, as TileFit.Show decided; the box shows while any
-    // row does.
-    private static void Apply(TeamFixtureBlock block)
+    // One team's texts, whether it has a match, and the row they make.
+    private static void PlanSlot(TeamFixtureBlock block, int slot)
     {
-        int shown = 0;
-        for (int i = 0; i < SlotCount; i++)
+        TileRead read = block.Read(slot);
+        string? sign = block.MatchSign(slot);
+        bool? hadMatch = Matches[slot].HasMatch;
+        bool bindSign = Matches[slot].Step(sign);
+        bool? hasMatch = Matches[slot].HasMatch;
+        bool hasTeam = !string.IsNullOrWhiteSpace(read.Label) || !string.IsNullOrWhiteSpace(read.Team);
+        if (bindSign && hasTeam)
         {
-            bool show = Showing[i];
-            block.ShowRow(i, show);
-            if (show)
+            block.BindAgain(slot, TilePart.MatchSign);
+            if (string.IsNullOrWhiteSpace(sign))
             {
-                shown++;
+                // The location can stay on a match that is over, and it decides between dashes and
+                // the no match text. The names stay when the manager leaves the club: the full
+                // name, which nobody sees, is bound again to find that out, and then the short one.
+                block.BindAgain(slot, TilePart.Location);
+                block.BindAgain(slot, TilePart.Team);
+                if (string.IsNullOrWhiteSpace(read.Team))
+                {
+                    block.BindAgain(slot, TilePart.Label);
+                }
             }
         }
 
-        block.SetAnyShown(shown > 0);
-        NoteShown(shown);
+        // No names: the club has no such team, or the manager had no club when they were bound. A
+        // new club may need a fresh bind, so they get one now and then.
+        if (bindSign && !hasTeam && ++NoTeamBinds[slot] >= SignBindsPerName)
+        {
+            NoTeamBinds[slot] = 0;
+            block.BindAgain(slot, TilePart.Label);
+            block.BindAgain(slot, TilePart.Team);
+        }
+
+        if (hadMatch == false && hasMatch == true)
+        {
+            // A new match after none: every text about the match is bound afresh, and this step
+            // still shows none, because the texts it read are the old match's.
+            for (TilePart part = TilePart.Opponent; part < TilePart.MatchSign; part++)
+            {
+                if (part != TilePart.Team)
+                {
+                    block.BindAgain(slot, part);
+                }
+            }
+
+            hasMatch = false;
+        }
+
+        TileRules.EmptyParts(read, hasMatch, block.HasDates, EmptyParts);
+        if (Retries[slot].Step(EmptyParts))
+        {
+            for (int i = 0; i < EmptyParts.Count; i++)
+            {
+                block.BindAgain(slot, EmptyParts[i]);
+            }
+
+            if (Retries[slot].IsNew)
+            {
+                Plugin.L.LogInfo(TeamFixtureLines.BoundAgain(TeamFixturePaths.Slots[slot], EmptyParts));
+            }
+        }
+
+        RowPlan plan = TileRules.Plan(read, TileRules.SameMatch(read, LastReads[slot]), hasMatch);
+        Settled[slot] = read.Equals(LastReads[slot]);
+        LastReads[slot] = read;
+        Reads[slot] = read;
+        Plans[slot] = plan;
+        NoteTexts(slot, read, sign, hasMatch, plan);
+
+        // A slot the game gave nothing for in about ten seconds gets one line in the normal log,
+        // once per slot in a game session. Health does not change; the other rows still show.
+        if (Missing[slot].Step(plan.Kind != RowKind.None) && !NothingReadLogged[slot])
+        {
+            NothingReadLogged[slot] = true;
+            Plugin.L.LogInfo(TeamFixtureLines.NothingRead(TeamFixturePaths.Slots[slot]));
+        }
     }
 
-    // Honest health (REQ-HEALTH-01): OK once a row shows. MarkOk on every such step, because a
-    // switch change clears the proof; it changes nothing when the feature is already OK.
-    private static void NoteShown(int shown)
+    // With no team to show, the first slot shows a row of dashes: at once when a row was shown,
+    // else after a few steps.
+    private static void KeepARow()
     {
-        if (shown > 0)
+        if (Array.IndexOf(Kept, true) >= 0)
+        {
+            s_emptySteps = 0;
+            return;
+        }
+
+        if (++s_emptySteps >= EmptyStepsForDashes || s_shown > 0)
+        {
+            Plans[0] = RowPlan.DashRow;
+            Kept[0] = true;
+        }
+    }
+
+    // The widths of the kept rows and the tallest height of all of them, which is the height of
+    // every row so the columns line up; then the form and the number of rows that fit the bar.
+    private static BlockPlan Measure(TeamFixtureBlock block, VisualElement group, int bound, bool ready, out bool measured)
+    {
+        Widths.Clear();
+        Heights.Clear();
+        measured = ready;
+        for (int i = 0; i < SlotCount; i++)
+        {
+            for (int column = 0; column < BlockFit.Columns; column++)
+            {
+                Heights.Add(block.ContentHeight(i, column));
+            }
+
+            if (!Kept[i])
+            {
+                continue;
+            }
+
+            BlockRow row = new(
+                Plans[i].Kind == RowKind.NoMatch,
+                block.ContentWidth(i, 0),
+                block.ContentWidth(i, 1),
+                block.ContentWidth(i, BlockFit.DateColumn),
+                block.ContentWidth(i, BlockFit.DaysColumn));
+            measured &= IsReal(row.Team) && IsReal(row.Opponent) && (row.NoMatch || (IsReal(row.Date) && IsReal(row.Days)));
+            Widths.Add(row);
+            NoteSizes(block, i);
+        }
+
+        double rowHeight = BlockFit.RowHeight(Heights);
+        block.SetRowHeight(rowHeight);
+        block.SetMirrored(IsMirrored(group));
+        double room = Room(group, block, out double roomHeight, out double partWidth, out double groupWidth, out double share);
+        measured &= !double.IsNaN(room) && IsReal(roomHeight) && IsReal(rowHeight);
+        double columnGap = block.ColumnGap;
+        double padX = block.PadX;
+        double padY = block.PadY;
+        BlockPlan fit = BlockFit.Plan(room, roomHeight, Widths, rowHeight, columnGap, padX, padY);
+        Look(block, group);
+        LogCounts(bound, fit, measured, room, roomHeight, rowHeight, padX, padY, columnGap, partWidth, groupWidth, share, block.IsMirrored);
+        return fit;
+    }
+
+    // The rows TileFit.Show picked, in the form this step measured or the one BlockFit gives until
+    // the next measure; the box shows while any row does.
+    private static void Apply(TeamFixtureBlock block, bool measured)
+    {
+        int shown = 0;
+        bool complete = false;
+        for (int i = 0; i < SlotCount; i++)
+        {
+            if (Showing[i])
+            {
+                shown++;
+                complete |= Plans[i].IsComplete;
+            }
+        }
+
+        block.Arrange(BlockFit.UntilMeasured(s_fit, NoMatchMeasured, NoMatchNow, Showing), Showing);
+        block.SetAnyShown(shown > 0);
+        NoteShown(shown, complete, measured);
+    }
+
+    // Honest health (REQ-HEALTH-01): OK once a row shows with no dash, and back to not checked
+    // yet when no row has been like that for a while, with a line that names what is missing.
+    // MarkOk on every such step, because a switch change clears the proof; it changes nothing
+    // when the feature is already OK. A bar without room says nothing about the feature.
+    private static void NoteShown(int shown, bool complete, bool measured)
+    {
+        if (complete)
         {
             FeatureTable.MarkOk(FeatureTable.TeamFixtures);
             if (!s_firstShown)
@@ -307,6 +432,23 @@ internal static class TeamFixtureEngine
             }
         }
 
+        if (measured && Widths.Count > 0 && s_fit.Rows == 0)
+        {
+            if (!s_noRoomLogged)
+            {
+                s_noRoomLogged = true;
+                Plugin.L.LogInfo(TeamFixtureLines.NoRoom());
+            }
+        }
+        else if (Rows.Step(complete))
+        {
+            FeatureTable.MarkUnproven(FeatureTable.TeamFixtures);
+            string reason = !AnyKeptComplete() ? TeamFixtureLines.Gaps(KeptPlans)
+                : measured ? TeamFixtureLines.OutOfRoom
+                : TeamFixtureLines.NotMeasured;
+            Plugin.L.LogWarning(TeamFixtureLines.NoFullRow(reason));
+        }
+
         if (shown != s_shown)
         {
             s_shown = shown;
@@ -314,45 +456,92 @@ internal static class TeamFixtureEngine
         }
     }
 
-    private static string?[] NewLoggedDates()
+    private static bool AnyKeptComplete()
     {
-        string?[] dates = new string?[SlotCount];
-        Array.Fill(dates, DateNotLogged);
-        return dates;
-    }
-
-    // General.DebugLog: one line each time a slot's date text changes, so the log shows what the
-    // game's function gave (nothing, its format left as it is, or a date).
-    private static void NoteDate(int slot, string? date)
-    {
-        if (!T7UISettings.DebugLogOn || string.Equals(date, LoggedDates[slot], StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        LoggedDates[slot] = date;
-        Plugin.L.LogInfo(DebugLines.Fact(FeatureTable.TeamFixtures, TeamFixturePaths.Name(TeamFixturePaths.Slots[slot]) + " date: " + (date ?? "none")));
-    }
-
-    // A slot whose texts the game still will not bind once the first bind tries are done gets
-    // one line in the normal log, once per slot in a game session: the club has no such team,
-    // the team has no next match, or a game update renamed a path. Health does not change; the
-    // other rows still show.
-    private static void NoteNothingRead(TeamFixtureBlock block)
-    {
-        if (!block.BindTriesDone)
-        {
-            return;
-        }
-
         for (int i = 0; i < SlotCount; i++)
         {
-            if (!NothingReadLogged[i] && block.IsUnbound(i))
+            if (KeptPlans[i].IsComplete)
             {
-                NothingReadLogged[i] = true;
-                Plugin.L.LogInfo(TeamFixtureLines.NothingRead(TeamFixturePaths.Slots[i]));
+                return true;
             }
         }
+
+        return false;
+    }
+
+    // General.DebugLog: one line each time a team's texts, its match or its row changes, so the log
+    // shows what the game gave and what the row made of it.
+    private static void NoteTexts(int slot, TileRead read, string? sign, bool? hasMatch, RowPlan plan)
+    {
+        if (!T7UISettings.DebugLogOn)
+        {
+            return;
+        }
+
+        string text = TeamFixtureLines.Texts(TeamFixturePaths.Slots[slot], read, sign, hasMatch, plan);
+        if (!string.Equals(text, LoggedTexts[slot], StringComparison.Ordinal))
+        {
+            LoggedTexts[slot] = text;
+            Plugin.L.LogInfo(DebugLines.Fact(FeatureTable.TeamFixtures, text));
+        }
+    }
+
+    // General.DebugLog: one line each time a kept row measures differently, so the log shows which
+    // place has no size when a row does not show.
+    private static void NoteSizes(TeamFixtureBlock block, int slot)
+    {
+        if (!T7UISettings.DebugLogOn)
+        {
+            return;
+        }
+
+        double height = 0;
+        for (int column = 0; column < BlockFit.Columns; column++)
+        {
+            SizeWidths[column] = block.ContentWidth(slot, column);
+            height = Math.Max(height, block.ContentHeight(slot, column));
+        }
+
+        string text = TeamFixtureLines.Sizes(TeamFixturePaths.Slots[slot], SizeWidths, height);
+        if (!string.Equals(text, LoggedSizes[slot], StringComparison.Ordinal))
+        {
+            LoggedSizes[slot] = text;
+            Plugin.L.LogInfo(DebugLines.Fact(FeatureTable.TeamFixtures, text));
+        }
+    }
+
+    // Everything the steps remember about one box; a new box starts without it.
+    private static void ForgetBox()
+    {
+        s_shown = 0;
+        s_emptySteps = 0;
+        s_fit = default;
+        s_noRoomLogged = false;
+        Rows.Reset();
+        for (int i = 0; i < SlotCount; i++)
+        {
+            Matches[i] = new MatchWatch();
+            Retries[i] = new RetryWatch();
+            Missing[i].Reset();
+        }
+
+        Array.Clear(Reads, 0, SlotCount);
+        Array.Clear(LastReads, 0, SlotCount);
+        Array.Clear(Plans, 0, SlotCount);
+        Array.Clear(LoggedTexts, 0, SlotCount);
+        Array.Clear(LoggedSizes, 0, SlotCount);
+    }
+
+    private static T[] New<T>()
+        where T : new()
+    {
+        T[] items = new T[SlotCount];
+        for (int i = 0; i < items.Length; i++)
+        {
+            items[i] = new T();
+        }
+
+        return items;
     }
 
     // The box copies the game's date box. Its background is the colour of the calendar button's
@@ -419,22 +608,21 @@ internal static class TeamFixtureEngine
         return colour.A > 0 ? colour : null;
     }
 
-    // The date route needs the date box, which is in the bar's layer. While neither the box nor
-    // its place is there, later steps look again, slowly after about a minute, with one line in
-    // the log; the feature stays not checked yet and shows no row. A place seen without its box
-    // for 60 steps in all, a date box of another shape, or a failed build is final: the feature
-    // switches off with a reason.
-    private static bool PrepareDate()
+    // The dates are made from the date box, which is in the bar's layer. While it is not there,
+    // later steps look again, slowly after about a minute, with one line in the log. A date box
+    // of another shape, or a failed build, is final. Either way the rows show a dash for the date
+    // and everything else goes on.
+    private static void PrepareDate()
     {
-        if (s_dateFailed)
+        if (TeamFixtureDate.IsReady || s_dateFailed)
         {
-            return false;
+            return;
         }
 
         int searches = ++s_dateSearches;
-        if (!s_placeSeen && searches > MaxDateSearches && searches % SlowDateSearch != 0)
+        if (searches > MaxDateSearches && searches % SlowDateSearch != 0)
         {
-            return false;
+            return;
         }
 
         VisualElement? root = Root();
@@ -446,31 +634,17 @@ internal static class TeamFixtureEngine
             {
                 Plugin.L.LogInfo(DebugLines.Fact(FeatureTable.TeamFixtures, DateReadyFact));
             }
-
-            return true;
         }
-
-        s_placeSeen = failure is null && layer is not null && TeamFixtureDate.HasPlace(layer);
-        if (s_placeSeen && ++s_placeSearches >= MaxDateSearches)
+        else if (failure is not null)
         {
-            failure = DateBoxMissing;
+            s_dateFailed = true;
+            Plugin.L.LogWarning(TeamFixtureLines.DateRouteFailed(failure));
         }
-
-        if (failure is null)
+        else if (searches >= MaxDateSearches && !s_dateWaitLogged)
         {
-            if (searches >= MaxDateSearches && !s_placeSeen && !s_dateWaitLogged)
-            {
-                s_dateWaitLogged = true;
-                Plugin.L.LogWarning(TeamFixtureLines.DateBoxWaiting());
-            }
-
-            return false;
+            s_dateWaitLogged = true;
+            Plugin.L.LogWarning(TeamFixtureLines.DateBoxWaiting());
         }
-
-        s_dateFailed = true;
-        Plugin.L.LogWarning(TeamFixtureLines.DateRouteFailed(failure));
-        FeatureTable.ResolveFailed(FeatureTable.TeamFixtures, DateFailedReason);
-        return false;
     }
 
     // The game's own row of bar buttons, cached while it is shown. It never takes the fallback
@@ -514,18 +688,19 @@ internal static class TeamFixtureEngine
 
     // The box, built again when the game rebuilt the bar (a reload) or it left the group, and
     // kept just before the badge.
-    private static TeamFixtureBlock? Block(VisualElement group)
+    private static TeamFixtureBlock Block(VisualElement group)
     {
         TeamFixtureBlock? block = s_block;
         if (block is null || !block.IsAttached || !Same(block.Row.hierarchy.parent, group))
         {
             block?.Drop();
-            s_shown = 0;
+            ForgetBox();
             block = TeamFixtureBlock.Build();
             s_block = block;
-            if (block is null)
+            if (TeamFixtureNoMatch.Failure is { } failure && !s_noMatchLogged)
             {
-                return null;
+                s_noMatchLogged = true;
+                Plugin.L.LogWarning(TeamFixtureLines.NoMatchTextFailed(failure));
             }
 
             if (s_look is { } look)
@@ -562,11 +737,11 @@ internal static class TeamFixtureEngine
     // height is the right part's height: it stretches to the bar's line, while the anchor is only
     // as high as its content. While no row shows the box is absolute and takes no room, so it
     // counts as 0 wide. NaN when the bar is not shaped as expected.
-    private static double Room(VisualElement group, TeamFixtureBlock block, out double roomHeight, out double barStart, out double containerStart, out double share)
+    private static double Room(VisualElement group, TeamFixtureBlock block, out double roomHeight, out double partWidth, out double groupWidth, out double share)
     {
         roomHeight = double.NaN;
-        barStart = double.NaN;
-        containerStart = double.NaN;
+        partWidth = double.NaN;
+        groupWidth = double.NaN;
         share = double.NaN;
         VisualElement? container = group.hierarchy.parent;
         VisualElement? bar = container?.hierarchy.parent;
@@ -579,12 +754,20 @@ internal static class TeamFixtureEngine
         }
 
         roomHeight = bar.layout.height;
-        barStart = bar.worldBound.xMin;
-        containerStart = container.worldBound.xMin;
+        partWidth = bar.layout.width;
+        groupWidth = container.layout.width;
         share = Share(bar);
         VisualElement row = block.Row;
-        double rowWidth = block.AnyShown ? row.layout.width + row.resolvedStyle.marginRight : 0;
-        return TileRoom.For(barStart, containerStart, rowWidth, share);
+        IResolvedStyle style = row.resolvedStyle;
+        double boxWidth = block.AnyShown ? row.layout.width + style.marginLeft + style.marginRight : 0;
+        return TileRoom.For(partWidth, groupWidth, boxWidth, share);
+    }
+
+    // In a language read from right to left the game reverses its rows, the group's among them,
+    // so the box follows the group.
+    private static bool IsMirrored(VisualElement group)
+    {
+        return group.resolvedStyle.flexDirection == FlexDirection.RowReverse;
     }
 
     // The layout shares the free space of the bar's row by each part's grow, so the right part's
@@ -622,7 +805,7 @@ internal static class TeamFixtureEngine
 
     // General.DebugLog: one line when a value the fit or the look depends on changes, so a step
     // can be read from the log alone.
-    private static void LogCounts(int bound, int full, int fit, bool measured, double room, double roomHeight, double rowHeight, double padX, double padY, double columnGap, double barStart, double containerStart, double share)
+    private static void LogCounts(int bound, BlockPlan fit, bool measured, double room, double roomHeight, double rowHeight, double padX, double padY, double columnGap, double partWidth, double groupWidth, double share, bool mirrored)
     {
         if (!T7UISettings.DebugLogOn)
         {
@@ -631,9 +814,9 @@ internal static class TeamFixtureEngine
 
         bool changed = !s_debugLogged;
         changed |= Note(0, bound);
-        changed |= Note(1, full);
-        changed |= Note(2, Widths.Count / BlockFit.Columns);
-        changed |= Note(3, fit);
+        changed |= Note(1, (int)fit.Form);
+        changed |= Note(2, Widths.Count);
+        changed |= Note(3, fit.Rows);
         changed |= Note(4, measured ? 1 : 0);
         changed |= Note(5, Whole(room));
         changed |= Note(6, Whole(roomHeight));
@@ -642,9 +825,11 @@ internal static class TeamFixtureEngine
         changed |= Note(9, Whole(padY));
         changed |= Note(10, Whole(columnGap));
         changed |= Note(11, s_lookIndex);
-        changed |= Note(12, Whole(barStart));
-        changed |= Note(13, Whole(containerStart));
+        changed |= Note(12, Whole(partWidth));
+        changed |= Note(13, Whole(groupWidth));
         changed |= Note(14, Whole(share * 100));
+        changed |= Note(15, Whole(fit.Overlap * 10));
+        changed |= Note(16, mirrored ? 1 : 0);
         if (!changed)
         {
             return;
@@ -654,7 +839,7 @@ internal static class TeamFixtureEngine
         Plugin.L.LogInfo(DebugLines.Counts(
             FeatureTable.TeamFixtures,
             ("bound", DebugValues[0]),
-            ("full", DebugValues[1]),
+            ("form", DebugValues[1]),
             ("kept rows", DebugValues[2]),
             ("fit rows", DebugValues[3]),
             ("measured", DebugValues[4]),
@@ -665,9 +850,11 @@ internal static class TeamFixtureEngine
             ("padding y", DebugValues[9]),
             ("column gap", DebugValues[10]),
             ("look", DebugValues[11]),
-            ("bar start", DebugValues[12]),
-            ("group start", DebugValues[13]),
-            ("share %", DebugValues[14])));
+            ("bar width", DebugValues[12]),
+            ("group width", DebugValues[13]),
+            ("share %", DebugValues[14]),
+            ("overlap x10", DebugValues[15]),
+            ("mirrored", DebugValues[16])));
     }
 
     private static bool Note(int index, int value)

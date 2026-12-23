@@ -10,16 +10,9 @@ namespace T7UI.Core.TeamFixtures;
 /// </summary>
 public static class BoxLook
 {
-    /// <summary>The first candidate with an alpha above 0, or null when none has one.</summary>
-    public static RgbaColour? Pick(IReadOnlyList<RgbaColour?> candidates)
-    {
-        int index = IndexOf(candidates);
-        return index < 0 ? null : candidates[index];
-    }
-
     /// <summary>
-    /// The index <see cref="Pick"/> takes its colour from, or -1 when no candidate has an alpha
-    /// above 0. The caller reads the corner radius from the same element.
+    /// The index of the first candidate with an alpha above 0, or -1 when none has one. The caller
+    /// takes the colour and the corner radius from the same element.
     /// </summary>
     public static int IndexOf(IReadOnlyList<RgbaColour?> candidates)
     {

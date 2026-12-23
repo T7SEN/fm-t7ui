@@ -97,6 +97,15 @@ internal static class FeatureTable
     }
 
     /// <summary>
+    /// The feature stopped showing anything complete: it reads "not checked yet" again until the
+    /// next MarkOk.
+    /// </summary>
+    internal static void MarkUnproven(string id)
+    {
+        LogHealthIfChanged(id, Health.ClearOk(id));
+    }
+
+    /// <summary>
     /// A failed resolve: the feature is switched off for the session with a reason, one warning
     /// line and its changes removed (REQ-CORE-05).
     /// </summary>

@@ -19,9 +19,14 @@ public sealed class TeamFixturePathsTests
     [InlineData(TeamSlot.Reserves, TilePart.Label, "human.Club.ReservesTeam.TeamTypeStringTypeOnlyAbbreviated")]
     [InlineData(TeamSlot.TopYouth, TilePart.Label, "human.Club.HighestLevelYouthTeam.TeamTypeStringTypeOnlyAbbreviated")]
     [InlineData(TeamSlot.TopYouth, TilePart.Opponent, "human.Club.HighestLevelYouthTeam.NextFixture.TeamOpponent.AbbreviatedName")]
-    [InlineData(TeamSlot.NextYouth, TilePart.Venue, "human.Club.SecondHighestLevelYouthTeam.NextFixture.MatchVenueShort")]
+    [InlineData(TeamSlot.NextYouth, TilePart.Venue, "human.Club.SecondHighestLevelYouthTeam.NextMatchLocationString")]
     [InlineData(TeamSlot.TopYouth, TilePart.Days, "human.Club.HighestLevelYouthTeam.NextMatchDaysText")]
     [InlineData(TeamSlot.NextYouth, TilePart.Date, "human.Club.SecondHighestLevelYouthTeam.NextFixture.FixtureDate")]
+    [InlineData(TeamSlot.Reserves, TilePart.Team, "human.Club.ReservesTeam.Name")]
+    [InlineData(TeamSlot.TopYouth, TilePart.Location, "human.Club.HighestLevelYouthTeam.NextMatchLocation")]
+    [InlineData(TeamSlot.TopYouth, TilePart.HomeTeam, "human.Club.HighestLevelYouthTeam.NextFixture.HomeTeam.Name")]
+    [InlineData(TeamSlot.TopYouth, TilePart.OpponentLocation, "human.Club.HighestLevelYouthTeam.NextFixture.TeamOpponent.NextMatchLocation")]
+    [InlineData(TeamSlot.NextYouth, TilePart.MatchSign, "human.Club.SecondHighestLevelYouthTeam.NextFixture.MatchVenueShort")]
     public void EachSlotAndPartHasItsPath(TeamSlot slot, TilePart part, string path)
     {
         Assert.Equal(path, TeamFixturePaths.For(slot, part));
@@ -44,6 +49,15 @@ public sealed class TeamFixturePathsTests
     }
 
     [Fact]
+    [Trait("req", "REQ-FIX-03")]
+    public void TheNoMatchTextIsTheGamesOwn()
+    {
+        // "No upcoming fixtures" in the game's language, read on 27.2.1.
+        Assert.Equal("eae2be944eee9e2449baef416111a087", TeamFixturePaths.NoMatchFunctionGuid);
+        Assert.Equal(18709, TeamFixturePaths.NoMatchTextId);
+    }
+
+    [Fact]
     [Trait("req", "REQ-FIX-02")]
     public void EverySlotAndPartHasItsOwnPath()
     {
@@ -56,7 +70,7 @@ public sealed class TeamFixturePathsTests
             }
         }
 
-        Assert.Equal(15, paths.Count);
+        Assert.Equal(30, paths.Count);
     }
 
     [Fact]
@@ -81,7 +95,7 @@ public sealed class TeamFixturePathsTests
     public void AnUnknownSlotOrPartThrows()
     {
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => TeamFixturePaths.For((TeamSlot)7, TilePart.Label));
-        _ = Assert.Throws<ArgumentOutOfRangeException>(() => TeamFixturePaths.For(TeamSlot.Reserves, (TilePart)7));
+        _ = Assert.Throws<ArgumentOutOfRangeException>(() => TeamFixturePaths.For(TeamSlot.Reserves, (TilePart)10));
         _ = Assert.Throws<ArgumentOutOfRangeException>(() => TeamFixturePaths.Name((TeamSlot)7));
     }
 

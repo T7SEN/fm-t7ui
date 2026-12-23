@@ -4,10 +4,10 @@ using System.Collections.ObjectModel;
 namespace T7UI.Core.TeamFixtures;
 
 /// <summary>
-/// The data path each text of the team fixtures box binds (REQ-FIX-01, REQ-FIX-02). The in-game
-/// proof read the team paths and the opponent, venue, days and date paths on 27.2.1. The short
-/// team name is a path the game's own 27.2.0 screens bind on a team; the box read it on 27.2.1 as
-/// "U21" and "U18". Each path is built once, so asking for one allocates nothing.
+/// The data path each text of the team fixtures box binds (REQ-FIX-01, REQ-FIX-02), read in game
+/// on 27.2.1. The game's short venue on the match is wrong for youth teams, so the venue
+/// comes from the team's own next location. Each path is built once, so asking for one allocates
+/// nothing.
 /// </summary>
 public static class TeamFixturePaths
 {
@@ -31,7 +31,18 @@ public static class TeamFixturePaths
     /// </summary>
     public const string DateIndex = "1";
 
-    private const int PartCount = 5;
+    /// <summary>
+    /// The game's function that shows a fixed text in the game's language, by its asset GUID.
+    /// </summary>
+    public const string NoMatchFunctionGuid = "eae2be944eee9e2449baef416111a087";
+
+    /// <summary>
+    /// The number of the game's text "No upcoming fixtures". A game update could give it to another
+    /// text, so it is on the list of things to look at after a patch.
+    /// </summary>
+    public const int NoMatchTextId = 18709;
+
+    private const int PartCount = 10;
 
     private static readonly string[] TeamPaths =
     {
@@ -45,9 +56,14 @@ public static class TeamFixturePaths
     {
         "TeamTypeStringTypeOnlyAbbreviated",
         "NextFixture.TeamOpponent.AbbreviatedName",
-        "NextFixture.MatchVenueShort",
+        "NextMatchLocationString",
         "NextMatchDaysText",
         "NextFixture.FixtureDate",
+        "Name",
+        "NextMatchLocation",
+        "NextFixture.HomeTeam.Name",
+        "NextFixture.TeamOpponent.NextMatchLocation",
+        "NextFixture.MatchVenueShort",
     };
 
     private static readonly string[] Names = { "reserves", "top-youth", "next-youth" };

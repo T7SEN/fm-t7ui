@@ -101,4 +101,16 @@ public sealed class TileFitTests
         _ = Assert.Throws<ArgumentNullException>(() => TileFit.Show(true, 1, OneSlot, null!, new bool[1]));
         _ = Assert.Throws<ArgumentNullException>(() => TileFit.Show(true, 1, OneSlot, OneSlot, null!));
     }
+
+    [Theory]
+    [InlineData(false, new[] { true, false, true }, new[] { false, true, true }, new[] { false, false, true }, true)]
+    [InlineData(false, new[] { true, false, false }, new[] { false, true, false }, new[] { false, false, false }, true)]
+    [InlineData(true, new[] { true, false, true }, new[] { false, true, true }, new[] { true, false, true }, false)]
+    [InlineData(false, new[] { true, false, false }, new[] { true, true, false }, new[] { true, false, false }, false)]
+    [InlineData(false, new[] { true, true, false }, new[] { true, false, false }, new[] { true, false, false }, false)]
+    [Trait("req", "REQ-FIX-03")]
+    public void AStepWaitsOnlyWhileARowThatIsNotReadyReplacesAShownOne(bool ready, bool[] kept, bool[] shownNow, bool[] show, bool waits)
+    {
+        Assert.Equal(waits, TileFit.Waits(ready, kept, shownNow, show));
+    }
 }

@@ -16,31 +16,40 @@ namespace T7UI.Features.TeamFixtures;
 
 /// <summary>
 /// The box of team fixtures T7UI puts in the game's top bar (REQ-FIX-01 to REQ-FIX-04): one row
-/// per slot in four columns (Team, Opponent with the venue in brackets, Date, Days), which keep
-/// the rows lined up. Every word is one of the game's own texts. Each binds a path of the game's
-/// data through the game's own TextBinding, the game fills it in its language, and T7UI reads a
-/// text back only once it is bound. The brackets around the venue are T7UI's only characters. A
-/// row that is not shown keeps its cells absolute and hidden: they take no room and can still be
-/// measured. The box and its texts take their colours from the game's date box at runtime
-/// (SetLook, SetTextColours) and their spacing from the game's classes. Main thread only.
+/// per slot in four columns (Team, Opponent with the venue in brackets, Date, Days). Every word is
+/// one of the game's own texts: each binds the game's data through the game's own TextBinding and
+/// the game fills it in its language. The brackets and the dashes are T7UI's only characters.
+/// Each row also has five texts nobody sees, which say whether the others can be trusted.
+/// A place in a column is a cell with the row's height, a holder and the content inside it. The
+/// cell of a shown row always stays in its column, empty or not, so the rows line up. The holder
+/// takes its content out of the column when it is not shown, and the content can still be
+/// measured there. The box takes its colours from the game's date box at runtime (SetLook,
+/// SetTextColours) and its spacing from the game's classes. Main thread only.
 /// </summary>
 internal sealed class TeamFixtureBlock
 {
     /// <summary>The box's element name.</summary>
     internal const string RowName = "t7ui-team-fixtures";
 
-    private const int PartCount = 5;
+    private const int PartCount = 10;
+    private const int NoMatchText = PartCount;
+    private const int TextsPerSlot = PartCount + 1;
     private const int Columns = BlockFit.Columns;
+    private const int OpponentColumn = 1;
     private const int MaxBindTries = 5;
 
     // After the first tries, a text still unbound (a team the club adds later, or one the game
     // unbound) gets one more pass every half minute of steps.
     private const int SlowBindStep = 30;
 
-    // A hidden cell gets this width, so Unity's layout never cuts it to its column's width the
-    // way it may cut an absolute child of a column that has no width of its own. It is more than
-    // the bar's room at 1920×1080, so a cell this long could never fit anyway.
-    private const float HiddenCellWidth = 1000f;
+    // A holder taken out of its column gets this width, so Unity's layout never cuts its content
+    // to the column's width. It is more than the bar's room at 1920×1080, so a content this long
+    // could never fit anyway.
+    private const float FreeWidth = 1000f;
+
+    // The same for its height: a hidden row's cell is empty and 0 high, and a holder that took its
+    // height from it would leave the content with none.
+    private const float FreeHeight = 200f;
 
     private const string TitleClass = "thematic-xs";
     private const string BodyClass = "body-sm";
@@ -51,6 +60,7 @@ internal sealed class TeamFixtureBlock
     private const string PadYClass = "padding-vertical-global-padding-extra-small";
     private const string OpenBracket = "(";
     private const string CloseBracket = ")";
+    private const string Dash = "-";
 
     private static readonly string[] ColumnNames = { "team", "opponent", "date", "days" };
 
@@ -58,22 +68,21 @@ internal sealed class TeamFixtureBlock
     private static StyleEnum<Position> s_relative = null!;
     private static StyleEnum<Visibility> s_hidden = null!;
     private static StyleEnum<Visibility> s_visible = null!;
+    private static StyleEnum<Visibility> s_asParent = null!;
     private static StyleLength s_gap;
-    private static StyleLength s_noGap;
-    private static StyleLength s_hiddenWidth;
+    private static StyleLength s_none;
+    private static StyleLength s_freeWidth;
+    private static StyleLength s_freeHeight;
     private static StyleLength s_noLength;
     private static StyleColor s_noColour;
 
-    private readonly VisualElement[] _columns;
-    private readonly VisualElement[] _cells;
-    private readonly VisualElement[] _cellEnds;
-    private readonly SIText[] _cellTexts;
-    private readonly SIText[] _texts;
-    private readonly TextElement[] _primaryTexts;
-    private readonly TextElement[] _secondaryTexts;
-    private readonly bool[] _shown;
+    private readonly VisualElement[] _columns = new VisualElement[Columns];
+    private readonly bool[] _columnGaps = { true, true, true, false };
+    private readonly Slot[] _slots;
     private bool _anyShown;
+    private bool _hasDates;
     private float _rowHeight = float.NaN;
+    private float _opponentMinimum;
     private RgbaColour? _colour;
     private float _radius = float.NaN;
     private RgbaColour? _primary;
@@ -81,17 +90,19 @@ internal sealed class TeamFixtureBlock
     private int _bindTries;
     private int _slowBindWait;
 
-    private TeamFixtureBlock(VisualElement row, VisualElement[] columns, VisualElement[] cells, VisualElement[] cellEnds, SIText[] cellTexts, SIText[] texts, TextElement[] primaryTexts, TextElement[] secondaryTexts)
+    private TeamFixtureBlock(VisualElement row, int slots)
     {
         Row = row;
-        _columns = columns;
-        _cells = cells;
-        _cellEnds = cellEnds;
-        _cellTexts = cellTexts;
-        _texts = texts;
-        _primaryTexts = primaryTexts;
-        _secondaryTexts = secondaryTexts;
-        _shown = new bool[texts.Length / PartCount];
+        _slots = new Slot[slots];
+    }
+
+    // Where a holder's content is: out of the column and hidden, in the column, or shown across
+    // the columns after it without taking room in its own.
+    private enum Place
+    {
+        Out,
+        InColumn,
+        Across,
     }
 
     /// <summary>The box element.</summary>
@@ -103,21 +114,18 @@ internal sealed class TeamFixtureBlock
     /// <summary>True while a row shows; otherwise the box is hidden and takes no room.</summary>
     internal bool AnyShown => _anyShown;
 
+    /// <summary>True once every date text has its binding.</summary>
+    internal bool HasDates => _hasDates;
+
     /// <summary>
     /// The first error a bind gave since the box was built, for the debug log; null when none.
     /// </summary>
     internal string? BindError { get; private set; }
 
     /// <summary>
-    /// True once five bind passes in a row since the last build, move or full bind have ended
-    /// with a text still unbound.
-    /// </summary>
-    internal bool BindTriesDone => _bindTries >= MaxBindTries;
-
-    /// <summary>
-    /// The space between two columns, from the first column's gap class. It reads both of that
-    /// column's side margins, as some of the game's style sheets put that class's margin on the
-    /// left.
+    /// The space between two columns, from the first column, which always keeps its gap class. It
+    /// reads both of that column's side margins, as some of the game's style sheets put that
+    /// class's margin on the left.
     /// </summary>
     internal double ColumnGap
     {
@@ -127,6 +135,9 @@ internal sealed class TeamFixtureBlock
             return style.marginLeft + style.marginRight;
         }
     }
+
+    /// <summary>True while the box runs from right to left, as the game's bar does then.</summary>
+    internal bool IsMirrored { get; private set; }
 
     /// <summary>The box's padding left and right, from the game's class.</summary>
     internal double PadX
@@ -158,6 +169,7 @@ internal sealed class TeamFixtureBlock
         {
             string? missing = Need(AccessTools.Constructor(typeof(SIText), Type.EmptyTypes), "SIText()")
                 ?? Need(AccessTools.PropertySetter(typeof(SIText), nameof(SIText.TextBinding)), "SIText.TextBinding")
+                ?? Need(AccessTools.PropertySetter(typeof(SIText), nameof(SIText.IgnoreEmbeddedDataStyling)), "SIText.IgnoreEmbeddedDataStyling")
                 ?? Need(AccessTools.Property(typeof(SIText), nameof(SIText.m_bindingHandler)), "SIText.m_bindingHandler")
                 ?? Need(AccessTools.Property(typeof(IBindingHandler), nameof(IBindingHandler.IsBound)), "IBindingHandler.IsBound")
                 ?? Need(AccessTools.Method(typeof(SIText), nameof(SIText.BindToData), Type.EmptyTypes), "SIText.BindToData")
@@ -171,9 +183,11 @@ internal sealed class TeamFixtureBlock
             s_relative = new StyleEnum<Position>(Position.Relative);
             s_hidden = new StyleEnum<Visibility>(Visibility.Hidden);
             s_visible = new StyleEnum<Visibility>(Visibility.Visible);
+            s_asParent = new StyleEnum<Visibility>(StyleKeyword.Null);
             s_gap = new StyleLength((float)TileRoom.Gap);
-            s_noGap = new StyleLength(0f);
-            s_hiddenWidth = new StyleLength(HiddenCellWidth);
+            s_none = new StyleLength(0f);
+            s_freeWidth = new StyleLength(FreeWidth);
+            s_freeHeight = new StyleLength(FreeHeight);
             s_noLength = new StyleLength(StyleKeyword.Null);
             s_noColour = new StyleColor(StyleKeyword.Null);
             return null;
@@ -185,22 +199,11 @@ internal sealed class TeamFixtureBlock
     }
 
     /// <summary>
-    /// Builds the box hidden, with every row hidden. Each text gets its binding: the date texts
-    /// the date route's, the others a direct binding of their path. Null when a date binding is
-    /// missing, so T7UI never builds a row without its date.
+    /// Builds the box hidden, with every row hidden. Each text gets the binding of its path; the
+    /// dates wait for <see cref="SetDates"/>.
     /// </summary>
-    internal static TeamFixtureBlock? Build()
+    internal static TeamFixtureBlock Build()
     {
-        IReadOnlyList<TeamSlot> slots = TeamFixturePaths.Slots;
-        int count = slots.Count;
-        for (int i = 0; i < count; i++)
-        {
-            if (TeamFixtureDate.For(TeamFixturePaths.For(slots[i], TilePart.Date)) is null)
-            {
-                return null;
-            }
-        }
-
         VisualElement row = new();
         row.name = RowName;
         row.pickingMode = PickingMode.Ignore;
@@ -209,65 +212,25 @@ internal sealed class TeamFixtureBlock
         row.style.alignSelf = Align.Center;
         row.style.position = s_absolute;
         row.style.visibility = s_hidden;
-        row.style.marginRight = s_noGap;
+        row.style.marginLeft = s_none;
+        row.style.marginRight = s_none;
         row.AddToClassList(PadXClass);
         row.AddToClassList(PadYClass);
 
-        VisualElement[] columns = new VisualElement[Columns];
+        IReadOnlyList<TeamSlot> slots = TeamFixturePaths.Slots;
+        TeamFixtureBlock block = new(row, slots.Count);
         for (int c = 0; c < Columns; c++)
         {
-            columns[c] = Column(c);
-            row.hierarchy.Add(columns[c]);
+            block._columns[c] = Column(c);
+            row.hierarchy.Add(block._columns[c]);
         }
 
-        VisualElement[] cells = new VisualElement[count * Columns];
-        VisualElement[] cellEnds = new VisualElement[count * Columns];
-        SIText[] cellTexts = new SIText[count * Columns];
-        SIText[] texts = new SIText[count * PartCount];
-        TextElement[] primaryTexts = new TextElement[count * (PartCount + 1)];
-        TextElement[] secondaryTexts = new TextElement[count];
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < slots.Count; i++)
         {
-            TeamSlot slot = slots[i];
-            int start = i * PartCount;
-            int first = i * Columns;
-            for (int c = 0; c < Columns; c++)
-            {
-                cells[first + c] = Cell(slot, c);
-                columns[c].hierarchy.Add(cells[first + c]);
-            }
-
-            texts[start + (int)TilePart.Label] = AddText(cells[first], slot, TilePart.Label, TitleClass, BadgeStyle.PrimaryTextClass);
-            texts[start + (int)TilePart.Opponent] = AddText(cells[first + 1], slot, TilePart.Opponent, BodyClass, BadgeStyle.PrimaryTextClass);
-
-            // The game's own date box spaces its opponent from the next text with this class.
-            texts[start + (int)TilePart.Opponent].AddToClassList(GapClass);
-            TextElement open = AddBracket(cells[first + 1], OpenBracket);
-            texts[start + (int)TilePart.Venue] = AddText(cells[first + 1], slot, TilePart.Venue, BodyClass, BadgeStyle.PrimaryTextClass);
-            TextElement close = AddBracket(cells[first + 1], CloseBracket);
-            texts[start + (int)TilePart.Date] = AddText(cells[first + 2], slot, TilePart.Date, TitleClass, BadgeStyle.PrimaryTextClass);
-            texts[start + (int)TilePart.Days] = AddText(cells[first + 3], slot, TilePart.Days, BodyClass, SecondaryClass);
-
-            int primary = i * (PartCount + 1);
-            primaryTexts[primary] = texts[start + (int)TilePart.Label];
-            primaryTexts[primary + 1] = texts[start + (int)TilePart.Opponent];
-            primaryTexts[primary + 2] = open;
-            primaryTexts[primary + 3] = texts[start + (int)TilePart.Venue];
-            primaryTexts[primary + 4] = close;
-            primaryTexts[primary + 5] = texts[start + (int)TilePart.Date];
-            secondaryTexts[i] = texts[start + (int)TilePart.Days];
-
-            cellTexts[first] = texts[start + (int)TilePart.Label];
-            cellTexts[first + 1] = texts[start + (int)TilePart.Opponent];
-            cellTexts[first + 2] = texts[start + (int)TilePart.Date];
-            cellTexts[first + 3] = texts[start + (int)TilePart.Days];
-            cellEnds[first] = cellTexts[first];
-            cellEnds[first + 1] = close;
-            cellEnds[first + 2] = cellTexts[first + 2];
-            cellEnds[first + 3] = cellTexts[first + 3];
+            block._slots[i] = new Slot(slots[i], block._columns, row);
         }
 
-        return new TeamFixtureBlock(row, columns, cells, cellEnds, cellTexts, texts, primaryTexts, secondaryTexts);
+        return block;
     }
 
     /// <summary>
@@ -312,16 +275,36 @@ internal sealed class TeamFixtureBlock
     }
 
     /// <summary>
+    /// Gives every date text its binding once TeamFixtureDate has them. Until then a date text
+    /// has none and its row shows a dash there.
+    /// </summary>
+    internal void SetDates()
+    {
+        if (_hasDates || !TeamFixtureDate.IsReady)
+        {
+            return;
+        }
+
+        IReadOnlyList<TeamSlot> slots = TeamFixturePaths.Slots;
+        for (int i = 0; i < _slots.Length; i++)
+        {
+            string path = TeamFixturePaths.For(slots[i], TilePart.Date);
+            _slots[i].SetBinding((int)TilePart.Date, TeamFixtureDate.For(path) ?? throw new InvalidOperationException("no date binding for " + path));
+        }
+
+        _hasDates = true;
+        ResetBindTries();
+    }
+
+    /// <summary>
     /// Binds every text not yet bound: on five steps after a build or move, then on one step in
-    /// thirty. A text the game will not bind keeps its row hidden. A bind that throws (a path
-    /// through a team the club does not have, for one) is not a feature error: that text stays
-    /// unbound and its row is not shown. A pass that ends with every text bound starts the tries
-    /// again, so a text the game unbinds later gets the quick passes. Returns how many texts are
-    /// bound.
+    /// thirty. A bind that throws (a path through a team the club does not have, for one) is not
+    /// a feature error: that text stays unbound. A pass that ends with every text bound starts
+    /// the tries again, so a text the game unbinds later gets the quick passes. Returns how many
+    /// texts are bound.
     /// </summary>
     internal int BindUnbound()
     {
-        int bound = 0;
         bool tryBind = _bindTries < MaxBindTries;
         if (!tryBind && ++_slowBindWait >= SlowBindStep)
         {
@@ -329,31 +312,35 @@ internal sealed class TeamFixtureBlock
             tryBind = true;
         }
 
-        for (int i = 0; i < _texts.Length; i++)
+        int bound = 0;
+        int wanted = 0;
+        for (int i = 0; i < _slots.Length; i++)
         {
-            SIText text = _texts[i];
-            if (!MatchTileParts.IsTextBound(text) && tryBind)
+            Slot slot = _slots[i];
+            for (int part = 0; part < TextsPerSlot; part++)
             {
-                try
+                if (!slot.HasBinding[part])
                 {
-                    text.BindToData();
+                    continue;
                 }
-                catch (Exception ex)
-                {
-                    BindError ??= ex.GetType().Name + ": " + ex.Message;
-                }
-            }
 
-            if (MatchTileParts.IsTextBound(text))
-            {
-                bound++;
+                wanted++;
+                SIText text = slot.Texts[part];
+                if (tryBind && !MatchTileParts.IsTextBound(text))
+                {
+                    Bind(text, again: false);
+                }
+
+                if (MatchTileParts.IsTextBound(text))
+                {
+                    bound++;
+                }
             }
         }
 
-        if (bound == _texts.Length)
+        if (bound == wanted)
         {
-            _bindTries = 0;
-            _slowBindWait = 0;
+            ResetBindTries();
         }
         else if (tryBind)
         {
@@ -363,81 +350,103 @@ internal sealed class TeamFixtureBlock
         return bound;
     }
 
-    /// <summary>True when one or more of the slot's five texts is not bound.</summary>
-    internal bool IsUnbound(int slot)
+    /// <summary>
+    /// Unbinds one of a team's texts and binds it again, so the game reads its data afresh.
+    /// </summary>
+    internal void BindAgain(int slot, TilePart part)
     {
-        int start = slot * PartCount;
-        for (int i = start; i < start + PartCount; i++)
+        if (_slots[slot].HasBinding[(int)part])
         {
-            if (!MatchTileParts.IsTextBound(_texts[i]))
-            {
-                return true;
-            }
+            Bind(_slots[slot].Texts[(int)part], again: true);
         }
-
-        return false;
     }
 
     /// <summary>
-    /// The five texts of a slot as the game shows them; a text not bound reads as null.
+    /// The texts of a slot as the game shows them; a text not bound reads as null.
     /// </summary>
     internal TileRead Read(int slot)
     {
-        int start = slot * PartCount;
+        Slot team = _slots[slot];
         return new TileRead(
-            TextOf(start + (int)TilePart.Label),
-            TextOf(start + (int)TilePart.Opponent),
-            TextOf(start + (int)TilePart.Venue),
-            TextOf(start + (int)TilePart.Days),
-            TextOf(start + (int)TilePart.Date));
+            team.TextOf((int)TilePart.Label),
+            team.TextOf((int)TilePart.Opponent),
+            team.TextOf((int)TilePart.Venue),
+            team.TextOf((int)TilePart.Days),
+            team.TextOf((int)TilePart.Date))
+        {
+            Team = team.TextOf((int)TilePart.Team),
+            Location = team.TextOf((int)TilePart.Location),
+            HomeTeam = team.TextOf((int)TilePart.HomeTeam),
+            OpponentLocation = team.TextOf((int)TilePart.OpponentLocation),
+            NoMatch = team.TextOf(NoMatchText),
+        };
+    }
+
+    /// <summary>The slot's match sign (TilePart.MatchSign); null while it is not bound.</summary>
+    internal string? MatchSign(int slot)
+    {
+        return _slots[slot].TextOf((int)TilePart.MatchSign);
     }
 
     /// <summary>True while the slot's row is shown.</summary>
     internal bool IsShown(int slot)
     {
-        return _shown[slot];
+        return _slots[slot].Shown;
     }
 
     /// <summary>
-    /// The cell's width from the last layout, shown or not: the right edge of its last text plus
-    /// that text's right margin. For a shown cell that is the cell's own width; a hidden cell is
-    /// wider than its texts (see HiddenCellWidth), so its texts give its width. NaN before the
-    /// first layout.
+    /// Puts the game's text or a dash in each place of a slot's row. Writes only on a change, and
+    /// returns true then: the row's widths are right after the next layout.
     /// </summary>
-    internal double CellWidth(int slot, int column)
+    internal bool SetPlan(int slot, RowPlan plan)
     {
-        VisualElement end = _cellEnds[(slot * Columns) + column];
-        return end.layout.xMax + end.resolvedStyle.marginRight;
+        return _slots[slot].SetPlan(plan);
     }
 
     /// <summary>
-    /// The height of the cell's text from the last layout (the opponent's for column 1). The
-    /// cells only get a minimum height, so this is the text's own height, never the row's.
+    /// The width of what a place shows, from the last layout, whether the row is shown or not.
+    /// NaN before the first layout.
     /// </summary>
-    internal double TextHeight(int slot, int column)
+    internal double ContentWidth(int slot, int column)
     {
-        return _cellTexts[(slot * Columns) + column].layout.height;
+        return _slots[slot].Contents[column].layout.width;
+    }
+
+    /// <summary>The height of what a place shows, from the last layout; never the row's.</summary>
+    internal double ContentHeight(int slot, int column)
+    {
+        return _slots[slot].Contents[column].layout.height;
     }
 
     /// <summary>
-    /// Shows or hides the slot's four cells. A hidden cell is absolute and hidden with the width
-    /// in HiddenCellWidth; a shown one takes its own width again. Writes only on a change.
+    /// Shows the given rows in the form <paramref name="fit"/> names. A column no row uses keeps
+    /// no gap, and the row's cells stay in place empty. Writes only on a change.
     /// </summary>
-    internal void ShowRow(int slot, bool shown)
+    internal void Arrange(BlockPlan fit, bool[] showing)
     {
-        if (_shown[slot] == shown)
+        bool anyMatch = false;
+        bool first = true;
+        for (int i = 0; i < _slots.Length; i++)
         {
-            return;
+            Slot slot = _slots[i];
+            slot.Arrange(fit, showing[i], first);
+            if (showing[i])
+            {
+                first = false;
+                anyMatch |= slot.Plan.Kind != RowKind.NoMatch;
+            }
         }
 
-        _shown[slot] = shown;
-        int first = slot * Columns;
-        for (int c = 0; c < Columns; c++)
+        bool date = anyMatch && BlockFit.HasColumn(fit.Form, BlockFit.DateColumn);
+        bool days = anyMatch && BlockFit.HasColumn(fit.Form, BlockFit.DaysColumn);
+        SetColumnGap(OpponentColumn, date || days);
+        SetColumnGap(BlockFit.DateColumn, date && days);
+
+        float minimum = (float)fit.OpponentMinimum;
+        if (!minimum.Equals(_opponentMinimum))
         {
-            IStyle style = _cells[first + c].style;
-            style.position = shown ? s_relative : s_absolute;
-            style.visibility = shown ? s_visible : s_hidden;
-            style.width = shown ? s_noLength : s_hiddenWidth;
+            _opponentMinimum = minimum;
+            _columns[OpponentColumn].style.minWidth = minimum > 0 ? new StyleLength(minimum) : s_noLength;
         }
     }
 
@@ -455,9 +464,12 @@ internal sealed class TeamFixtureBlock
 
         _rowHeight = value;
         StyleLength length = float.IsNaN(value) ? s_noLength : new StyleLength(value);
-        for (int i = 0; i < _cells.Length; i++)
+        for (int i = 0; i < _slots.Length; i++)
         {
-            _cells[i].style.minHeight = length;
+            for (int c = 0; c < Columns; c++)
+            {
+                _slots[i].Cells[c].style.minHeight = length;
+            }
         }
     }
 
@@ -483,21 +495,27 @@ internal sealed class TeamFixtureBlock
     }
 
     /// <summary>
-    /// The texts' colours: primary for the team, opponent, brackets, venue and date, secondary
-    /// for the days. A null colour leaves the game's class colour. Writes only on a change.
+    /// The texts' colours: secondary for the days, primary for everything else, dashes included.
+    /// A null colour leaves the game's class colour. Writes only on a change.
     /// </summary>
     internal void SetTextColours(RgbaColour? primary, RgbaColour? secondary)
     {
         if (!Nullable.Equals(primary, _primary))
         {
             _primary = primary;
-            Colour(_primaryTexts, primary);
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                Colour(_slots[i].Primary, primary);
+            }
         }
 
         if (!Nullable.Equals(secondary, _secondary))
         {
             _secondary = secondary;
-            Colour(_secondaryTexts, secondary);
+            for (int i = 0; i < _slots.Length; i++)
+            {
+                Colour(_slots[i].Secondary, secondary);
+            }
         }
     }
 
@@ -517,7 +535,43 @@ internal sealed class TeamFixtureBlock
         IStyle style = Row.style;
         style.position = anyShown ? s_relative : s_absolute;
         style.visibility = anyShown ? s_visible : s_hidden;
-        style.marginRight = anyShown ? s_gap : s_noGap;
+        SetGap();
+    }
+
+    /// <summary>
+    /// Turns the box round with the game's bar, for a language read from right to left: the
+    /// columns run from the right, each lined up on the right, the venue follows the opponent on
+    /// its left, and the gap goes to the badge's side. Writes only on a change.
+    /// </summary>
+    internal void SetMirrored(bool mirrored)
+    {
+        if (IsMirrored == mirrored)
+        {
+            return;
+        }
+
+        IsMirrored = mirrored;
+        FlexDirection direction = mirrored ? FlexDirection.RowReverse : FlexDirection.Row;
+        Row.style.flexDirection = direction;
+        for (int c = 0; c < Columns; c++)
+        {
+            _columns[c].style.alignItems = mirrored ? Align.FlexEnd : Align.FlexStart;
+        }
+
+        for (int i = 0; i < _slots.Length; i++)
+        {
+            _slots[i].SetMirrored(mirrored, direction);
+        }
+
+        SetGap();
+    }
+
+    // The gap before the badge, on the side the badge is.
+    private void SetGap()
+    {
+        IStyle style = Row.style;
+        style.marginLeft = _anyShown && IsMirrored ? s_gap : s_none;
+        style.marginRight = _anyShown && !IsMirrored ? s_gap : s_none;
     }
 
     /// <summary>
@@ -527,19 +581,22 @@ internal sealed class TeamFixtureBlock
     /// </summary>
     internal void Drop()
     {
-        for (int i = 0; i < _texts.Length; i++)
+        for (int i = 0; i < _slots.Length; i++)
         {
-            try
+            for (int part = 0; part < TextsPerSlot; part++)
             {
-                SIText text = _texts[i];
-                if (MatchTileParts.IsTextBound(text))
+                try
                 {
-                    text.UnbindFromData();
+                    SIText text = _slots[i].Texts[part];
+                    if (MatchTileParts.IsTextBound(text))
+                    {
+                        text.UnbindFromData();
+                    }
                 }
-            }
-            catch (Exception)
-            {
-                // The box still goes; a text left bound goes with it.
+                catch (Exception)
+                {
+                    // The box still goes; a text left bound goes with it.
+                }
             }
         }
 
@@ -571,44 +628,13 @@ internal sealed class TeamFixtureBlock
         return element;
     }
 
-    // A cell starts hidden. Its texts sit in a row, centred in the row height, so each keeps its
-    // own height for TextHeight.
-    private static VisualElement Cell(TeamSlot slot, int column)
-    {
-        VisualElement cell = new();
-        cell.name = RowName + "-" + TeamFixturePaths.Name(slot) + "-" + ColumnNames[column];
-        cell.pickingMode = PickingMode.Ignore;
-        cell.style.flexDirection = FlexDirection.Row;
-        cell.style.flexShrink = 0f;
-        cell.style.alignItems = Align.Center;
-        cell.style.position = s_absolute;
-        cell.style.visibility = s_hidden;
-        cell.style.width = s_hiddenWidth;
-        return cell;
-    }
-
-    private static SIText AddText(VisualElement cell, TeamSlot slot, TilePart part, string sizeClass, string colourClass)
-    {
-        string path = TeamFixturePaths.For(slot, part);
-        SIText text = new();
-        Style(text, sizeClass, colourClass);
-
-        // Build has already checked that every date binding exists; every other part binds its
-        // path directly.
-        text.TextBinding = part == TilePart.Date
-            ? TeamFixtureDate.For(path) ?? throw new InvalidOperationException("no date binding for " + path)
-            : MatchTileIconPath.BindingFor(path);
-        cell.hierarchy.Add(text);
-        return text;
-    }
-
-    private static TextElement AddBracket(VisualElement cell, string bracket)
+    private static TextElement AddMark(VisualElement content, string mark, string sizeClass, string colourClass)
     {
         TextElement text = new();
-        Style(text, BodyClass, BadgeStyle.PrimaryTextClass);
+        Style(text, sizeClass, colourClass);
         text.enableRichText = false;
-        text.text = bracket;
-        cell.hierarchy.Add(text);
+        text.text = mark;
+        content.hierarchy.Add(text);
         return text;
     }
 
@@ -622,6 +648,14 @@ internal sealed class TeamFixtureBlock
         text.AddToClassList(BadgeStyle.NoWrapClass);
         text.AddToClassList(EllipsisClass);
         text.style.flexShrink = 0f;
+    }
+
+    // In the content's row or out of it. Out of it the text is hidden and takes no room, and the
+    // game still fills it.
+    private static void SetIn(VisualElement element, bool isIn)
+    {
+        element.style.position = isIn ? s_relative : s_absolute;
+        element.style.visibility = isIn ? s_asParent : s_hidden;
     }
 
     private static void Colour(TextElement[] texts, RgbaColour? colour)
@@ -638,9 +672,302 @@ internal sealed class TeamFixtureBlock
         return member is null ? name + " not found" : null;
     }
 
-    private string? TextOf(int index)
+    private void SetColumnGap(int column, bool gap)
     {
-        SIText text = _texts[index];
-        return MatchTileParts.IsTextBound(text) ? text.text : null;
+        if (_columnGaps[column] == gap)
+        {
+            return;
+        }
+
+        _columnGaps[column] = gap;
+        _columns[column].style.marginLeft = gap ? s_noLength : s_none;
+        _columns[column].style.marginRight = gap ? s_noLength : s_none;
+    }
+
+    // A bind that throws leaves the text unbound; the debug log shows the first such error.
+    private void Bind(SIText text, bool again)
+    {
+        try
+        {
+            if (again && MatchTileParts.IsTextBound(text))
+            {
+                text.UnbindFromData();
+            }
+
+            text.BindToData();
+        }
+        catch (Exception ex)
+        {
+            BindError ??= ex.GetType().Name + ": " + ex.Message;
+        }
+    }
+
+    // One team's row: its texts, its four places and what they show now.
+    private sealed class Slot
+    {
+        private readonly VisualElement[] _holders = new VisualElement[Columns];
+        private readonly Place[] _places = new Place[Columns];
+        private readonly TextElement _labelDash;
+        private readonly TextElement _opponentDash;
+        private readonly TextElement _open;
+        private readonly TextElement _venueDash;
+        private readonly TextElement _close;
+        private readonly TextElement _onlyDash;
+        private readonly TextElement _dateDash;
+        private readonly TextElement _daysDash;
+        private float _overlap;
+
+        internal Slot(TeamSlot slot, VisualElement[] columns, VisualElement row)
+        {
+            for (int c = 0; c < Columns; c++)
+            {
+                AddPlace(slot, c, columns[c]);
+            }
+
+            VisualElement label = Contents[0];
+            AddText(label, slot, TilePart.Label, TitleClass, BadgeStyle.PrimaryTextClass);
+            _labelDash = AddMark(label, Dash, TitleClass, BadgeStyle.PrimaryTextClass);
+
+            // The game's own date box spaces its opponent from the next text with the gap class.
+            VisualElement opponent = Contents[OpponentColumn];
+            AddText(opponent, slot, TilePart.Opponent, BodyClass, BadgeStyle.PrimaryTextClass);
+            Texts[(int)TilePart.Opponent].AddToClassList(GapClass);
+            _opponentDash = AddMark(opponent, Dash, BodyClass, BadgeStyle.PrimaryTextClass);
+            _opponentDash.AddToClassList(GapClass);
+            _open = AddMark(opponent, OpenBracket, BodyClass, BadgeStyle.PrimaryTextClass);
+            AddText(opponent, slot, TilePart.Venue, BodyClass, BadgeStyle.PrimaryTextClass);
+            _venueDash = AddMark(opponent, Dash, BodyClass, BadgeStyle.PrimaryTextClass);
+            _close = AddMark(opponent, CloseBracket, BodyClass, BadgeStyle.PrimaryTextClass);
+            _onlyDash = AddMark(opponent, Dash, BodyClass, BadgeStyle.PrimaryTextClass);
+            Texts[NoMatchText] = NewText(opponent, BodyClass, BadgeStyle.PrimaryTextClass);
+            if (TeamFixtureNoMatch.Binding() is { } noMatch)
+            {
+                SetBinding(NoMatchText, noMatch);
+            }
+
+            VisualElement date = Contents[BlockFit.DateColumn];
+            AddText(date, slot, TilePart.Date, TitleClass, BadgeStyle.PrimaryTextClass);
+            _dateDash = AddMark(date, Dash, TitleClass, BadgeStyle.PrimaryTextClass);
+
+            VisualElement days = Contents[BlockFit.DaysColumn];
+            AddText(days, slot, TilePart.Days, BodyClass, SecondaryClass);
+            _daysDash = AddMark(days, Dash, BodyClass, SecondaryClass);
+
+            // The texts nobody sees, in one hidden element outside the layout.
+            VisualElement data = new();
+            data.name = RowName + "-" + TeamFixturePaths.Name(slot) + "-data";
+            data.pickingMode = PickingMode.Ignore;
+            data.style.position = s_absolute;
+            data.style.visibility = s_hidden;
+            data.style.width = s_freeWidth;
+            row.hierarchy.Add(data);
+            for (TilePart part = TilePart.Team; part <= TilePart.MatchSign; part++)
+            {
+                AddText(data, slot, part, BodyClass, BadgeStyle.PrimaryTextClass);
+            }
+
+            Primary = new[]
+            {
+                Texts[(int)TilePart.Label], _labelDash,
+                Texts[(int)TilePart.Opponent], _opponentDash, _open, Texts[(int)TilePart.Venue], _venueDash, _close, _onlyDash, Texts[NoMatchText],
+                Texts[(int)TilePart.Date], _dateDash,
+            };
+            Secondary = new[] { Texts[(int)TilePart.Days], _daysDash };
+            ApplyPlan();
+        }
+
+        internal SIText[] Texts { get; } = new SIText[TextsPerSlot];
+
+        internal bool[] HasBinding { get; } = new bool[TextsPerSlot];
+
+        internal VisualElement[] Cells { get; } = new VisualElement[Columns];
+
+        internal VisualElement[] Contents { get; } = new VisualElement[Columns];
+
+        internal TextElement[] Primary { get; }
+
+        internal TextElement[] Secondary { get; }
+
+        internal RowPlan Plan { get; private set; }
+
+        internal bool Shown { get; private set; }
+
+        internal void SetBinding(int text, BindingMethod<SIText> binding)
+        {
+            Texts[text].TextBinding = binding;
+            HasBinding[text] = true;
+        }
+
+        internal string? TextOf(int index)
+        {
+            SIText text = Texts[index];
+            return MatchTileParts.IsTextBound(text) ? text.text : null;
+        }
+
+        internal bool SetPlan(RowPlan plan)
+        {
+            if (plan == Plan)
+            {
+                return false;
+            }
+
+            Plan = plan;
+            ApplyPlan();
+            return true;
+        }
+
+        // The rows after the first shown one move up by the overlap, all four cells alike.
+        internal void Arrange(BlockPlan fit, bool shown, bool first)
+        {
+            if (Shown != shown)
+            {
+                Shown = shown;
+                for (int c = 0; c < Columns; c++)
+                {
+                    Cells[c].style.position = shown ? s_relative : s_absolute;
+                }
+            }
+
+            float overlap = shown && !first ? (float)fit.Overlap : 0f;
+            if (!overlap.Equals(_overlap))
+            {
+                _overlap = overlap;
+                for (int c = 0; c < Columns; c++)
+                {
+                    Cells[c].style.marginTop = new StyleLength(-overlap);
+                }
+            }
+
+            bool noMatch = Plan.Kind == RowKind.NoMatch;
+            for (int c = 0; c < Columns; c++)
+            {
+                Place place = Place.InColumn;
+                if (!shown || !BlockFit.HasColumn(fit.Form, c) || (noMatch && c > OpponentColumn))
+                {
+                    place = Place.Out;
+                }
+                else if (noMatch && c == OpponentColumn && fit.Form != BlockForm.TeamAndOpponent)
+                {
+                    place = Place.Across;
+                }
+
+                SetPlace(c, place);
+            }
+        }
+
+        // The opponent's place holds the opponent and the venue, the no match text, or one dash
+        // when it has neither.
+        private void ApplyPlan()
+        {
+            RowPlan plan = Plan;
+            bool noMatch = plan.Kind == RowKind.NoMatch;
+            bool match = !noMatch && (plan.Opponent || plan.Venue);
+            SetIn(Texts[(int)TilePart.Label], plan.Label);
+            SetIn(_labelDash, !plan.Label);
+            SetIn(Texts[(int)TilePart.Opponent], plan.Opponent);
+            SetIn(_opponentDash, match && !plan.Opponent);
+            SetIn(_open, match);
+            SetIn(Texts[(int)TilePart.Venue], plan.Venue);
+            SetIn(_venueDash, match && !plan.Venue);
+            SetIn(_close, match);
+            SetIn(_onlyDash, !match && !plan.NoMatch);
+            SetIn(Texts[NoMatchText], plan.NoMatch);
+            SetIn(Texts[(int)TilePart.Date], plan.Date);
+            SetIn(_dateDash, !plan.Date);
+            SetIn(Texts[(int)TilePart.Days], plan.Days);
+            SetIn(_daysDash, !plan.Days);
+        }
+
+        private void SetPlace(int column, Place place)
+        {
+            if (_places[column] == place)
+            {
+                return;
+            }
+
+            _places[column] = place;
+            IStyle style = _holders[column].style;
+            style.position = place == Place.InColumn ? s_relative : s_absolute;
+            style.width = place == Place.InColumn ? s_noLength : s_freeWidth;
+            style.height = place == Place.Out ? s_freeHeight : s_noLength;
+            style.bottom = place == Place.Out ? s_noLength : s_none;
+            style.visibility = place == Place.Out ? s_hidden : s_asParent;
+        }
+
+        // A holder outside the layout starts at its cell's first edge, so it changes edge too. The
+        // brackets are texts of their own, so they swap when the order turns round.
+        internal void SetMirrored(bool mirrored, FlexDirection direction)
+        {
+            for (int c = 0; c < Columns; c++)
+            {
+                Contents[c].style.flexDirection = direction;
+                IStyle holder = _holders[c].style;
+                holder.flexDirection = direction;
+                holder.left = mirrored ? s_noLength : s_none;
+                holder.right = mirrored ? s_none : s_noLength;
+            }
+
+            _open.text = mirrored ? CloseBracket : OpenBracket;
+            _close.text = mirrored ? OpenBracket : CloseBracket;
+        }
+
+        // In a shown row the holder fills the cell's height and centres its content in it; out of
+        // the row it has a size of its own. The content keeps its own size either way, which is
+        // what the box measures.
+        private void AddPlace(TeamSlot slot, int column, VisualElement parent)
+        {
+            VisualElement cell = new();
+            cell.name = RowName + "-" + TeamFixturePaths.Name(slot) + "-" + ColumnNames[column];
+            cell.pickingMode = PickingMode.Ignore;
+            cell.style.flexShrink = 0f;
+            cell.style.position = s_absolute;
+            parent.hierarchy.Add(cell);
+
+            VisualElement holder = new();
+            holder.pickingMode = PickingMode.Ignore;
+            holder.style.flexDirection = FlexDirection.Row;
+            holder.style.flexGrow = 1f;
+            holder.style.flexShrink = 0f;
+            holder.style.alignItems = Align.Center;
+            holder.style.position = s_absolute;
+            holder.style.left = s_none;
+            holder.style.top = s_none;
+            holder.style.width = s_freeWidth;
+            holder.style.height = s_freeHeight;
+            holder.style.visibility = s_hidden;
+            cell.hierarchy.Add(holder);
+
+            VisualElement content = new();
+            content.pickingMode = PickingMode.Ignore;
+            content.style.flexDirection = FlexDirection.Row;
+            content.style.flexShrink = 0f;
+            content.style.alignItems = Align.Center;
+            holder.hierarchy.Add(content);
+
+            Cells[column] = cell;
+            _holders[column] = holder;
+            Contents[column] = content;
+        }
+
+        // The date's binding comes later (SetDates); every other part binds its path directly.
+        private void AddText(VisualElement parent, TeamSlot slot, TilePart part, string sizeClass, string colourClass)
+        {
+            Texts[(int)part] = NewText(parent, sizeClass, colourClass);
+            if (part != TilePart.Date)
+            {
+                SetBinding((int)part, MatchTileIconPath.BindingFor(TeamFixturePaths.For(slot, part)));
+            }
+        }
+
+        // The game puts a colour of its own inside names, white even on a light bar, so every text
+        // drops it and takes the box's colour.
+        private static SIText NewText(VisualElement parent, string sizeClass, string colourClass)
+        {
+            SIText text = new();
+            Style(text, sizeClass, colourClass);
+            text.IgnoreEmbeddedDataStyling = true;
+            parent.hierarchy.Add(text);
+            return text;
+        }
     }
 }

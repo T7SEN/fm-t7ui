@@ -34,10 +34,6 @@ internal static class TeamFixtureDate
 {
     private const string DateBoxName = "DateAndFixture";
 
-    // The date box's parent in the bar. A switch above it, bound to the transfer deadline day
-    // option, builds only one of its two children, so the game builds this one only while the
-    // switch picks the date box.
-    private const string PlaceName = "CurrentDayTutorialAnchor";
     private const string MonthName = "Month";
     private const string SourcePath = "game.CurrentGameDate";
     private const int SearchDepth = 24;
@@ -115,8 +111,8 @@ internal static class TeamFixtureDate
     /// Reads the date box under the top bar layer and builds the date binding of every slot.
     /// True when ready. False with a null failure while it cannot find the date box or its
     /// month text; false with a failure when they differ from what the route expects or a
-    /// build fails. A failure is final for the session: the caller logs it and switches the
-    /// feature off.
+    /// build fails. A failure is final for the session: the caller logs it, and the rows show a
+    /// dash for the date.
     /// </summary>
     internal static bool TryPrepare(VisualElement layer, out string? failure)
     {
@@ -144,15 +140,6 @@ internal static class TeamFixtureDate
 
         IsReady = failure is null;
         return IsReady;
-    }
-
-    /// <summary>
-    /// True when the date box's place in the bar is on screen, so a date box missing from it is a
-    /// changed bar rather than a day the game shows something else there.
-    /// </summary>
-    internal static bool HasPlace(VisualElement layer)
-    {
-        return TeamFixtureBlock.FindByName(layer, PlaceName, SearchDepth) is not null;
     }
 
     /// <summary>
@@ -324,7 +311,7 @@ internal static class TeamFixtureDate
         // The game's own constructor reads IsValid before it sets the kind, so a function the game
         // turns down fails the route here. IsValid does not show that the game has an asset under
         // the GUID, and what the game does without one is not known. If the dates never fill, the
-        // date watch switches the feature off.
+        // rows show a dash for them and the log says so.
         BindingMethod<SIText> method = new(function);
         if (!function.IsValid || method.m_kind != BindingMethodKind.VisualFunction)
         {

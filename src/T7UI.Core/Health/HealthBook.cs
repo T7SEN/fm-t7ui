@@ -150,6 +150,31 @@ public sealed class HealthBook
     }
 
     /// <summary>
+    /// Takes the proof back, so a feature that worked and then stopped showing anything reads
+    /// "not checked yet" until it applies again. Unknown ids are ignored. Returns true when the
+    /// shown state changed.
+    /// </summary>
+    public bool ClearOk(string id)
+    {
+        lock (_lock)
+        {
+            if (!_byId.TryGetValue(id, out Entry? entry) || !entry.Proven)
+            {
+                return false;
+            }
+
+            entry.Proven = false;
+            if (entry.Reason is not null || _simulate)
+            {
+                return false;
+            }
+
+            BumpVersion();
+            return true;
+        }
+    }
+
+    /// <summary>
     /// Records why the feature was switched off for the session. The first reason is kept;
     /// later calls change nothing. Unknown ids are ignored. Returns true when the shown state
     /// changed.

@@ -2,71 +2,130 @@
 namespace T7UI.Core.TeamFixtures;
 
 /// <summary>
-/// Which rows show (REQ-FIX-03): a row shows only when all five texts were read, and a team the
-/// game gives two slots, such as a club whose reserve team is also its top youth team, shows once.
+/// What each team's row shows (REQ-FIX-02, REQ-FIX-03). A text that is missing or cannot be trusted
+/// becomes a dash and the row stays. A team the game gives two slots, such as a club whose
+/// reserve team is also its top youth team, shows once.
 /// </summary>
 public static class TileRules
 {
     private const string Placeholder = "[%";
 
     /// <summary>
-    /// True when the read has all five texts, none of them empty, only white space, or still
-    /// holding one of the game's own <c>[%...]</c> placeholders (a date format such as
-    /// <c>[%date#1-short_day_month]</c>), which means the value never came in.
+    /// The row for one team. <paramref name="steady"/> is true when the step before read the same
+    /// match (<see cref="SameMatch"/>); the venue waits for that, because its texts do not all
+    /// change in the same step. <paramref name="hasMatch"/> comes from <see cref="MatchWatch"/>. When it
+    /// is false the other texts are the last match's, so none of them shows: the row says there
+    /// is no match, or shows dashes while the game still gives a location. Without a full name
+    /// there is then no row.
     /// </summary>
-    public static bool IsFull(TileRead? read)
+    public static RowPlan Plan(TileRead? read, bool steady, bool? hasMatch)
     {
-        return read is not null
-            && HasText(read.Label)
-            && HasText(read.Opponent)
+        if (read is null || (!HasText(read.Label) && !HasText(read.Team)))
+        {
+            return default;
+        }
+
+        bool label = HasText(read.Label);
+        if (hasMatch == false)
+        {
+            // Without a match the full name is bound again too. Empty, the team is not the
+            // manager's any more, and its short name on screen is an old one.
+            if (!HasText(read.Team))
+            {
+                return default;
+            }
+
+            return HasText(read.Location)
+                ? new RowPlan(RowKind.Match, label, false, false, false, false, false)
+                : new RowPlan(RowKind.NoMatch, label, false, false, false, false, HasText(read.NoMatch));
+        }
+
+        bool venue = steady
             && HasText(read.Venue)
-            && HasText(read.Days)
-            && HasText(read.Date);
+            && VenueRule.Holds(read.Location, read.Team, read.HomeTeam, read.OpponentLocation);
+        return new RowPlan(RowKind.Match, label, HasText(read.Opponent), venue, HasText(read.Date), HasText(read.Days), false);
     }
 
     /// <summary>
-    /// True when the team name, opponent, venue and days text came in but the date did not, by
-    /// the same test <see cref="IsFull"/> uses. The opponent, venue and date all come from the
-    /// team's next match, so a date missing on its own most likely means the game did not format
-    /// it. What a team with no next match gives has not been seen in game.
+    /// True when both reads show the same match: every text that names it is equal. The days text
+    /// is left out, because it changes every day.
     /// </summary>
-    public static bool DateOnlyMissing(TileRead? read)
+    public static bool SameMatch(TileRead? a, TileRead? b)
     {
-        return read is not null
-            && HasText(read.Label)
-            && HasText(read.Opponent)
-            && HasText(read.Venue)
-            && HasText(read.Days)
-            && !HasText(read.Date);
+        return a is not null
+            && b is not null
+            && Same(a.Team, b.Team)
+            && Same(a.Opponent, b.Opponent)
+            && Same(a.Date, b.Date)
+            && Same(a.Venue, b.Venue)
+            && Same(a.Location, b.Location)
+            && Same(a.HomeTeam, b.HomeTeam)
+            && Same(a.OpponentLocation, b.OpponentLocation);
     }
 
     /// <summary>
-    /// Fills <paramref name="shown"/> with one answer per read, in order: a read shows when it is
-    /// full and no read before it that shows has the same five texts (compared exactly). It
-    /// allocates nothing, so the step can call it every second.
+    /// Fills <paramref name="kept"/> with one answer per slot: a slot with a row is kept unless a
+    /// kept slot before it holds the same team. The full names decide; without them, two matches
+    /// with the same five texts count as one team. It allocates nothing.
     /// </summary>
-    public static void Visible(IReadOnlyList<TileRead?> reads, bool[] shown)
+    public static void Distinct(IReadOnlyList<TileRead?> reads, IReadOnlyList<RowPlan> plans, bool[] kept)
     {
         ArgumentNullException.ThrowIfNull(reads);
-        ArgumentNullException.ThrowIfNull(shown);
-        if (shown.Length != reads.Count)
+        ArgumentNullException.ThrowIfNull(plans);
+        ArgumentNullException.ThrowIfNull(kept);
+        if (plans.Count != reads.Count || kept.Length != reads.Count)
         {
-            throw new ArgumentException("There must be one place in shown for each read.", nameof(shown));
+            throw new ArgumentException("There must be one plan and one place in kept for each read.", nameof(kept));
         }
 
         for (int i = 0; i < reads.Count; i++)
         {
-            TileRead? read = reads[i];
-            shown[i] = read is not null && IsFull(read) && !ShownBefore(reads, shown, i, read);
+            kept[i] = plans[i].Kind != RowKind.None && !KeptBefore(reads, plans, kept, i);
         }
     }
 
-    private static bool ShownBefore(IReadOnlyList<TileRead?> reads, bool[] shown, int end, TileRead read)
+    /// <summary>
+    /// Fills <paramref name="parts"/> with the texts that should be there and are empty, so they
+    /// can be bound again. Only a team with a match has any. The date counts only when
+    /// <paramref name="dateReady"/> says it has a binding.
+    /// </summary>
+    public static void EmptyParts(TileRead? read, bool? hasMatch, bool dateReady, List<TilePart> parts)
     {
-        for (int i = 0; i < end; i++)
+        ArgumentNullException.ThrowIfNull(parts);
+        parts.Clear();
+        if (read is null || hasMatch != true)
         {
-            TileRead? earlier = reads[i];
-            if (shown[i] && earlier is not null && SameTexts(earlier, read))
+            return;
+        }
+
+        AddIfEmpty(parts, TilePart.Label, read.Label);
+        AddIfEmpty(parts, TilePart.Opponent, read.Opponent);
+        AddIfEmpty(parts, TilePart.Venue, read.Venue);
+        AddIfEmpty(parts, TilePart.Days, read.Days);
+        if (dateReady)
+        {
+            AddIfEmpty(parts, TilePart.Date, read.Date);
+        }
+
+        AddIfEmpty(parts, TilePart.Team, read.Team);
+        AddIfEmpty(parts, TilePart.Location, read.Location);
+        AddIfEmpty(parts, TilePart.HomeTeam, read.HomeTeam);
+        AddIfEmpty(parts, TilePart.OpponentLocation, read.OpponentLocation);
+    }
+
+    private static void AddIfEmpty(List<TilePart> parts, TilePart part, string? text)
+    {
+        if (!HasText(text))
+        {
+            parts.Add(part);
+        }
+    }
+
+    private static bool KeptBefore(IReadOnlyList<TileRead?> reads, IReadOnlyList<RowPlan> plans, bool[] kept, int slot)
+    {
+        for (int i = 0; i < slot; i++)
+        {
+            if (kept[i] && SameTeam(reads[i], plans[i], reads[slot], plans[slot]))
             {
                 return true;
             }
@@ -75,15 +134,33 @@ public static class TileRules
         return false;
     }
 
-    private static bool SameTexts(TileRead a, TileRead b)
+    private static bool SameTeam(TileRead? a, RowPlan planA, TileRead? b, RowPlan planB)
     {
-        return string.Equals(a.Label, b.Label, StringComparison.Ordinal)
-            && string.Equals(a.Opponent, b.Opponent, StringComparison.Ordinal)
-            && string.Equals(a.Venue, b.Venue, StringComparison.Ordinal)
-            && string.Equals(a.Days, b.Days, StringComparison.Ordinal)
-            && string.Equals(a.Date, b.Date, StringComparison.Ordinal);
+        if (a is null || b is null)
+        {
+            return false;
+        }
+
+        if (HasText(a.Team) && HasText(b.Team))
+        {
+            return Same(a.Team, b.Team);
+        }
+
+        return planA.Kind == RowKind.Match
+            && planB.Kind == RowKind.Match
+            && Same(a.Label, b.Label)
+            && Same(a.Opponent, b.Opponent)
+            && Same(a.Venue, b.Venue)
+            && Same(a.Days, b.Days)
+            && Same(a.Date, b.Date);
     }
 
+    private static bool Same(string? a, string? b)
+    {
+        return string.Equals(a, b, StringComparison.Ordinal);
+    }
+
+    // A text still holding one of the game's own [%...] placeholders never got its value.
     private static bool HasText(string? text)
     {
         return !string.IsNullOrWhiteSpace(text) && !text.Contains(Placeholder, StringComparison.Ordinal);

@@ -49,6 +49,40 @@ public sealed class HealthBookTests
     }
 
     [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void AWorkingFeatureCanGoBackToNotCheckedYet()
+    {
+        HealthBook book = new();
+        book.Register(Badge, switchedOn: true);
+        _ = book.MarkOk("badge");
+        int version = book.Version;
+
+        Assert.True(book.ClearOk("badge"));
+        Assert.Equal(new FeatureHealth(HealthKind.Unverified, string.Empty), book.Get("badge"));
+        Assert.Equal(version + 1, book.Version);
+
+        Assert.False(book.ClearOk("badge"));
+        Assert.True(book.MarkOk("badge"));
+        Assert.Equal(new FeatureHealth(HealthKind.Ok, string.Empty), book.Get("badge"));
+    }
+
+    [Fact]
+    [Trait("req", "REQ-HEALTH-01")]
+    public void ClearingADisabledOrUnknownFeatureShowsNoChange()
+    {
+        HealthBook book = new();
+        book.Register(Badge, switchedOn: true);
+        _ = book.MarkOk("badge");
+        _ = book.Disable("badge", Reason);
+        int version = book.Version;
+
+        Assert.False(book.ClearOk("badge"));
+        Assert.False(book.ClearOk("unknown"));
+        Assert.Equal(new FeatureHealth(HealthKind.Disabled, Reason), book.Get("badge"));
+        Assert.Equal(version, book.Version);
+    }
+
+    [Fact]
     [Trait("req", "REQ-HEALTH-02")]
     public void EveryRegisterRaisesTheVersion()
     {
