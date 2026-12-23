@@ -27,7 +27,7 @@ The dates read "Wed 12th Aug" here and "Wed Aug 12th" in the 1.0.0-beta.3 pictur
 | `docs/release/images/readme/grid-team-fixtures.svg` | 53,336 bytes | 824×114 | 800 pixels of that cut, from just before the box to the date box |
 | `docs/release/images/07-health-badge.png` | 78,780 bytes | 535×643 | Step 6: the badge (97×50) and the panel (503×473) at 1:1 |
 
-Both halves of 08 come from one session this time, a minute apart, so they follow D-071 again. Apart from the box and the badge, the two halves are the same pixels.
+Both halves of 08 come from one session this time, one right after the other, so they follow D-071 again. Apart from the box and the badge, the two halves are the same pixels.
 
 Private data check: the pictures show the game's bar and T7UI's panel, with no path and no name of a person. The PNGs hold no text or time data, and the frame rate overlay is outside the cuts.
 

@@ -15,16 +15,16 @@ To update, close FM27 and replace the `T7UI` folder in `BepInEx\plugins` with th
 ### What is new
 
 - **Home and away.** In 1.0.0-beta.3 a home match showed (A). The row now has the game's own word, (Home), (Away) or (Neutral), and a dash while the game's values don't fit the match yet.
-- **The box stays.** It used to disappear when one text was missing. Now that text is a dash and the row stays. The box only goes when the top bar is off screen, when you switch it off, when three errors switch it off, or when the bar has no room for a single row. If you have no club, or your club has no reserve or youth team, you get one row of dashes where 1.0.0-beta.3 showed nothing.
+- **The box stays.** A row used to disappear when one of its texts was missing, and the box went when no row was left. Now that text is a dash and the row stays. The box only goes when the top bar is off screen, when you switch it off, when T7UI switches it off because of an error, or when the bar has no room for a single row. If you have no club, or your club has no reserve or youth team, you get one row of dashes.
 - **No match left.** After the season 1.0.0-beta.3 kept a team's last match on screen. The row now says "No upcoming fixtures", which is the game's own text.
-- **Room for three rows.** A club with a separate reserve team should now get all three. When the bar is short of room, the date goes first, then the days, then the last rows.
+- **Room for three rows.** A club with a separate reserve team should now get all three. When the bar is short of room, T7UI leaves out the date first, then the days, then the last rows.
 - **Light top bars.** Opponent names were white, so you couldn't read them on a light club colour. They now have the same colour as the team name.
-- **Arabic.** The box turns round with the game's top bar.
-- **Dates.** If T7UI can't get the dates, you see dashes there. Before, that switched the whole feature off.
+- **Arabic.** The box now runs from right to left, like the game's top bar.
+- **Dates.** If the game's date box is missing or the dates stay empty, you see dashes there. Before, that switched the whole feature off.
 - **Health panel.** Team fixtures goes back to "not checked yet" after about ten seconds without a full row, and the log says what is missing.
-- **Bench slots in Tactics.** If you put a player into an empty bench slot more than ten seconds after opening the table, the game's icons stayed. That player now gets numbers too.
+- **Bench slots in Tactics.** If you put a player into an empty bench slot a while after opening the table, the game's icons stayed. That player now gets numbers too.
 - **Column headers.** Condition, Match Sharpness and Morale change with the game's language. They used to stay in the old one.
-- **Safer start.** An error while one feature starts no longer stops the others from starting.
+- **Settings file.** If Windows blocks the file for a moment while you save it, T7UI tries again. Before, that change could get lost until your next save.
 
 ### What is switched off
 
@@ -49,10 +49,10 @@ Nothing. Every feature is on by default, and on the tested build the badge reads
 - Early in a match, before the game shows the players' body-language faces, the rating in an expanded squad bar tile covers the % of the Condition number. It reads properly once the faces show.
 - The health badge panel is not shown during a match. Open it from the game's top bar before or after the match.
 - Mapped from the game's screens but not checked in game yet: the player hover tooltip on screens other than Squad and Tactics, individual training and the match player report (merged technicals). If one of them looks wrong, please report it.
-- In the team fixtures box, home or away can be a dash for a moment after you press Continue, and for longer on holiday. The game is late with that value, and T7UI waits until it fits the match. On neutral ground the dash also stays while the opponent has another match to play first.
+- In the team fixtures box, home or away can be a dash for a moment after you press Continue, and for longer on holiday. The game is late with that value, and T7UI waits until it fits the match. On neutral ground the dash also stays while the opponent has another match to play first, and the row can say (Home) or (Away) for a while if the late value happens to fit.
 - After a team's last match of the season, its row shows a wrong number of days for about a second, then a dash. When another match follows, the days can change about a second before the opponent does.
 - In Arabic the top bar has less room. When I tried it, the box showed only the teams and their opponents, without the date and the days.
-- In 1.0.0-beta.3 a row could lose its opponent after a match, and the box went with it. T7UI now asks the game for the name again, but it never went missing while I was testing, so I haven't seen that fix at work. If an opponent stays a dash for you, please report it.
+- In 1.0.0-beta.3 the rows could lose their opponents, and the box went with them. T7UI now asks the game for the names again, but they never went missing while I was testing, so I couldn't test that fix. If an opponent stays a dash for you, please report it.
 - Not checked in game yet for team fixtures: a club with a separate reserve team, which should get three rows (I've only seen three on a test build), a youth team's match on neutral ground, and moving to another club. If the box looks wrong for your club, please report it.
 
 ## 1.0.0-beta.3 (FM27 27.2.1)

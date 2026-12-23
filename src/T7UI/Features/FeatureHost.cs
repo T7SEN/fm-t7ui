@@ -221,7 +221,7 @@ internal static class FeatureHost
     }
 
     // An install that throws counts as a failed one with the error as its reason, so its features
-    // switch off and say why instead of stopping every other install (REQ-CORE-03).
+    // switch off and say why instead of reading "not checked yet" (REQ-CORE-03, REQ-HEALTH-05).
     private static string? TryInstall(Func<string?> install)
     {
         try

@@ -27,7 +27,7 @@ T7UI also writes a self-check report to `<game folder>\BepInEx\T7UI\selfcheck-<b
 
 ## Team fixtures
 
-Team fixtures reads **OK** once its box has a full row, which means one with no dash in it. A row that says "No upcoming fixtures" counts too. After about ten seconds without a full row it goes back to **not checked yet**, and `LogOutput.log` gets a line that names what is missing. It turns to **OK** again by itself.
+Team fixtures reads **OK** once its box has a full row, which means one with no dash in it. A row that says "No upcoming fixtures" counts too. After about ten seconds without a full row, in a bar that has room for one, it goes back to **not checked yet**, and `LogOutput.log` gets a line that names what is missing. It turns to **OK** again by itself.
 
 The box stays in the top bar the whole time:
 
@@ -37,9 +37,9 @@ The box stays in the top bar the whole time:
 | "No upcoming fixtures" | The team has no match left. The words are the game's own, in the game's language |
 | One row with nothing but dashes | T7UI found no team. You have no club, the club has no reserve or youth team, or a game update moved the data |
 | A dash for the date in every row | T7UI couldn't make the dates. It needs the game's own date box for that, and the log has a line about the date |
-| No date, or no date and no days | The top bar is short of room. After those two the last rows go |
+| No date, or no date and no days | The top bar is short of room. After those two, T7UI leaves out the last rows |
 
-You won't see the box when the top bar itself is off screen, as in a match, when you've switched off team fixtures or all of T7UI, or when the bar has no room for even one row (the log says so). It also goes when team fixtures switches itself off after three errors, like any other feature.
+You won't see the box when the top bar itself is off screen, as in a match, when you've switched off team fixtures or all of T7UI, or when the bar has no room for even one row or can't be measured (the log says so). It also goes when team fixtures switches itself off, like any other feature.
 
 If your teams have matches coming up and after a minute the box still shows only dashes, or says "No upcoming fixtures", please report it.
 
