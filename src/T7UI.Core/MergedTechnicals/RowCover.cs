@@ -38,34 +38,4 @@ public static class RowCover
     {
         return count > 0 && taken == count;
     }
-
-    /// <summary>True when the indices cover 0 to count - 1 exactly once each, ignoring out-of-range ones.</summary>
-    public static bool IsCovered(IReadOnlyList<int> indices, int count)
-    {
-        ArgumentNullException.ThrowIfNull(indices);
-        if (count <= 0)
-        {
-            return false;
-        }
-
-        bool[] seen = new bool[count];
-        int taken = 0;
-        for (int i = 0; i < indices.Count; i++)
-        {
-            int index = indices[i];
-            switch (Classify(index, count, index >= 0 && index < count && seen[index]))
-            {
-                case RowSlot.Take:
-                    seen[index] = true;
-                    taken++;
-                    break;
-                case RowSlot.Duplicate:
-                    return false;
-                default:
-                    break;
-            }
-        }
-
-        return IsComplete(taken, count);
-    }
 }

@@ -92,15 +92,6 @@ public static class DebugLines
         return line.ToString();
     }
 
-    /// <summary>
-    /// An exception a catch block kept from the game, for example
-    /// "T7UI squad-cells debug: WalkPanels caught NullReferenceException: Object reference not set".
-    /// </summary>
-    public static string Caught(string feature, string site, string exceptionType, string? message)
-    {
-        return Prefix(feature) + site + " caught " + exceptionType + ": " + LogText.OneLine(message);
-    }
-
     /// <summary>A finding from a live screen: "T7UI {feature} debug: {text}", the text on one line, cut at <see cref="MaxFact"/>.</summary>
     public static string Fact(string feature, string? text)
     {

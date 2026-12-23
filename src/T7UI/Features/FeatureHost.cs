@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using HarmonyLib;
 
+using T7UI.Core;
 using T7UI.Core.Health;
 using T7UI.Dev;
 using T7UI.Features.MatchTiles;
@@ -135,7 +136,7 @@ internal static class FeatureHost
         }
 
         s_mergedTried = true;
-        string? reason = MergedEngine.Install(Harmony());
+        string? reason = TryInstall(() => MergedEngine.Install(Harmony()));
         s_mergedReady = reason is null;
         if (reason is not null)
         {
@@ -153,7 +154,7 @@ internal static class FeatureHost
         }
 
         s_matchTilesTried = true;
-        string? reason = MatchTileEngine.Install(Harmony());
+        string? reason = TryInstall(() => MatchTileEngine.Install(Harmony()));
         s_matchTilesReady = reason is null;
         if (reason is not null)
         {
@@ -172,7 +173,7 @@ internal static class FeatureHost
         }
 
         s_teamFixturesTried = true;
-        string? reason = TeamFixtureEngine.Install();
+        string? reason = TryInstall(TeamFixtureEngine.Install);
         s_teamFixturesReady = reason is null;
         if (reason is not null)
         {
@@ -192,7 +193,7 @@ internal static class FeatureHost
         }
 
         s_squadTried = true;
-        string? reason = SquadCellEngine.Install(Harmony());
+        string? reason = TryInstall(() => SquadCellEngine.Install(Harmony()));
         s_squadReady = reason is null;
         if (reason is not null)
         {
@@ -211,11 +212,25 @@ internal static class FeatureHost
         }
 
         s_headersTried = true;
-        string? reason = FullHeaders.Install(Harmony());
+        string? reason = TryInstall(() => FullHeaders.Install(Harmony()));
         s_headersReady = reason is null;
         if (reason is not null)
         {
             Plugin.L.LogWarning($"T7UI {FeatureTable.SquadCondition} full headers skipped: {reason}");
+        }
+    }
+
+    // An install that throws counts as a failed one with the error as its reason, so its features
+    // switch off and say why instead of stopping every other install (REQ-CORE-03).
+    private static string? TryInstall(Func<string?> install)
+    {
+        try
+        {
+            return install();
+        }
+        catch (Exception ex)
+        {
+            return LogText.OneLine(ex.GetType().Name + ": " + ex.Message);
         }
     }
 

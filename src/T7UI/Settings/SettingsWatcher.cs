@@ -49,9 +49,9 @@ internal sealed class SettingsWatcher : IDisposable
         {
             _config.Reload();
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // An editor or a scanner can still hold the file; try again after the next quiet time
+            // An editor or a scanner can still hold the file or be replacing it; try again after the next quiet time
             // instead of letting the fail-safe switch reloading off for the session.
             _quiet.Mark(now);
             return false;

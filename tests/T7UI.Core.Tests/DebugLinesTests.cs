@@ -96,15 +96,6 @@ public sealed class DebugLinesTests
 
     [Fact]
     [Trait("req", "REQ-SET-05")]
-    public void CaughtNamesTheSiteAndStaysOnOneLine()
-    {
-        Assert.Equal(
-            "T7UI squad-cells debug: WalkPanels caught NullReferenceException: Object reference not set",
-            DebugLines.Caught("squad-cells", "WalkPanels", "NullReferenceException", "Object reference\r\nnot set"));
-    }
-
-    [Fact]
-    [Trait("req", "REQ-SET-05")]
     public void FactIsOneBoundedLine()
     {
         Assert.Equal("T7UI match-tiles debug: tile size 64 by 32", DebugLines.Fact("match-tiles", "tile size\n64 by 32"));
