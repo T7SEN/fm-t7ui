@@ -6,7 +6,7 @@ In 1.0.0-beta.3 the team fixtures box shows (A) for a home match. This check loo
 
 ## What the probe did
 
-It added hidden texts to the top bar and wrote every change of their values to the log. For the reserve, youth and first teams they covered `NextFixture.MatchVenueShort`, `NextFixture.MatchVenue`, `NextFixture.HomeTeam.Name`, `NextMatchLocation`, `NextMatchLocationString` and the values the box uses now. A second build bound three of the venue values again on every new date and every 2 seconds.
+It added hidden texts to the top bar and wrote every change of their values to the log. For the reserve, youth and first teams they covered `NextFixture.MatchVenueShort`, `NextFixture.MatchVenue`, `NextFixture.HomeTeam.Name`, `NextMatchLocation`, `NextMatchLocationString`, the opponent's own `NextMatchLocationString` and the values the box uses now. A second build bound three of the venue values again on every new date and every 2 seconds.
 
 T7SEN ran the steps in the Man City save. The Arsenal save was only loaded, with all its teams away.
 
@@ -25,22 +25,24 @@ T7SEN ran the steps in the Man City save. The Arsenal save was only loaded, with
 
 ## When the value changes
 
-- On a normal Continue to 11 May the under 18s' next match became Norwich, and `NextMatchLocation` went from 2 to 1 about 5 seconds after the opponent and the date.
-- On a holiday from 5 May to 5 June it kept its value of 5 May for every team, whatever the next match was, and changed when the holiday ended. Binding it again didn't help. `HomeTeam.Name` and `MatchVenueShort` did follow each match.
+- On a normal Continue to 11 May the under 18s' next match became Norwich, and `NextMatchLocation` went from 2 to 1 about 5 seconds after the opponent and the date. That change was seen once.
+- On a holiday from 5 May to 5 June it kept its value of 5 May for every team, whatever the next match was, and changed when the holiday ended. Binding it again didn't help. At the end of an earlier holiday, on 15 May, it changed 0.8 seconds before the first team's opponent did, so it can also run ahead.
+- `HomeTeam.Name` followed each new match in under a second, on the holiday too. So did the first team's `MatchVenueShort`. The youth teams' `MatchVenueShort` read A for every match, home or away.
+- The opponent's own `NextMatchLocationString` followed just as fast on both holidays. Turned round (their Home is our Away), it fitted all nine matches whose venue was on a screenshot: the six above, Leeds and Ipswich away, and Newcastle on neutral ground. It is about the opponent's next match, though. If they play someone else first it could be wrong, and that never came up.
 
 ## No match left
 
-On 5 June 2036 no team had a match left, and the game's date box said "No upcoming fixtures". The team fixtures box still showed the last matches: "TOT U21s (A) Wed May 21st In 156 days" and "SOU U18s (A) Sat May 17th In 156 days". The texts under `NextFixture` keep their last value when the match goes away. A new bind gives an empty text, and `NextMatchLocation` was empty for all three teams once the holiday was over.
+On 5 June 2036 no team had a match left, and the game's date box said "No upcoming fixtures". The team fixtures box still showed the last matches: "TOT U21s (A) Wed May 21st In 156 days" and "SOU U18s (A) Sat May 17th In 156 days". The texts under `NextFixture` keep their last value when the match goes away, and `NextMatchDaysText` keeps counting up. `MatchVenueShort` came back empty when it was bound again; no other text was tried. `NextMatchLocation` was empty for all three teams once the holiday was over.
 
 The game's own "No upcoming fixtures" text also filled in a text of T7UI's.
 
 ## The other two bugs
 
-- **Opponent empty after the top bar is rebuilt:** not reproduced. The bar was built seven times over three game starts, and both rows filled in six of them. The seventh was gone again after 0.3 seconds, before anything could fill. The probe was set to bind an empty opponent again, but none was empty, so that fix is untested.
+- **Opponent empty after the top bar is rebuilt:** not reproduced. The bar was built seven times over two game starts, and both rows filled in six of them. The seventh came right after a match and was gone again after 0.3 seconds. By then the youth teams had their name, days and venue, but nothing under `NextFixture`. The probe was set to bind the opponent again when it was empty next to a date. That never happened, so the fix is untested.
 - **White opponent names on a light bar:** seen in the Man City save. With `IgnoreEmbeddedDataStyling` on, the same text came without the game's colour tag. How it looks in the box is not checked yet.
 
 ## What the fix needs
 
 - Read the venue from `NextMatchLocation`: 1 is home, 2 away, 3 neutral. It is a number, so the game's language doesn't matter.
-- Don't show the old letter while that number lags behind a new match.
+- Don't show the old letter while that number is behind or ahead of the match. `HomeTeam.Name` tells home from away at once, but not neutral. The opponent's value tells all three, if their next match is the same one.
 - Bind a row's texts again when its match goes away, and show the game's own text instead.
