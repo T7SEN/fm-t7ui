@@ -2,9 +2,9 @@
 
 Machine: Windows 11, RTX 4060 Ti, 1920×1080. FM27 27.2.1+2536568 (Game Pass 0.9.2701.0), BepInEx 6.0.0-be.793+dbc82f0. Saves: `t7ui-test.fm` (Arsenal, 8 August 2026, red bar) and `t7ui-test-may.fm`, a copy of a Man City career at 5 May 2036 (light blue bar). Neither was saved during the round. `General.DebugLog` was on throughout.
 
-T7SEN played every step and sent screenshots and three videos. Settings were changed in the file while the game ran, and the log was read after each step.
+T7SEN played every step and sent screenshots and three videos. Settings were changed in the file while the game ran, except for the dry run, which needs a new start. The log was read after each step.
 
-All builds read 1.0.0-beta.3+0359932, because nothing was committed yet:
+Builds 1 to 6 and the throwaway build read 1.0.0-beta.3+0359932, because nothing was committed yet:
 
 - Build 1: the reworked box. It never showed (step 1).
 - Build 2: the box fixed. Steps 3 to 12.
@@ -34,7 +34,7 @@ The steps that only closed the game aren't listed.
 | 16 and 17. Continue to 6 May | Passed: the under 21s' row moved to "ARS U21s (Away) Tue May 13th" with no rebuilt bar. For a moment the game still gave "Home" for the new match, and the row had a dash there. Their Fixtures screen has the match as A |
 | 18. A match on the light bar | Passed: both rows came back |
 | 19. Continue to 11 May | Passed: the under 18s' row moved from an away match to "NOR U18s (Home) Wed May 14th". Their Fixtures screen has it as H |
-| 20. Holiday to 5 June | Passed: both rows say "No upcoming fixtures" at the end, like the game's own date box. On the way the log has the venue as a word for three matches and a dash for Tottenham U21s, whose old number did not fit. No word disagrees with the game's other values, but no Fixtures screen was opened to check them. The day counts were wrong for a while, see below |
+| 20. Holiday to 5 June | Passed: both rows say "No upcoming fixtures" at the end, like the game's own date box. On the way the log has the venue as a word for three matches and a dash for Tottenham U21s, whose old number did not fit. Two of the words match the Fixtures screens of steps 17 and 19. The third, Southampton U18s (Home), agrees with the game's other values, but its Fixtures screen was not opened. The day counts were wrong for a while, see below |
 | 21. Forced error | Passed: three features switched off with their reason, the badge read ⚠ 2/5 and the game ran on. The next start wrote the self-check report again |
 | 23. Three rows (throwaway build) | Passed: three rows fit the bar and the letters stay clear of each other |
 | 24. A narrow bar (throwaway build) | Passed: as the room shrinks the date goes, then the days, then the box, and all of it comes back. Each change took one frame of the recording, and nothing else in the bar moved |
@@ -47,7 +47,7 @@ The steps that only closed the game aren't listed.
 
 ### Wrong day counts after a match
 
-Found in the log of step 20 after the round. Once a team has played its last match, the game's days text counts the days since 1 January: the under 18s' row said "SOU U18s (Home) Sat May 17th In 138 days" on 18 May. Build 3 took three to nine steps of about a second to notice that there was no match left, and the row stayed as it was for that long. The under 21s' row did the same with "In 142 days" and "In 143 days", next to a dash for the venue.
+Found in the log of step 20 after the round. Once a team has played its last match, the game's days text counts the days since 1 January: the under 18s' row said "SOU U18s (Home) Sat May 17th In 138 days" on 18 May. By its code, build 3 took six to eight steps of about a second to notice that there was no match left, and the row stayed as it was for that long. The log fits that. Nobody timed it. The under 21s' row did the same with "In 142 days" and "In 143 days", next to a dash for the venue.
 
 When a new match follows, the days text can also change a step before the opponent does. For that step the old match has the new match's days, such as "FUL U21s (Home) Mon May 5th In 7 days". Build 7 still does this.
 
@@ -64,14 +64,14 @@ The wrong count can't go away completely: the game changes the text itself, and 
 
 | Step | Result |
 | --- | --- |
-| 7. A bench slot filled late | Failed on build 2, and 1.0.0-beta.3 has the same code: on the Tactics screen, players put into a bench slot more than ten seconds after the table opened kept the game's icons |
+| 7. A bench slot filled late | Failed on build 2, and 1.0.0-beta.3 has the same code: on the Tactics screen, players put into a bench slot more than ten seconds after the table opened kept the game's icons. The released 1.0.0-beta.3 showed it too, in a check after this round: with S1 emptied, S2 filled and S1 filled again, only S1 had its numbers |
 | 13. The same again | Passed on build 3: S1 to S5 show Condition, Sharpness and the Morale word, except that the injured player in S2 keeps the game's injury icon |
 | 29. Headers after a change to Arabic | Failed on build 4, and 1.0.0-beta.3 has the same code: the numbers and the Morale words were right, but Condition, Match Sharpness and Morale stayed English in the header |
 | 32. Headers, started in Arabic | Passed on build 5: all three in Arabic |
 | 33. Headers after a change to English | Passed: all three in English |
 | 37 and 38. Switched off and on with an empty bench | Passed on build 6: after `General.Enabled` went off and on, two bench slots were filled and both players got their numbers and the Morale word |
 
-Besides the test errors of step 21 and the dry run's line, T7UI logged one kind of warning, "no full row for 10 seconds": in step 1 because it could not measure the bar, in step 14 because there was no team, and in step 20 on the holiday, with the names of the missing texts. No log has an exception apart from the forced ones.
+Besides the test errors of step 21 and the dry run's line, T7UI logged one kind of warning, "no full row for 10 seconds": in step 1 because it could not measure the bar, in step 14 because there was no team, and in step 20 on the holiday, with the names of the missing texts. The holiday on build 7 logged it too. No log has an exception apart from the forced ones.
 
 ## Frame time
 
@@ -93,7 +93,8 @@ The box went on, off, on and off again, and the window in which it was switched 
 | The empty opponent after a rebuilt bar | It did not happen in this round, with the bar rebuilt after three matches, so the fix was not seen working. T7UI now binds an empty text again. The Core tests cover when it does that, not the bind itself |
 | A neutral match of a youth team | None came up. The first team's row on the throwaway build used the same rule |
 | Three rows from a club's own teams | Neither club has a separate reserve team, so three rows were seen on the throwaway build only |
-| A manager who takes a new club after resigning | Too long for this round. Build 6 looks for the new club's teams about every thirty seconds, and that step has not run in game |
+| A manager who takes a new club after resigning | Too long for this round. Build 6 looks for the new club's teams about every thirty seconds, and that step has not run in game. By the code, the box can say "No upcoming fixtures" for a few seconds then, before it has the new club's matches |
+| A direct move from one club to another | Not tried |
 | The frame time of builds 5 to 7 | They add no work to a normal step beyond a few comparisons |
 | Steam and Epic | No tester |
 
