@@ -169,7 +169,7 @@ public static class SquadColumns
     /// </summary>
     public static bool HidesIconAlways(SquadCellKind kind)
     {
-        return kind is SquadCellKind.MoraleWord or SquadCellKind.MoraleIcon;
+        return kind is SquadCellKind.MoraleWord;
     }
 
     private static SquadCellKind SquadKindOf(string columnId, string cellTemplate)
